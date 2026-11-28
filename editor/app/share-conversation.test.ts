@@ -3,7 +3,7 @@ import { NotFound, Refused } from './errors.ts';
 import { openShare } from './open-share.ts';
 import { saveSocialPost } from './save-social-post.ts';
 import { createShareConversation } from './share-conversation.ts';
-import { FakeAgent, FakeClock, MemoryPostLibrary, MemoryShareStore, MemoryThreadStore } from './testing/fakes.ts';
+import { FakeAgent, FakeClock, MemoryPostLibrary, MemoryShareStore, MemoryThreadStore, MemoryVoiceLog } from './testing/fakes.ts';
 import { writeSocialPost } from './write-social-post.ts';
 
 const live = "---\ntitle: \"Live post\"\nsummary: \"What it says.\"\ndraft: false\ncategories: [\"AI\"]\n---\nimport Tree from '../../../components/post/Tree.astro';\n\n<Tree />\n";
@@ -12,7 +12,7 @@ function setup(replies: string[] = ['ok']) {
   const deps = { library: new MemoryPostLibrary({ live, draft: '---\ndraft: true\n---\n' }), share: new MemoryShareStore(), threads: new MemoryThreadStore(), clock: new FakeClock() };
   const agent = new FakeAgent(replies);
   const conversation = createShareConversation({ ...deps, agent, turn: { system: 'SHARE', allow: ['mcp__editor__write_social_post'] } });
-  const write = writeSocialPost({ ...deps, turnStart: conversation.turnStart });
+  const write = writeSocialPost({ ...deps, voice: new MemoryVoiceLog(), turnStart: conversation.turnStart, turnOf: conversation.turnOf });
   return { ...deps, deps, agent, conversation, write };
 }
 

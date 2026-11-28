@@ -17,6 +17,10 @@ function setup(fail?: string) {
       return [] as Thread[];
     },
     changed: (slug) => changed.push(slug),
+    noteVoice: async (slug, r) => {
+      calls.push([slug, r]);
+      if (fail) throw new Error(fail);
+    },
   });
   const rpc = (body: object) => mcp('a', new Request('http://x/mcp/a', { method: 'POST', body: JSON.stringify(body) }));
   return { rpc, calls, changed, mcp };
@@ -31,7 +35,7 @@ describe('MCP tools', () => {
     const init = await (await rpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25' } })).json();
     expect(init.result).toMatchObject({ protocolVersion: '2025-11-25', capabilities: { tools: {} } });
     const list = await (await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).json();
-    expect(list.result.tools.map((t: { name: string }) => t.name)).toEqual(['suggest_edit', 'review_progress']);
+    expect(list.result.tools.map((t: { name: string }) => t.name)).toEqual(['suggest_edit', 'review_progress', 'note_voice_feedback']);
   });
 
   it('answers a notification with 202 and no body', async () => {
@@ -82,6 +86,7 @@ describe('share MCP tool', () => {
         return { state, replaced };
       },
       changed: (slug) => changed.push(slug),
+      noteVoice: async (slug, r) => void writes.push([slug, r]),
     });
     const rpc = async (body: object) => (await mcp('a', new Request('http://x/mcp-share/a', { method: 'POST', body: JSON.stringify(body) }))).json();
     const write = (a: object) => rpc({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'write_social_post', arguments: a } });
@@ -89,11 +94,18 @@ describe('share MCP tool', () => {
   }
   const text = (r: { result: { content: { text: string }[] } }) => r.result.content[0].text;
 
-  it('lists only write_social_post, so share turns never see suggest_edit', async () => {
+  it('lists only write_social_post and note_voice_feedback, so share turns never see suggest_edit', async () => {
     const { rpc } = share();
     const list = await rpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
-    expect(list.result.tools.map((t: { name: string }) => t.name)).toEqual(['write_social_post']);
-    expect(SHARE_TOOL_NAMES).toEqual(['mcp__editor__write_social_post']);
+    expect(list.result.tools.map((t: { name: string }) => t.name)).toEqual(['write_social_post', 'note_voice_feedback']);
+    expect(SHARE_TOOL_NAMES).toEqual(['mcp__editor__write_social_post', 'mcp__editor__note_voice_feedback']);
+  });
+
+  it("notes Calvin's voice remarks", async () => {
+    const { rpc, writes } = share();
+    const r = await rpc({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'note_voice_feedback', arguments: { quote: 'never engineer', about: 'title' } } });
+    expect(text(r)).toBe('Noted. It goes into future prompts on every surface.');
+    expect(writes).toEqual([['a', { quote: 'never engineer', about: 'title' }]]);
   });
 
   it('saves the post, tells the page, and says where it went', async () => {
@@ -110,5 +122,22 @@ describe('share MCP tool', () => {
     expect(bad.result.isError).toBe(true);
     const refused = await share(true, 'No figure "x".').write({ network: 'linkedin', text: 'Hook.', hashtags: [], figure: 'x' });
     expect(refused.result).toMatchObject({ isError: true, content: [{ text: 'No figure "x".' }] });
+  });
+});
+
+describe('note_voice_feedback', () => {
+  const note = (args: object) => ({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'note_voice_feedback', arguments: args } });
+
+  it('passes the quote and what it says on', async () => {
+    const { rpc, calls } = setup();
+    const r = await (await rpc(note({ quote: "Don't call me an engineer", about: 'software developer, not engineer' }))).json();
+    expect(r.result.isError).toBe(false);
+    expect(calls).toEqual([['a', { quote: "Don't call me an engineer", about: 'software developer, not engineer' }]]);
+  });
+
+  it('refuses missing fields, and passes on a refusal', async () => {
+    expect((await (await setup().rpc(note({ quote: 'x' }))).json()).result.isError).toBe(true);
+    const r = await (await setup("`quote` isn't in any of Calvin's messages").rpc(note({ quote: 'x', about: 'y' }))).json();
+    expect(r.result).toMatchObject({ isError: true, content: [{ text: "`quote` isn't in any of Calvin's messages" }] });
   });
 });

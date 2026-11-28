@@ -7,7 +7,7 @@ import { openPost } from '../app/open-post.ts';
 import { savePost } from '../app/save-post.ts';
 import { scopeIdea } from '../app/scope-idea.ts';
 import { chooseLink } from '../app/choose-link.ts';
-import { FakeAgent, FakeClock, FakeLiveChecker, FakeRenderer, MemoryIdeasFile, MemoryShortLinks, MemoryPostLibrary, MemoryShareStore, MemoryThreadStore } from '../app/testing/fakes.ts';
+import { FakeAgent, FakeClock, FakeLiveChecker, FakeRenderer, MemoryIdeasFile, MemoryShortLinks, MemoryPostLibrary, MemoryShareStore, MemoryThreadStore, MemoryVoiceLog } from '../app/testing/fakes.ts';
 import { markPosted, unmarkPosted } from '../app/mark-posted.ts';
 import { openShare, preflight } from '../app/open-share.ts';
 import { copiedSocialPost, restoreSocialPost, saveSocialPost } from '../app/save-social-post.ts';
@@ -24,7 +24,7 @@ const draft = '---\ntitle: A draft\ndraft: true\n---\none two';
 function setup() {
   const lib = new MemoryPostLibrary({ a: draft, live: '---\ndraft: false\n---\n' });
   const ideasFile = new MemoryIdeasFile('## Ideas\n\n- 2026-11-21: Old\n');
-  const deps = { library: lib, threads: new MemoryThreadStore(), clock: new FakeClock(), share: new MemoryShareStore(), links: new MemoryShortLinks() };
+  const deps = { library: lib, threads: new MemoryThreadStore(), clock: new FakeClock(), share: new MemoryShareStore(), links: new MemoryShortLinks(), voice: new MemoryVoiceLog() };
   const checker = new FakeLiveChecker({ 'https://www.lobocv.com/posts/live/': [{ ok: false, message: 'og:image: missing' }] });
   const asked: [string, string][] = [];
   const listeners = new Set<(e: ConversationEvent) => void>();
