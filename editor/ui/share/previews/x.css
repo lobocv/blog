@@ -1,0 +1,19 @@
+/* X's light theme: white feed, posts split by hairlines, blue links. */
+.feed-x { background: #fff; padding: 0; }
+.xp { display: flex; gap: 10px; padding: 12px 14px 8px; border-bottom: 1px solid #eff3f4; color: #0f1419; font: 400 14.5px/19px var(--ui); }
+.xp .av { width: 38px; height: 38px; }
+.xp-main { flex: 1; min-width: 0; }
+.xp-who { display: flex; gap: 4px; align-items: baseline; margin-bottom: 2px; white-space: nowrap; overflow: hidden; }
+.xp-who b { font-weight: 700; }
+.xp-who span { color: #536471; }
+.xp-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.xp-link { color: #1d9bf0; }
+.xp-media { display: block; width: 100%; margin-top: 10px; border-radius: 14px; border: 1px solid #cfd9de; background: #eff3f4; }
+.xp-media-empty { aspect-ratio: 16 / 9; display: grid; place-items: center; font-size: 12px; color: #536471; }
+.xp-card { position: relative; margin-top: 10px; border-radius: 14px; border: 1px solid #cfd9de; overflow: hidden; }
+.xp-card img { display: block; width: 100%; aspect-ratio: 1200 / 630; object-fit: cover; background: #eff3f4; }
+.xp-card span { position: absolute; left: 10px; bottom: 10px; padding: 1px 6px; border-radius: 4px; background: rgb(0 0 0 / 0.77); color: #fff; font-size: 12px; line-height: 16px; }
+.xp-from { margin-top: 3px; color: #536471; font-size: 12.5px; }
+.xp-bar { display: flex; justify-content: space-between; padding: 10px 4px 2px; color: #536471; font-size: 12px; }
+.xp-ghost { padding: 14px; border-bottom: 1px solid #eff3f4; display: flex; flex-direction: column; gap: 8px; }
+.xp-ghost i { display: block; height: 9px; border-radius: 5px; background: #eff3f4; }

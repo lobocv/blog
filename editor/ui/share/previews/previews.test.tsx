@@ -1,11 +1,13 @@
-import { render } from '@testing-library/preact';
-import { describe, expect, it } from 'vitest';
+import { cleanup, render } from '@testing-library/preact';
+import { afterEach, describe, expect, it } from 'vitest';
 import { networks } from '../../../domain/social/networks/registry.ts';
 import { previews } from './index.ts';
 
 const post = { title: 'Title', summary: 'Sum', image: 'https://www.lobocv.com/og/a.png', postUrl: 'https://www.lobocv.com/posts/a/' };
 
 describe('previews', () => {
+  afterEach(cleanup);
+
   it('has one for each enabled network, and none for others', () => {
     expect(Object.keys(previews).sort()).toEqual(networks.map((n) => n.id).sort());
   });

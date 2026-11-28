@@ -212,3 +212,33 @@ test('a short link replaces the tagged one, and pre-flight says when its page is
   await expect(page.getByText(`isn't live yet`)).toHaveCount(0);
   expect(Object.keys(JSON.parse(await readFile(join(root, 'src/data/short-links.json'), 'utf8')))).toEqual([code]);
 });
+
+test('each network has its own tab, defaults and preview', async ({ page }) => {
+  await page.goto(`${url}?share=live`);
+  await expect(page.getByLabel('LinkedIn post text')).toBeVisible();
+
+  // Bluesky defaults to a short link, which it makes the first time its tab opens.
+  await page.keyboard.press('3');
+  const text = page.getByLabel('Bluesky post text');
+  await expect.poll(async () => Object.values(JSON.parse(await readFile(join(root, 'src/data/short-links.json'), 'utf8').catch(() => '{}')))).toEqual([
+    { post: 'live', to: '/posts/live/?utm_source=bluesky&utm_medium=social' },
+  ]);
+  const [code] = Object.keys(JSON.parse(await readFile(join(root, 'src/data/short-links.json'), 'utf8')));
+  await text.click();
+  await page.keyboard.insertText('Hook.');
+  await expect.poll(() => readFile(shareFile('bluesky.txt'), 'utf8').catch(() => '')).toBe(`Hook.\n\nhttps://www.lobocv.com/s/${code}/\n\n#Golang #Go\n`);
+  // The preview shows the link the way Bluesky's app does, and the link card.
+  const preview = page.getByLabel('Bluesky preview');
+  await expect(preview).toContainText(`www.lobocv.com/s/${code}/`);
+  await expect(preview).toContainText('Live post');
+  // Only networks with text get a file.
+  await expect(readFile(shareFile('linkedin.txt'), 'utf8')).rejects.toThrow();
+
+  // X counts any link as 23 characters: 5 + 2 + 23 + 2 + 11.
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('2');
+  await page.getByLabel('X post text').click();
+  await page.keyboard.insertText('Hook.');
+  await expect(page.getByText('43 / 280')).toBeVisible();
+  await expect(page.getByLabel('X preview')).toContainText('lobocv.com/posts/live/?ut…');
+});

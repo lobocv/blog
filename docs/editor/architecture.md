@@ -66,7 +66,7 @@ editor/
                            The share page's write_social_post is on its own endpoint
     astro-preview.ts       starts and stops astro dev
     fs-share-store.ts      writing/share/<slug>/: share.json, a ready-to-paste <network>.txt
-                           per network, and <network>.png. Updates to a post run one at a time
+                           per network with text, and <network>.png. Updates to a post run one at a time
     figure-renderer.ts     renders a figure to a PNG with Playwright's headless Chromium, from
                            the preview server's one-figure page (/_editor/figure)
     live-checker.ts        pre-flight against the deployed site: page, OG tags, preview image,
@@ -87,7 +87,7 @@ editor/
     views/             PostsView, IdeasView, EditorView, PreviewView (iframe plus anchors),
                        SourceView (CodeMirror), ShareView
     share/             the share page's text box (CodeMirror) and fold measuring, and
-                       previews/<network>.tsx, each network's phone feed
+                       previews/<network>.tsx (and .css), each network's phone feed
 shared/              code the blog build and the editor both use, moved here when
                      the editor first needs it
   reading.ts           word count and reading time, so the editor matches the site
@@ -123,7 +123,8 @@ e2e/
   then the table in the test
 - The same test enforces the share page's no-branching rule
   (`sharing-design.md`, "Networks"): only `networks/registry.ts` imports a
-  network, and outside the network folders, the registry and
+  network (besides a network's own preview, which may use its helpers, eg how
+  Bluesky shortens links), and outside the network folders, the registry and
   `ui/share/previews/`, no code names one
 - Only `infra`, `server`, `main.ts` and `shared` may import Node built-ins
   (`node:fs`, `child_process`, ...). Tests are exempt

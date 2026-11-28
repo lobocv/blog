@@ -1,6 +1,6 @@
 ---
 name: share
-description: Share a published post. LinkedIn goes through the editor's share page (pre-flight, text, checks, phone preview, posted URL); X and Bluesky get tagged links; HN, Reddit and Changelog are posted by hand with the clean URL. Use when Calvin says /share or asks how to share or promote a post.
+description: Share a published post. LinkedIn, X and Bluesky go through the editor's share page (pre-flight, text, checks, phone preview, posted URL); HN, Reddit and Changelog are posted by hand with the clean URL. Use when Calvin says /share or asks how to share or promote a post.
 ---
 
 # Share a published post
@@ -14,13 +14,12 @@ newest published post.
    say so and check again later. Any other failure (eg missing `og:image`) is a
    site bug to fix first
 2. Give Calvin the plan, network by network:
-   - LinkedIn: the share page. It has the tagged link, hashtags, the checks and
-     the phone preview; C copies the text, P opens LinkedIn, and the posted URL
+   - LinkedIn, X and Bluesky: the share page, one tab each (1, 2, 3). Each tab
+     has its link (tagged, or short on Bluesky), hashtags, the checks and the
+     phone preview; C copies the text, P opens the network, and the posted URL
      goes in the field below. Everything is saved in `writing/share/<slug>/`
-     (`linkedin.txt` is always ready to paste)
-   - X and Bluesky: through Buffer, each with its tagged link,
-     `<post URL>?utm_source=x&utm_medium=social` (or `utm_source=bluesky`). The
-     preview card comes from the post's OG tags, so no image upload is needed
+     (`<network>.txt` is always ready to paste). X and Bluesky default to the
+     link card, which comes from the post's OG tags, so no image upload is needed
    - Hacker News: `https://news.ycombinator.com/submitlink?u=<post URL>&t=<title>`,
      both URL-encoded, with the post's real title. No "Show HN" (that is for
      things people can try), and never ask anyone to upvote

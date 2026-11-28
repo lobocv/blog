@@ -53,11 +53,11 @@ export function shareStoreContract(name: string, make: () => Promise<ShareStore>
 
     it("doesn't share objects with the caller", async () => {
       const store = await make();
-      const mine = state('x');
+      const mine = state('original');
       const saved = await store.update('a', () => ({ state: mine, texts: {} }));
       mine.networks.net.text = 'changed';
       saved.networks.net.text = 'changed too';
-      expect((await store.load('a'))!.networks.net.text).toBe('x');
+      expect((await store.load('a'))!.networks.net.text).toBe('original');
     });
 
     it('writes and reads back images, per post and network', async () => {
