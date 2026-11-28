@@ -108,7 +108,8 @@ differently, the difference becomes a method or field on the `Network`
 interface, and every network implements it. `editor/architecture.test.ts`
 enforces this:
 
-- only the registry imports network modules
+- only the registry imports network modules, and a network's own preview may
+  import its module's helpers (eg how Bluesky shortens a link for display)
 - outside the network folders, the registry and the preview components, no
   code compares a network id or names a specific network
 
@@ -164,6 +165,18 @@ LinkedIn's starting point: about 3,000 characters, a fold at about 3 lines on a
 phone, three to five hashtags at the end, image by default, both landscape and
 portrait, alt text, and the tagged link inline (LinkedIn wraps links in its own
 shortener anyway).
+
+X: 280 characters by X's own weighting (most Latin text counts 1, emoji and
+other scripts 2, any link 23), no fold, at most two hashtags (X's own advice),
+the link card by default, and the tagged link, since t.co wraps it anyway.
+
+Bluesky: 300 graphemes, counted the way its app does, with each link shortened
+to its host and the start of its path. No fold, at most two hashtags, the link
+card by default, and the short link, because a short link shows whole where a
+tagged one gets cut off.
+
+Neither X nor Bluesky documents an image shape for posts, so both offer 16:9
+and 4:5, which their phone feeds show uncropped.
 
 ## Architecture
 
@@ -279,7 +292,8 @@ x.txt, x.png      ... one pair per network
 ```
 
 The `.txt` files are rewritten on every save, so the last version is always
-ready to paste even outside the editor. The whole folder is committed,
+ready to paste even outside the editor. A network with no text yet gets no
+file. The whole folder is committed,
 images included, so nothing that was posted is lost (decided 2026-11-27).
 
 ## UI
@@ -331,7 +345,9 @@ Each ends with something Calvin can use and a passing `make verify`.
    pasted draft, hashtags, alt text, and claim flagging
 4. Short links: the data file, static redirects, pre-flight that they resolve
 5. X and Bluesky modules and previews. No new code outside their own folders
-   should be needed; if it is, the `Network` interface is wrong
+   should be needed; if it is, the `Network` interface is wrong. It held: the
+   interface didn't change. The only change outside was letting a preview
+   import its own network's helpers
 6. Later: the Bluesky publisher, then LinkedIn and X
 
 ## Decided
