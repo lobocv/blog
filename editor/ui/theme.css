@@ -122,7 +122,9 @@ button.status-view:hover, button.status-view:focus-visible { color: var(--ink); 
 .page-thread-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .page-thread-title { color: var(--ink); font-weight: 500; }
 .page-thread-head .k { margin: 0; }
-.page-thread-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: flex-end; gap: 18px; padding: 16px; }
+.page-thread-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 16px; }
+/* Sits the messages at the bottom while they fit. Unlike justify-content: flex-end, it leaves a long conversation scrollable to its start. */
+.page-thread-body > :first-child { margin-top: auto; }
 .page-thread-compose { padding: 12px 16px 16px; }
 .lost { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
 .lost-quote { color: var(--ink-3); }
@@ -361,7 +363,7 @@ button.status-keys:hover, button.status-keys:focus-visible { color: var(--ink); 
 
 /* The share page's thread with Claude, on the right like the page thread. */
 .share-page { margin-right: 380px; }
-.share-thread .page-thread-body { justify-content: flex-start; }
+.share-thread .page-thread-body > :first-child { margin-top: 0; }
 .share-thread-empty { margin: 0; color: var(--ink-3); }
 .share-block-tools { display: inline-flex; align-items: center; gap: 4px; }
 .share-versions-btn[disabled] { opacity: .4; cursor: not-allowed; }
