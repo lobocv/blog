@@ -68,6 +68,7 @@ describe('saveSocialPost', () => {
     const state = await saveSocialPost(deps)('live', 'linkedin', { text: 'Hook.' });
     expect(state.networks.linkedin.text).toBe('Hook.');
     expect(state.networks.linkedin.versions).toEqual([]);
+    // Only networks with text get a file.
     expect(share.texts.get('live')).toEqual({ linkedin: `Hook.\n\n${link}\n\n#AI #SoftwareArchitecture #AIAgents #SystemDesign #SoftwareEngineering` });
   });
 

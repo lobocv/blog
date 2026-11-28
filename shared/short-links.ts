@@ -3,7 +3,7 @@
 // See docs/decisions/2026-11-27-first-party-short-links.md.
 import { SITE } from './site.ts';
 
-/** Where a code goes: `to` is a path on the site with its query (eg /posts/x/?utm_source=bluesky&utm_medium=social), for `post`. */
+/** Where a code goes: `to` is a path on the site with its query (eg /posts/a/?utm_source=net&utm_medium=social), for `post`. */
 export type ShortLink = { post: string; to: string };
 
 /** Letters and digits that can't be mistaken for each other (no 0/o, 1/l/i), so a code survives being read aloud or retyped. */

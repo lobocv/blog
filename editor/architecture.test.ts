@@ -114,8 +114,8 @@ describe('editor architecture', () => {
 });
 
 // The no-branching rule in docs/editor/sharing-design.md ("Networks"): shared code never asks
-// which network it has. Only the registry imports network modules, and outside the network
-// folders, the registry and the preview components, no code names a network.
+// which network it has. Only the registry (and a network's own preview) imports network modules,
+// and outside the network folders, the registry and the preview components, no code names a network.
 const networksDir = 'editor/domain/social/networks/';
 const registry = `${networksDir}registry.ts`;
 const previewsDir = 'editor/ui/share/previews/';
@@ -129,6 +129,8 @@ export function networkIds(): string[] {
 
 /** The network a path belongs to, when it's inside a network's folder. */
 const networkOf = (path: string) => path.split(sep).join('/').match(/^editor\/domain\/social\/networks\/([^/]+)\//)?.[1];
+/** The network a preview component is for (previews/<id>.tsx), which may use its own network's helpers. */
+const previewOf = (path: string) => path.match(/^editor\/ui\/share\/previews\/([^/.]+)\.tsx$/)?.[1];
 
 /**
  * Returns one line per broken rule. Short ids (eg `x`) are too common to search for as text, so
@@ -139,7 +141,7 @@ export function branching(files: { path: string; source: string }[], ids: string
   for (const { path, source } of files) {
     const p = path.split(sep).join('/');
     if (!/^(editor|shared)\//.test(p) || /\.test\.tsx?$/.test(p)) continue;
-    const own = networkOf(p);
+    const own = networkOf(p) ?? previewOf(p);
     const exempt = own !== undefined || p === registry || p.startsWith(previewsDir);
     const file = ts.createSourceFile(p, source, ts.ScriptTarget.Latest, true, p.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
 
@@ -193,6 +195,7 @@ describe('no branching on networks', () => {
           { path: 'editor/domain/social/networks/registry.ts', source: 'const all = await import(`./${id}/index.ts`);' },
           { path: 'editor/server/http.ts', source: "switch (id) { case 'x': break; }" },
           { path: 'shared/site.ts', source: 'const m = import.meta.glob("./networks/*");' },
+          { path: 'editor/ui/share/previews/x.tsx', source: "import { a } from '../../../domain/social/networks/linkedin/index.ts';" },
         ],
         ids,
       ),
@@ -206,16 +209,18 @@ describe('no branching on networks', () => {
       'editor/domain/social/networks/registry.ts: imports a computed path',
       'editor/server/http.ts: names the x network',
       'shared/site.ts: imports a computed path',
+      'editor/ui/share/previews/x.tsx: imports the linkedin network (only the registry may)',
     ]);
   });
 
-  it('allows the registry, network folders, previews, tests and short ids as plain words', () => {
+  it('allows the registry, network folders, previews (and their own network), tests and short ids as plain words', () => {
     expect(
       branching(
         [
           { path: 'editor/domain/social/networks/registry.ts', source: "import { linkedin } from './linkedin/index.ts';" },
           { path: 'editor/domain/social/networks/linkedin/index.ts', source: "export const composeUrl = 'https://www.linkedin.com/feed/?shareActive=true';\nimport { f } from './fold.ts';" },
           { path: 'editor/ui/share/previews/index.ts', source: "export const previews = { linkedin: LinkedIn, x: X };" },
+          { path: 'editor/ui/share/previews/linkedin.tsx', source: "import { a } from '../../../domain/social/networks/linkedin/index.ts';" },
           { path: 'editor/app/open-share.test.ts', source: "expect(files['linkedin.txt']).toBe('');" },
           { path: 'editor/ui/keymap.ts', source: "const s = { action: 'Reject suggestion', keys: 'X' }; const r = rect.x;" },
           { path: 'src/lib/share.ts', source: "export type ShareNetwork = 'linkedin' | 'x';" },
