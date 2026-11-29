@@ -43,6 +43,18 @@ describe('suggest', () => {
     const result = suggest(threads(), text, { ...base, ...change });
     expect('error' in result && result.error).toMatch(error);
   });
+
+  it('refuses an edit that reaches into the front matter, which the editor would drop', () => {
+    const result = suggest(threads(), text, { ...base, find: 'draft: true\n---\nIt was', replace: 'x' });
+    expect('error' in result && result.error).toMatch(/front matter/);
+  });
+
+  it('points a post with no text yet at write_first_draft', () => {
+    const empty = '---\ndraft: true\n---\n';
+    const page = comment([], { id: 'x', text: '/outline', at });
+    const result = suggest(page, empty, { ...base, threadId: 'page', find: 'draft: true\n---', replace: 'draft: true\n---\n\n### Why' });
+    expect('error' in result && result.error).toMatch(/write_first_draft/);
+  });
 });
 
 describe('settling', () => {

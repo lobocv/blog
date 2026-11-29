@@ -11,8 +11,12 @@ type Handlers = {
     s: { threadId: string; find: string; replace: string; reason: string; mechanical?: boolean },
   ) => Promise<Thread[]>;
   reportReview: (slug: string, r: { title: string; done: number; total: number }) => Promise<Thread[]>;
+  /** Writes the post's first text and returns the post's new text. Refused once the post has text. */
+  writeFirstDraft: (slug: string, text: string) => Promise<string>;
   /** Tells the open editor about the change straight away, before Claude's turn ends. */
   changed: (slug: string, threads: Thread[]) => void;
+  /** Tells the open editor the post's text changed, so it loads it. */
+  wrote: (slug: string, text: string) => void;
 };
 
 type Rpc = { jsonrpc: '2.0'; id?: string | number; method: string; params?: Record<string, any> };
@@ -21,7 +25,8 @@ const TOOLS = [
   {
     name: 'suggest_edit',
     description:
-      "Propose an edit to the post. It appears in the thread for Calvin to accept, tweak or reject; you can't change the post yourself. " +
+      "Propose an edit to the post. It appears in the thread for Calvin to accept, tweak or reject; you can't change the post yourself " +
+      '(except for its first text: see write_first_draft). ' +
       '`find` must be the exact words from the post as it is now (read it first), as short as is unambiguous. ' +
       'One suggestion per call. Put the reason in `reason`, not in your reply.',
     inputSchema: {
@@ -37,6 +42,20 @@ const TOOLS = [
         },
       },
       required: ['thread_id', 'find', 'replace', 'reason'],
+    },
+  },
+  {
+    name: 'write_first_draft',
+    description:
+      'Write the first text into a post that has none yet (nothing below its front matter), eg the outline Calvin approved. ' +
+      'It goes straight into the post and shows in the editor. Leave out the front matter: the post keeps its own. ' +
+      'Refused once the post has any text; from then on, propose changes with suggest_edit.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', description: 'The Markdown to put below the front matter.' },
+      },
+      required: ['text'],
     },
   },
   {
@@ -107,7 +126,7 @@ function serveTools(tools: readonly Tool[], call: (slug: string, name: string, a
 }
 
 /** The writing editor's tools, at /mcp/<slug>. */
-export function createMcpHandler({ suggestEdit, reportReview, changed }: Handlers) {
+export function createMcpHandler({ suggestEdit, reportReview, writeFirstDraft, changed, wrote }: Handlers) {
   return serveTools(TOOLS, async (slug, name, a) => {
     const run = async (work: () => Promise<Thread[]>, done: string) => {
       changed(slug, await work());
@@ -119,6 +138,11 @@ export function createMcpHandler({ suggestEdit, reportReview, changed }: Handler
       }
       const s = { threadId: a.thread_id, find: a.find, replace: a.replace, reason: a.reason, mechanical: a.mechanical === true };
       return run(() => suggestEdit(slug, s), 'Suggested. Calvin will accept, tweak or reject it.');
+    }
+    if (name === 'write_first_draft') {
+      if (typeof a.text !== 'string') return { text: 'text is a required string.', isError: true };
+      wrote(slug, await writeFirstDraft(slug, a.text));
+      return { text: 'Written. It shows in the editor. From now on, propose changes with suggest_edit.' };
     }
     if (name === 'review_progress') {
       if (typeof a.title !== 'string' || typeof a.done !== 'number' || typeof a.total !== 'number') {

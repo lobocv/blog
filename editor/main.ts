@@ -17,6 +17,7 @@ import { savePost } from './app/save-post.ts';
 import { scopeIdea } from './app/scope-idea.ts';
 import { reportReview } from './app/review.ts';
 import { settleSuggestion, suggestEdit } from './app/suggestions.ts';
+import { writeFirstDraft } from './app/first-draft.ts';
 import { addComment, listThreads, replyToThread, resolveThread } from './app/threads.ts';
 import { watchPost } from './app/watch-post.ts';
 import { markPosted, unmarkPosted } from './app/mark-posted.ts';
@@ -94,7 +95,13 @@ const shareMcp = createShareMcpHandler({
   writeSocialPost: writeSocialPost({ ...share, turnStart: shareConversation.turnStart }),
   changed: shareConversation.publishState,
 });
-const mcp = createMcpHandler({ suggestEdit: suggestEdit(deps), reportReview: reportReview(deps), changed: conversation.changed });
+const mcp = createMcpHandler({
+  suggestEdit: suggestEdit(deps),
+  reportReview: reportReview(deps),
+  writeFirstDraft: writeFirstDraft(library),
+  changed: conversation.changed,
+  wrote: conversation.wrote,
+});
 const api = createApi({
   listPosts: listPosts(library),
   createDraft: createDraft(library, deps.clock),
