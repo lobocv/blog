@@ -17,6 +17,10 @@ focused and human.
   - `writing/ideas.md` holds post ideas and parked tangents
   - `writing/briefs/<slug>.md` holds each post's thesis, reader, takeaway and scope
   - `writing/feedback.md` holds recurring patterns in Calvin's drafts
+  - `writing/voice/feedback.jsonl` holds what the editor's conversations teach
+    Claude about Calvin's voice: its proposals and how they turned out, and his
+    remarks, each linked to its thread and session. Gitignored, since it can quote
+    drafts about private projects
 - `scripts/lint_post.py` runs the mechanical checks (length, em-dashes, banned
   words, alt text, links, leftover notes)
 

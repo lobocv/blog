@@ -8,7 +8,8 @@ import { Refused } from '../errors.ts';
 import type { Size } from '../../domain/social/network.ts';
 import type { Theme } from '../../domain/social/social-post.ts';
 import type { ShortLink } from '../../domain/social/links.ts';
-import type { Agent, AgentEvent, AgentTurn, Clock, IdeasFile, ImageRenderer, LiveCheck, LiveChecker, PostLibrary, RenderTarget, ShareStore, ShareUpdate, ShortLinks, ThreadStore } from '../ports.ts';
+import type { Agent, AgentEvent, AgentTurn, Clock, IdeasFile, ImageRenderer, LiveCheck, LiveChecker, PostLibrary, RenderTarget, ShareStore, ShareUpdate, ShortLinks, ThreadStore, VoiceLog } from '../ports.ts';
+import type { Feedback } from '../../domain/voice/feedback.ts';
 
 export class MemoryPostLibrary implements PostLibrary {
   posts = new Map<string, PostFile>();
@@ -248,5 +249,21 @@ export class FakeRenderer implements ImageRenderer {
     this.calls.push({ target, theme: options.theme });
     if (this.fail) throw this.fail;
     return { png: pngHeader(options.size(this.figure)), figure: this.figure };
+  }
+}
+
+export class MemoryVoiceLog implements VoiceLog {
+  entries: Feedback[];
+
+  constructor(entries: Feedback[] = []) {
+    this.entries = structuredClone(entries);
+  }
+
+  async add(entries: Feedback[]) {
+    this.entries.push(...structuredClone(entries));
+  }
+
+  async list() {
+    return structuredClone(this.entries);
   }
 }

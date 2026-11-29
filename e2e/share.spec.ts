@@ -169,7 +169,7 @@ test('D asks Claude for a draft, which lands in the text box, then for a critiqu
   // Share turns get the share prompt, only write_social_post, and docs/voice.md as the one file to edit.
   const args: string[] = JSON.parse((await readFile(join(root, 'claude-args'), 'utf8')).split('\n')[0]);
   expect(args[args.indexOf('--append-system-prompt') + 1]).toContain('share page');
-  expect(args.slice(args.indexOf('--allowedTools') + 1, args.indexOf('--allowedTools') + 3)).toEqual(['mcp__editor__write_social_post', 'Edit(docs/voice.md)']);
+  expect(args.slice(args.indexOf('--allowedTools') + 1, args.indexOf('--allowedTools') + 4)).toEqual(['mcp__editor__write_social_post', 'mcp__editor__note_voice_feedback', 'Edit(docs/voice.md)']);
   expect(JSON.parse(args[args.indexOf('--mcp-config') + 1]).mcpServers.editor.url).toMatch(/\/mcp-share\/live$/);
 
   // With his edit in the box, D asks for a critique, and the rewrite replaces the text.

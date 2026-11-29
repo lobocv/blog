@@ -3,6 +3,7 @@
 import { threadPrompt } from '../domain/prompt.ts';
 import { reply, type Thread } from '../domain/thread.ts';
 import type { Agent, AgentTurn, Clock, PostLibrary, ThreadStore } from './ports.ts';
+import type { VoicePrompt } from './voice.ts';
 
 export type ConversationEvent =
   /** The threads changed (eg Claude's reply was added). */
@@ -23,8 +24,13 @@ type Deps = {
   prompt?: (slug: string, thread: Thread, session: string | undefined) => Promise<string>;
   /** The system prompt addition and the tools Claude may use, when not the writing editor's. */
   turn?: Pick<AgentTurn, 'system' | 'allow'>;
+  /** Calvin's voice, for the default prompt (Claude suggests edits to his posts). */
+  voicePrompt?: VoicePrompt;
 };
 type Listener = (e: ConversationEvent) => void;
+
+/** The turn Claude is running on a post: the thread, Calvin's message it answers, and its session. */
+export type Turn = { thread: string; message: number; asked: string; session: string };
 
 /** Per post: the running turn, the turns waiting behind it, and who's listening. */
 type PostState = {
@@ -35,10 +41,14 @@ type PostState = {
   listeners: Set<Listener>;
   /** The latest progress of the running turn, for listeners that join late. */
   lastWorking?: ConversationEvent;
+  turn?: Turn;
 };
 
-export function createConversation({ library, threads, clock, agent, toolsUrl, prompt, turn: options }: Deps) {
-  const promptFor = prompt ?? (async (slug: string, thread: Thread) => threadPrompt(library.pathOf(slug), thread, (await library.read(slug))?.text));
+export function createConversation({ library, threads, clock, agent, toolsUrl, prompt, turn: options, voicePrompt }: Deps) {
+  const promptFor =
+    prompt ??
+    (async (slug: string, thread: Thread, session: string | undefined) =>
+      threadPrompt(library.pathOf(slug), thread, (await library.read(slug))?.text, await voicePrompt?.(`post/${slug}`, { first: !session })));
   const posts = new Map<string, PostState>();
   const stateOf = (slug: string) => {
     let s = posts.get(slug);
@@ -58,8 +68,12 @@ export function createConversation({ library, threads, clock, agent, toolsUrl, p
     publish(slug, { type: 'working', threadId, text: '' });
     let text = '';
     const session = await threads.session(slug);
+    // A new session gets its id from here, so feedback logged during the turn can link to it.
+    const newSession = clock.id();
+    const message = thread.messages.findLastIndex((m) => m.author === 'calvin');
+    stateOf(slug).turn = { thread: threadId, message, asked: thread.messages[message]?.text ?? '', session: session ?? newSession };
     const result = await agent.ask(
-      { prompt: await promptFor(slug, thread, session), session, tools: toolsUrl?.(slug), ...options },
+      { prompt: await promptFor(slug, thread, session), session, newSession, tools: toolsUrl?.(slug), ...options },
       (e) => {
         if (e.type === 'text') text = e.text;
         publish(slug, { type: 'working', threadId, text, tool: e.type === 'tool' ? e.name : undefined });
@@ -96,6 +110,7 @@ export function createConversation({ library, threads, clock, agent, toolsUrl, p
           publish(slug, { type: 'failed', threadId, message: (err as Error).message });
         } finally {
           s.current = undefined;
+          s.turn = undefined;
           if (!s.waiting) publish(slug, { type: 'idle' });
         }
       });
@@ -116,6 +131,9 @@ export function createConversation({ library, threads, clock, agent, toolsUrl, p
       const s = stateOf(slug);
       if (s.current && s.lastWorking) publish(slug, s.lastWorking);
     },
+
+    /** The turn Claude is running on the post, if any (eg for a tool call to say where it came from). */
+    turnOf: (slug: string): Turn | undefined => posts.get(slug)?.turn,
 
     /** Calls `listener` with every event for the post. Starts with the turn in progress, if any. */
     subscribe(slug: string, listener: Listener): () => void {

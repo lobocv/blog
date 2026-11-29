@@ -88,7 +88,7 @@ export class ClaudeAgent implements Agent {
       // Anything else that needs permission is refused, since nobody is there to answer.
       '--allowedTools',
       ...(turn.allow ?? [...(turn.tools ? TOOL_NAMES : []), 'Edit(src/components/**)', 'Write(src/components/**)']),
-      ...(turn.session ? ['--resume', turn.session] : []),
+      ...(turn.session ? ['--resume', turn.session] : turn.newSession ? ['--session-id', turn.newSession] : []),
     ];
     // Started from inside a Claude Code session (eg while testing), the CLI would think it's nested.
     const { CLAUDECODE: _, ...env } = process.env;

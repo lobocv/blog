@@ -30,6 +30,8 @@ import { createShareConversation } from './app/share-conversation.ts';
 import { writeSocialPost } from './app/write-social-post.ts';
 import { chooseLink } from './app/choose-link.ts';
 import { FsShortLinks } from './infra/fs-short-links.ts';
+import { FsVoiceLog } from './infra/fs-voice-log.ts';
+import { createVoicePrompt, noteVoiceRemark } from './app/voice.ts';
 import { SHARE_SYSTEM_PROMPT } from './domain/social/share-prompt.ts';
 import { AstroPreview } from './infra/astro-preview.ts';
 import { FsIdeasFile } from './infra/fs-ideas-file.ts';
@@ -72,29 +74,41 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 const library = new FsPostLibrary(root);
 const threads = new JsonThreadStore(root);
 const ideasFile = new FsIdeasFile(root);
-const share = { library, share: new FsShareStore(root), clock: { now: () => new Date(), id: randomUUID } };
+const voiceLog = new FsVoiceLog(root);
+const share = { library, share: new FsShareStore(root), clock: { now: () => new Date(), id: randomUUID }, voice: voiceLog };
 const shortLinks = new FsShortLinks(root);
-const deps = { library, threads, clock: { now: () => new Date(), id: randomUUID } };
+const deps = { library, threads, clock: { now: () => new Date(), id: randomUUID }, voice: voiceLog };
+// Calvin's corrections and posted examples, in the prompts where Claude writes or edits public text.
+const voicePrompt = createVoicePrompt({ voice: voiceLog, library, share: share.share });
 const agent = new ClaudeAgent(root, args.claude);
 const conversation = createConversation({
   ...deps,
+  voicePrompt,
   agent,
   toolsUrl: (slug) => `http://127.0.0.1:${apiPort}/mcp/${slug}`,
 });
 // The share page's own conversation: its own threads and sessions, only write_social_post, and
 // docs/voice.md as the one file it may edit (when Calvin agrees to a voice rule).
+const shareThreads = new JsonThreadStore(root, 'writing/threads/share');
 const shareConversation = createShareConversation({
   ...share,
-  threads: new JsonThreadStore(root, 'writing/threads/share'),
+  voicePrompt,
+  threads: shareThreads,
   agent,
   toolsUrl: (slug) => `http://127.0.0.1:${apiPort}/mcp-share/${slug}`,
   turn: { system: SHARE_SYSTEM_PROMPT, allow: [...SHARE_TOOL_NAMES, 'Edit(docs/voice.md)'] },
 });
 const shareMcp = createShareMcpHandler({
-  writeSocialPost: writeSocialPost({ ...share, turnStart: shareConversation.turnStart }),
+  writeSocialPost: writeSocialPost({ ...share, turnStart: shareConversation.turnStart, turnOf: shareConversation.turnOf }),
   changed: shareConversation.publishState,
+  noteVoice: noteVoiceRemark({ ...share, threads: shareThreads, turnOf: shareConversation.turnOf, surface: 'share' }),
 });
-const mcp = createMcpHandler({ suggestEdit: suggestEdit(deps), reportReview: reportReview(deps), changed: conversation.changed });
+const mcp = createMcpHandler({
+  suggestEdit: suggestEdit({ ...deps, turnOf: conversation.turnOf }),
+  reportReview: reportReview(deps),
+  changed: conversation.changed,
+  noteVoice: noteVoiceRemark({ ...deps, turnOf: conversation.turnOf, surface: 'post' }),
+});
 const api = createApi({
   listPosts: listPosts(library),
   createDraft: createDraft(library, deps.clock),

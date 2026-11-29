@@ -41,9 +41,13 @@ editor/
       resolve.ts         a post with the network's defaults filled in, for the page and the files
       checks.ts          length, the fold, hashtag count, banned words, em-dashes
       links.ts, hashtags.ts   tagged URLs; categories to hashtags
+    voice/             learning Calvin's voice (social-posts-design.md)
+      feedback.ts        Claude's proposals and how they turned out, Calvin's remarks, and
+                         the thread, message and session each came from
+      context.ts         the voice part of a prompt: remarks, proposals, posted examples
   app/               use cases, one per file, and the ports they need
     ports.ts           PostLibrary, ThreadStore, IdeasFile, Agent, Preview, Clock, ShareStore,
-                       LiveChecker, ImageRenderer, ShortLinks
+                       LiveChecker, ImageRenderer, ShortLinks, VoiceLog
     errors.ts          NotFound and Refused, which the server turns into 404 and 409
     list-posts.ts, create-draft.ts, ideas.ts, open-post.ts, save-post.ts, delete-draft.ts, threads.ts, ...
     scope-idea.ts      a draft from an idea, with /scope asked for in its page thread
@@ -52,6 +56,8 @@ editor/
     choose-link.ts, share-post.ts   the share page
     share-conversation.ts, write-social-post.ts   Claude on the share page: its own
                        conversation, and the tool that saves its versions
+    voice.ts           logs proposals, outcomes and remarks, and builds the voice part of
+                       each turn's prompt
     testing/fakes.ts   in-memory implementation of every port
   infra/             the only code that touches the outside world
     fs-post-library.ts     reads and writes posts, watches for outside edits, moves
@@ -63,7 +69,8 @@ editor/
     testdata/              recorded claude streams and a fake claude that replays them
     mcp-tools.ts           the suggest_edit tool Claude calls, as a small MCP server over
                            HTTP. Each turn gets only these tools (--strict-mcp-config).
-                           The share page's write_social_post is on its own endpoint
+                           The share page's write_social_post is on its own endpoint, and
+                           both have note_voice_feedback
     astro-preview.ts       starts and stops astro dev
     fs-share-store.ts      writing/share/<slug>/: share.json, a ready-to-paste <network>.txt
                            per network with text, and <network>.png. Updates to a post run one at a time
@@ -72,6 +79,7 @@ editor/
     live-checker.ts        pre-flight against the deployed site: page, OG tags, preview image,
                            and that each short link's page redirects where it should
     fs-short-links.ts      src/data/short-links.json, the short link codes the blog builds pages for
+    fs-voice-log.ts        writing/voice/feedback.jsonl, one entry per line (gitignored)
     contracts/             one shared test suite per port
   server/
     http.ts            routes, and server-sent events for Claude's replies. Turns
@@ -189,6 +197,16 @@ e2e/
   only when Calvin hasn't typed since Claude's turn started; otherwise it waits in
   Versions. The one file it may edit is `docs/voice.md`, and only after Calvin
   agrees to a voice rule in the thread
+- Claude learns Calvin's voice from its conversations with him
+  (`social-posts-design.md`, "Learning Calvin's voice"). Each social post version
+  and each suggested edit (other than mechanical fixes) is logged as a proposal in
+  `writing/voice/feedback.jsonl`, and copying the post or settling the suggestion
+  logs how it turned out. What he says about how he wants to sound, Claude notes
+  with `note_voice_feedback`, in his exact words. Each entry names its thread,
+  Calvin's message and the Claude session, which the editor names up front
+  (`--session-id`) so it's known during the turn. Both conversations put the
+  latest feedback in their prompts (the share page adds what he posted on each
+  network) on a session's first turn, then only what's new
 - Every comment and reply Calvin sends goes to Claude, one turn at a time per
   post (later messages wait their turn). Each turn resumes the post's session
   (`--resume`), names the thread and quotes its words. The reply streams into

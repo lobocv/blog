@@ -25,6 +25,8 @@ export const SHARE_SYSTEM_PROMPT = [
   'since it shows in the text box.',
   'When a message shows that Calvin rewrote part of your text, ask him once, in a sentence, whether the change is a',
   'voice rule worth adding to docs/voice.md. Only if he says yes, add it there in the file\'s style. Edit no other file.',
+  'When Calvin says something about how he wants to sound that should apply beyond this post (eg a word he never',
+  'uses, a tone he wants), call note_voice_feedback with his exact words and mention in a few words that you noted it.',
 ].join(' ');
 
 /** A network's rules, as Claude needs them to write for it. */
@@ -47,6 +49,8 @@ export type ShareTurn = {
   networks: NetworkNow[];
   /** The share thread so far, oldest first. */
   messages: { author: 'calvin' | 'claude'; text: string }[];
+  /** What Claude should know about Calvin's voice this turn (domain/voice/context.ts), if anything. */
+  voice?: string;
 };
 
 const quoted = (text: string) => (text.trim() ? `"""\n${text.trim()}\n"""` : '(empty)');
@@ -74,6 +78,7 @@ export function sharePrompt(t: ShareTurn): string {
     );
   }
   parts.push(`Where things stand:\n\n${t.networks.map((n) => now(n, t.figures)).join('\n\n')}`);
+  if (t.voice?.trim()) parts.push(t.voice.trim());
   parts.push(t.messages.map((m) => `${m.author === 'claude' ? 'You' : 'Calvin'}: ${m.text}`).join('\n\n'));
   return parts.join('\n\n');
 }

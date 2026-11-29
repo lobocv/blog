@@ -5,7 +5,7 @@ import { openShare, preflight } from './open-share.ts';
 import { copiedSocialPost, restoreSocialPost, saveSocialPost } from './save-social-post.ts';
 import { renderShareImage, shareImage } from './render-share-image.ts';
 import { chooseLink } from './choose-link.ts';
-import { FakeClock, FakeLiveChecker, FakeRenderer, MemoryPostLibrary, MemoryShareStore, MemoryShortLinks } from './testing/fakes.ts';
+import { FakeClock, FakeLiveChecker, FakeRenderer, MemoryPostLibrary, MemoryShareStore, MemoryShortLinks, MemoryVoiceLog } from './testing/fakes.ts';
 
 const live = '---\ntitle: "Live post"\nsummary: "What it says."\ndraft: false\ndate: 2026-11-24\ncategories: ["AI", "Architecture"]\n---\nBody.';
 const draft = '---\ntitle: Draft\ndraft: true\n---\n';
@@ -18,6 +18,7 @@ function setup() {
     clock: new FakeClock(),
     checker: new FakeLiveChecker({ 'http://127.0.0.1:9/posts/live/': [{ ok: true, message: 'page loads (200)' }] }),
     links: new MemoryShortLinks(),
+    voice: new MemoryVoiceLog(),
   };
   return { ...deps, deps };
 }

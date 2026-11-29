@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { comment } from '../domain/thread.ts';
 import { NotFound, Refused } from './errors.ts';
 import { settleSuggestion, suggestEdit } from './suggestions.ts';
-import { FakeClock, MemoryPostLibrary, MemoryThreadStore } from './testing/fakes.ts';
+import { FakeClock, MemoryPostLibrary, MemoryThreadStore, MemoryVoiceLog } from './testing/fakes.ts';
 
 async function setup() {
   const deps = {
     library: new MemoryPostLibrary({ a: '---\ndraft: true\n---\nIt was incredible amounts of work.\n' }),
     threads: new MemoryThreadStore(),
     clock: new FakeClock(),
+    voice: new MemoryVoiceLog(),
+    turnOf: () => undefined,
   };
   await deps.threads.save('a', comment([], { id: 't1', anchor: { quote: 'incredible', line: 4 }, text: 'x', at: '' }));
   return deps;

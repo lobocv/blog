@@ -40,7 +40,7 @@ describe('ClaudeAgent, with a fake claude', () => {
     process.env = { ...env };
   });
 
-  async function ask(opts: { stream: string; delay?: number; session?: string; tools?: string; system?: string; allow?: string[]; failResume?: boolean; stopOnText?: boolean }) {
+  async function ask(opts: { stream: string; delay?: number; session?: string; newSession?: string; tools?: string; system?: string; allow?: string[]; failResume?: boolean; stopOnText?: boolean }) {
     const argsFile = join(await mkdtemp(join(tmpdir(), 'claude-')), 'args');
     Object.assign(process.env, {
       FAKE_CLAUDE_STREAM: join(data, opts.stream),
@@ -54,7 +54,7 @@ describe('ClaudeAgent, with a fake claude', () => {
       events.push(e);
       if (opts.stopOnText && e.type === 'text') controller.abort();
     };
-    const result = await new ClaudeAgent(tmpdir(), fake).ask({ prompt: 'hi', session: opts.session, tools: opts.tools, system: opts.system, allow: opts.allow }, onEvent, controller.signal);
+    const result = await new ClaudeAgent(tmpdir(), fake).ask({ prompt: 'hi', session: opts.session, newSession: opts.newSession, tools: opts.tools, system: opts.system, allow: opts.allow }, onEvent, controller.signal);
     const calls = (await readFile(argsFile, 'utf8')).split('\n').filter(Boolean).map((l) => JSON.parse(l) as string[]);
     return { result, events, calls };
   }
@@ -87,11 +87,17 @@ describe('ClaudeAgent, with a fake claude', () => {
     expect(calls[0].slice(-2)).toEqual(['--resume', 'abc']);
   });
 
-  it('starts a new session when the old one is gone', async () => {
-    const { result, calls } = await ask({ stream: 'reply.jsonl', session: 'gone', failResume: true });
+  it('starts a new session when the old one is gone, with the id it was given for one', async () => {
+    const { result, calls } = await ask({ stream: 'reply.jsonl', session: 'gone', newSession: 'fresh', failResume: true });
     expect(calls).toHaveLength(2);
     expect(calls[1]).not.toContain('--resume');
+    expect(calls[1].slice(-2)).toEqual(['--session-id', 'fresh']);
     expect(result.text).toBe('Two short sentences. Nothing else.');
+  });
+
+  it('names a new session with the id it is given', async () => {
+    const { calls } = await ask({ stream: 'reply.jsonl', newSession: 'fresh' });
+    expect(calls[0].slice(-2)).toEqual(['--session-id', 'fresh']);
   });
 
   it('stops, keeping the reply so far', async () => {
