@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sections, splitFrontMatter, stats } from './document.ts';
+import { hasNoText, sections, splitFrontMatter, stats, withFirstDraft } from './document.ts';
 
 describe('splitFrontMatter', () => {
   it.each([
@@ -40,5 +40,26 @@ describe('sections', () => {
 
   it('works without front matter', () => {
     expect(sections('## One\n')).toEqual([{ level: 2, title: 'One', line: 1 }]);
+  });
+});
+
+describe('hasNoText', () => {
+  it.each([
+    ['front matter only', '---\ndraft: true\n---\n', true],
+    ['blank lines after it', '---\ndraft: true\n---\n\n  \n', true],
+    ['imports only', "---\ndraft: true\n---\nimport A from './A.astro';\n", true],
+    ['a heading', '---\ndraft: true\n---\n\n### Why\n', false],
+    ['an HTML comment', '---\ndraft: true\n---\n<!-- later -->\n', false],
+    ['no front matter but words', 'Words.', false],
+  ])('%s', (_, text, empty) => {
+    expect(hasNoText(text)).toBe(empty);
+  });
+});
+
+describe('withFirstDraft', () => {
+  it('writes the draft below the front matter and imports, one blank line apart', () => {
+    expect(withFirstDraft("---\ndraft: true\n---\nimport A from './A';\n\n", '\n### Why\n\n')).toBe(
+      "---\ndraft: true\n---\nimport A from './A';\n\n### Why\n",
+    );
   });
 });

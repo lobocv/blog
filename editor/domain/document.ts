@@ -8,6 +8,18 @@ export function splitFrontMatter(text: string): { frontMatter: string; body: str
   return m ? { frontMatter: m[0], body: text.slice(m[0].length) } : { frontMatter: '', body: text };
 }
 
+/** True while the post has nothing below its front matter but blank lines and MDX imports, as a new draft does. */
+export function hasNoText(text: string): boolean {
+  return splitFrontMatter(text)
+    .body.split('\n')
+    .every((line) => !line.trim() || /^import\s.*['"];?\s*$/.test(line));
+}
+
+/** The post with `draft` written below its front matter (and imports), for a post that has no text yet. */
+export function withFirstDraft(text: string, draft: string): string {
+  return `${text.trimEnd()}\n\n${draft.trim()}\n`;
+}
+
 /** Words and reading time, counted the same way as the site's post pages. */
 export function stats(text: string): Stats {
   const { body } = splitFrontMatter(text);

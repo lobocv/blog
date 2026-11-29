@@ -52,6 +52,7 @@ editor/
     list-posts.ts, create-draft.ts, ideas.ts, open-post.ts, save-post.ts, delete-draft.ts, threads.ts, ...
     scope-idea.ts      a draft from an idea, with /scope asked for in its page thread
     conversation.ts    Claude's turns: one at a time per post, streamed, stoppable
+    first-draft.ts     Claude writes a post's first text, only while it has none
     open-share.ts, save-social-post.ts, mark-posted.ts, render-share-image.ts,
     choose-link.ts, share-post.ts   the share page
     share-conversation.ts, write-social-post.ts   Claude on the share page: its own
@@ -67,7 +68,7 @@ editor/
     fs-ideas-file.ts       writing/ideas.md, the same file /idea adds to
     claude-agent.ts        runs the claude CLI headless and parses its stream
     testdata/              recorded claude streams and a fake claude that replays them
-    mcp-tools.ts           the suggest_edit tool Claude calls, as a small MCP server over
+    mcp-tools.ts           the tools Claude calls (suggest_edit, write_first_draft), as a small MCP server over
                            HTTP. Each turn gets only these tools (--strict-mcp-config).
                            The share page's write_social_post is on its own endpoint, and
                            both have note_voice_feedback
@@ -182,14 +183,20 @@ e2e/
 - Neither runs in a build, so the built site is unchanged. ⌘\ swaps views and
   keeps the same block at the top: the source's top line goes to the preview,
   and the preview's top block comes back
-- Claude never writes to the post. It runs as the headless `claude` CLI
-  (Calvin's own login) with `--mcp-config` pointing at the editor's tools, and
-  the post file is blocked from its Edit and Write tools. Its only way to change
-  the post is `suggest_edit`, which becomes a suggestion Calvin accepts, rejects
-  or tweaks. Accepting applies the edit like his own typing (⌘Z undoes it), and
-  the thread's quote follows the edit so the thread keeps its place. This keeps the
-  three edit levels from `docs/writing.md` in the tool itself and means his
-  typing and Claude's edits never collide
+- Claude doesn't write to the post, except for its first text. It runs as the
+  headless `claude` CLI (Calvin's own login) with `--mcp-config` pointing at the
+  editor's tools, and the post file is blocked from its Edit and Write tools.
+  While the post has nothing below its front matter, `write_first_draft` writes
+  straight into it (eg the outline Calvin approved) and the editor loads it like
+  an outside edit. After that its only way to change the post is `suggest_edit`,
+  which becomes a suggestion Calvin accepts, rejects or tweaks. Accepting applies
+  the edit like his own typing (⌘Z undoes it), and the thread's quote follows the
+  edit so the thread keeps its place. This keeps the three edit levels from
+  `docs/writing.md` in the tool itself and means his typing and Claude's edits
+  never collide
+- A suggestion can't change the front matter: `suggest_edit` refuses one that
+  reaches into it, since the source view would drop the edit
+  (`views/post-head.ts`), and accepting fails with a message if it's dropped anyway
 - Social posts are the exception: they're Claude's to write (`sharing-design.md`).
   On the share page Claude runs in its own conversation (its own thread and
   session per post, a share system prompt) and has one tool, `write_social_post`,

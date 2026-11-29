@@ -1,6 +1,7 @@
 // Claude's proposed edits. Claude never changes the post: a suggestion sits in its thread until
 // Calvin accepts it (the editor applies it like his own typing), tweaks it, or rejects it.
 import { lineOf, locate, type Range } from './anchor.ts';
+import { hasNoText, splitFrontMatter } from './document.ts';
 import { reply, type Thread } from './thread.ts';
 
 /** Replace `find` (as the post has it, near `line`) with `replace`. */
@@ -36,6 +37,14 @@ export function suggest(
   const near = thread.anchor?.line ?? 1;
   const at = locate(text, { quote: s.find, line: near });
   if (!at) return { error: '`find` is not in the post as it is now. Read the post again and copy the exact words.' };
+  // The editor hides the front matter and won't let an accepted edit change it.
+  if (at.from < splitFrontMatter(text).frontMatter.length) {
+    return {
+      error: hasNoText(text)
+        ? 'The post has no text yet, so write it with write_first_draft instead of suggesting an edit.'
+        : '`find` reaches into the front matter, which suggestions can\'t change. Pick words below it.',
+    };
+  }
   const suggestion: Suggestion = {
     id: s.id,
     find: s.find,

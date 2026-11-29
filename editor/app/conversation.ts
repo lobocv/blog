@@ -11,7 +11,9 @@ export type ConversationEvent =
   /** Claude is working on `threadId`. `text` is its reply so far; `tool` what it's reading or running. */
   | { type: 'working'; threadId: string; text: string; tool?: string }
   | { type: 'idle' }
-  | { type: 'failed'; threadId: string; message: string };
+  | { type: 'failed'; threadId: string; message: string }
+  /** Claude wrote the post's first text: the editor loads it as it would an outside edit. */
+  | { type: 'outside'; text: string };
 
 type Deps = {
   library: PostLibrary;
@@ -58,7 +60,7 @@ export function createConversation({ library, threads, clock, agent, toolsUrl, p
   const publish = (slug: string, e: ConversationEvent) => {
     const s = stateOf(slug);
     if (e.type === 'working') s.lastWorking = e;
-    else if (e.type !== 'threads') s.lastWorking = undefined;
+    else if (e.type !== 'threads' && e.type !== 'outside') s.lastWorking = undefined;
     for (const l of s.listeners) l(e);
   };
 
@@ -128,6 +130,13 @@ export function createConversation({ library, threads, clock, agent, toolsUrl, p
     changed(slug: string, list: Thread[]) {
       publish(slug, { type: 'threads', threads: list });
       // The turn is still running: say so again, so the editor keeps showing it.
+      const s = stateOf(slug);
+      if (s.current && s.lastWorking) publish(slug, s.lastWorking);
+    },
+
+    /** Tells listeners Claude wrote the post's text (its first draft), during a turn. */
+    wrote(slug: string, text: string) {
+      publish(slug, { type: 'outside', text });
       const s = stateOf(slug);
       if (s.current && s.lastWorking) publish(slug, s.lastWorking);
     },

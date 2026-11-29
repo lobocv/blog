@@ -146,7 +146,10 @@ export function EditorView({
         threads.error.value = 'The words that suggestion replaces have changed.';
         return false;
       }
-      source.current.replace(at, replace ?? s.replace);
+      if (!source.current.replace(at, replace ?? s.replace)) {
+        threads.error.value = "That suggestion changes the front matter, which the editor won't edit. Reject it.";
+        return false;
+      }
       void autosave.flush();
       const ok = await threads.settle(s.id, 'accepted', replace);
       if (ok) backToWriting();

@@ -247,7 +247,8 @@ export function createApi(uc: UseCases) {
   api.get('/api/share/:slug/events', (c) => {
     const slug = c.req.param('slug');
     return events(c, ShareEvent, [
-      (push) => uc.shareConversation.subscribe(slug, push),
+      // Share turns have no tool that writes the post, so no outside edits come from them.
+      (push) => uc.shareConversation.subscribe(slug, (e) => e.type !== 'outside' && push(e)),
       (push) => uc.shareConversation.subscribeState(slug, (state) => push({ type: 'state', state })),
     ]);
   });

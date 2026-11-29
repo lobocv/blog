@@ -55,6 +55,19 @@ describe('conversation', () => {
     await running;
   });
 
+  it("tells the editor Claude wrote the post's text, and keeps showing the turn", async () => {
+    const { deps, conversation, events } = await setup(['wait']);
+    const running = conversation.ask('a', 't1');
+    await new Promise((r) => setTimeout(r, 0));
+    conversation.wrote('a', 'new text');
+    expect(events.slice(-2)).toEqual([
+      { type: 'outside', text: 'new text' },
+      { type: 'working', threadId: 't1', text: 'partial', tool: undefined },
+    ]);
+    deps.agent.release();
+    await running;
+  });
+
   it('resumes the same session on the next turn', async () => {
     const { deps, conversation } = await setup(['a', 'b']);
     await conversation.ask('a', 't1');

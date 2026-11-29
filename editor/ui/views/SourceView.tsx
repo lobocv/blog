@@ -37,8 +37,8 @@ export type SourceHandle = {
   topOf(pos: number): number;
   /** Scrolls `pos` to the middle of the screen. */
   reveal(pos: number): void;
-  /** Replaces a range as if Calvin typed it, so ⌘Z undoes it. */
-  replace(range: Range, text: string): void;
+  /** Replaces a range as if Calvin typed it, so ⌘Z undoes it. False when the edit was refused (eg it reached into the hidden front matter). */
+  replace(range: Range, text: string): boolean;
   /**
    * Changes the text to `next` with the smallest edit, keeping the cursor where it can. ⌘Z undoes
    * it. It may change the front matter (eg from the form, or an outside edit).
@@ -139,7 +139,12 @@ function sourceHandle(view: EditorView): SourceHandle {
       return coords ? coords.top - column : view.lineBlockAt(pos).top + view.documentTop - column;
     },
     reveal: (pos) => view.dispatch({ effects: EditorView.scrollIntoView(pos, { y: 'center' }) }),
-    replace: ({ from, to }, insert) => view.dispatch({ changes: { from, to, insert }, userEvent: 'input' }),
+    replace: ({ from, to }, insert) => {
+      const before = view.state.doc.toString();
+      view.dispatch({ changes: { from, to, insert }, userEvent: 'input' });
+      // The front matter filter drops (all or part of) an edit that reaches into the hidden lines.
+      return view.state.doc.toString() === before.slice(0, from) + insert + before.slice(to);
+    },
     reloadFigures: () => {
       for (const frame of view.dom.querySelectorAll<HTMLIFrameElement>('.cm-figure iframe')) frame.src = frame.src;
     },

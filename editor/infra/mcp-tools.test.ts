@@ -6,6 +6,7 @@ import { createMcpHandler, createShareMcpHandler, SHARE_TOOL_NAMES } from './mcp
 function setup(fail?: string) {
   const calls: unknown[] = [];
   const changed: unknown[] = [];
+  const wrote: unknown[] = [];
   const mcp = createMcpHandler({
     suggestEdit: async (slug, s) => {
       calls.push([slug, s]);
@@ -16,14 +17,20 @@ function setup(fail?: string) {
       calls.push([slug, r]);
       return [] as Thread[];
     },
+    writeFirstDraft: async (slug, text) => {
+      calls.push([slug, text]);
+      if (fail) throw new Error(fail);
+      return `---\n---\n\n${text}\n`;
+    },
     changed: (slug) => changed.push(slug),
+    wrote: (slug, text) => wrote.push([slug, text]),
     noteVoice: async (slug, r) => {
       calls.push([slug, r]);
       if (fail) throw new Error(fail);
     },
   });
   const rpc = (body: object) => mcp('a', new Request('http://x/mcp/a', { method: 'POST', body: JSON.stringify(body) }));
-  return { rpc, calls, changed, mcp };
+  return { rpc, calls, changed, wrote, mcp };
 }
 
 const call = (args: object) => ({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'suggest_edit', arguments: args } });
@@ -35,7 +42,7 @@ describe('MCP tools', () => {
     const init = await (await rpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25' } })).json();
     expect(init.result).toMatchObject({ protocolVersion: '2025-11-25', capabilities: { tools: {} } });
     const list = await (await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).json();
-    expect(list.result.tools.map((t: { name: string }) => t.name)).toEqual(['suggest_edit', 'review_progress', 'note_voice_feedback']);
+    expect(list.result.tools.map((t: { name: string }) => t.name)).toEqual(['suggest_edit', 'write_first_draft', 'review_progress', 'note_voice_feedback']);
   });
 
   it('answers a notification with 202 and no body', async () => {
@@ -48,6 +55,21 @@ describe('MCP tools', () => {
     expect(res.result).toEqual({ content: [{ type: 'text', text: 'Suggested. Calvin will accept, tweak or reject it.' }], isError: false });
     expect(calls).toEqual([['a', { threadId: 't1', find: 'incredible', replace: 'a lot', reason: 'Plainer.', mechanical: false }]]);
     expect(changed).toEqual(['a']);
+  });
+
+  it('writes a first draft and tells the editor the new text', async () => {
+    const { rpc, calls, wrote } = setup();
+    const res = await (await rpc({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'write_first_draft', arguments: { text: '### Why' } } })).json();
+    expect(res.result.isError).toBe(false);
+    expect(calls).toEqual([['a', '### Why']]);
+    expect(wrote).toEqual([['a', '---\n---\n\n### Why\n']]);
+  });
+
+  it('returns a refused first draft as a tool error, and tells the editor nothing', async () => {
+    const { rpc, wrote } = setup('The post already has text.');
+    const res = await (await rpc({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'write_first_draft', arguments: { text: '### Why' } } })).json();
+    expect(res.result).toMatchObject({ isError: true, content: [{ text: 'The post already has text.' }] });
+    expect(wrote).toEqual([]);
   });
 
   it('passes on critique progress', async () => {
