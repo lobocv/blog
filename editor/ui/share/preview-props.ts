@@ -10,10 +10,14 @@ export type PreviewProps = {
   media: MediaKind;
   /** The rendered image, when the media is an image and it has been rendered. */
   image?: { src: string; alt: string; width: number; height: number };
-  post: { title: string; summary: string; image: string; postUrl: string };
+  /** What's shared. A standalone post has no URL or preview card, so its posts are text only. */
+  post: { title: string; summary: string; image?: string; postUrl?: string };
   /**
    * Called with where the fold falls in `text` whenever it's measured (text changes, fonts load,
    * the width changes). Previews of networks without a fold never call it.
    */
   onFold: (fold: MeasuredFold) => void;
 };
+
+/** The site a link card names (eg lobocv.com). Empty without a URL. */
+export const domainOf = (url?: string) => (url ? new URL(url).hostname.replace(/^www\./, '') : '');

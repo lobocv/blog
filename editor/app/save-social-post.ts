@@ -4,7 +4,7 @@ import { resolvePost } from '../domain/social/resolve.ts';
 import { type Change, edit, markCopied, restore, type Version } from '../domain/social/social-post.ts';
 import type { Clock, VoiceLog } from './ports.ts';
 import { changePost, type Deps } from './share-post.ts';
-import { logCopy } from './voice.ts';
+import { logCopy, type SurfaceDeps } from './voice.ts';
 
 /** Hashtags as typed, cleaned, without blanks or repeats. */
 export const clean = (tags: string[]) => [...new Map(tags.map(cleanHashtag).filter(Boolean).map((t) => [t.toLowerCase(), t])).values()];
@@ -29,7 +29,7 @@ const version = (clock: Clock, post: { hashtags?: string[] }, s: Snapshot, fallb
  * version. Copying is when he signs off, so it settles Claude's latest proposal for the network:
  * taken as written, or edited (and the log keeps his text).
  */
-export const copiedSocialPost = (deps: Deps & { clock: Clock; voice: VoiceLog }) => async (slug: string, networkId: string, copied: Snapshot) => {
+export const copiedSocialPost = (deps: Deps & SurfaceDeps & { clock: Clock; voice: VoiceLog }) => async (slug: string, networkId: string, copied: Snapshot) => {
   const state = await changePost(deps, slug, networkId, (post, network, ctx) =>
     markCopied(post, version(deps.clock, post, copied, resolvePost(network, post, ctx).parts.hashtags)),
   );

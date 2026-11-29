@@ -1,21 +1,21 @@
 // Claude on the share page: its own thread and session per post, separate from the post's
-// writing threads, so share talk doesn't fill up the writing conversation.
+// writing threads, so share talk doesn't fill up the writing conversation. Wired once for blog
+// posts and once for standalone posts, each with its own subjects, store and threads.
 import { checkPost } from '../domain/social/checks.ts';
-import { postFigures } from '../domain/social/figures.ts';
 import { networks } from '../domain/social/networks/registry.ts';
-import { resolvePost } from '../domain/social/resolve.ts';
+import { mediaFor, resolvePost } from '../domain/social/resolve.ts';
 import { sharePrompt } from '../domain/social/share-prompt.ts';
 import { markNoted, type ShareState, unnotedRewrite, type Version } from '../domain/social/social-post.ts';
 import { comment, PAGE, type Thread } from '../domain/thread.ts';
 import { createConversation } from './conversation.ts';
-import type { Agent, AgentTurn, Clock, PostLibrary, ShareStore, ThreadStore } from './ports.ts';
-import { fill, publishedPost, texts } from './share-post.ts';
-import type { VoicePrompt } from './voice.ts';
+import type { Agent, AgentTurn, Clock, ShareStore, ShareSubjects, ThreadStore } from './ports.ts';
+import { fill, texts } from './share-post.ts';
+import type { SurfaceDeps, VoicePrompt } from './voice.ts';
 
-type Deps = {
-  library: PostLibrary;
+type Deps = SurfaceDeps & {
+  subjects: ShareSubjects;
   share: ShareStore;
-  /** The share threads (writing/threads/share/), one per post, under the page thread's id. */
+  /** The share threads (eg writing/threads/share/), one per post, under the page thread's id. */
   threads: ThreadStore;
   clock: Clock;
   agent: Agent;
@@ -26,15 +26,14 @@ type Deps = {
 };
 
 export function createShareConversation(deps: Deps) {
-  const { library, share, threads, clock } = deps;
+  const { subjects, share, threads, clock } = deps;
   // Each network's text when Claude's latest turn started, so its versions only replace the text
   // on screen when Calvin hasn't typed since.
   const starts = new Map<string, Record<string, string>>();
   const stateListeners = new Map<string, Set<(state: ShareState) => void>>();
 
   async function prompt(slug: string, thread: Thread, session: string | undefined) {
-    const post = await publishedPost(library, slug);
-    const text = (await library.read(slug))?.text ?? '';
+    const post = await subjects.get(slug);
     // Claude's versions Calvin has since rewritten: shown once each, so Claude asks about each once.
     const rewrites: Record<string, Version> = {};
     let state = fill(await share.load(slug));
@@ -54,19 +53,24 @@ export function createShareConversation(deps: Deps) {
     return sharePrompt({
       first: !session,
       title: post.title,
-      postPath: library.pathOf(slug),
-      briefPath: `writing/briefs/${slug}.md`,
-      figures: postFigures(text, library.pathOf(slug)),
+      source: post.source,
+      figures: post.figures,
       networks: networks.map((network) => {
         const resolved = resolvePost(network, state.networks[network.id], post);
-        return { network, resolved, failures: checkPost(network, resolved.parts, undefined, resolved.image), rewrite: rewrites[network.id] };
+        return {
+          network,
+          resolved,
+          failures: checkPost(network, resolved.parts, undefined, resolved.image),
+          media: mediaFor(network, post),
+          rewrite: rewrites[network.id],
+        };
       }),
       messages: thread.messages.map((m) => ({ author: m.author, text: m.text })),
-      voice: await deps.voicePrompt?.(`share/${slug}`, { first: !session, examples: true }),
+      voice: await deps.voicePrompt?.(`${deps.surface ?? 'share'}/${slug}`, { first: !session, examples: true }),
     });
   }
 
-  const conversation = createConversation({ library, threads, clock, agent: deps.agent, toolsUrl: deps.toolsUrl, turn: deps.turn, prompt });
+  const conversation = createConversation({ threads, clock, agent: deps.agent, toolsUrl: deps.toolsUrl, turn: deps.turn, prompt });
 
   return {
     ask: conversation.ask,
@@ -77,13 +81,13 @@ export function createShareConversation(deps: Deps) {
 
     /** The share thread's messages, oldest first. */
     async list(slug: string): Promise<Thread[]> {
-      await publishedPost(library, slug);
+      await subjects.get(slug);
       return threads.load(slug);
     },
 
     /** Calvin's message, passed on to Claude. Resolves once it's saved; `replied` once Claude's turn ends. */
     async send(slug: string, text: string): Promise<{ threads: Thread[]; replied: Promise<void> }> {
-      await publishedPost(library, slug);
+      await subjects.get(slug);
       const next = comment(await threads.load(slug), { id: PAGE, text, at: clock.now().toISOString() });
       await threads.save(slug, next);
       return { threads: next, replied: conversation.ask(slug, PAGE) };

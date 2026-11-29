@@ -5,24 +5,13 @@ import { figureKey } from '../../domain/social/figures.ts';
 import { cleanHashtag } from '../../domain/social/hashtags.ts';
 import type { MediaKind } from '../../domain/social/network.ts';
 import { networks } from '../../domain/social/networks/registry.ts';
-import { imageKey, resolvePost } from '../../domain/social/resolve.ts';
+import { imageKey, mediaFor, resolvePost } from '../../domain/social/resolve.ts';
 import { draftRequest } from '../../domain/social/share-prompt.ts';
 import { PAGE, type Thread } from '../../domain/thread.ts';
 import type { ImageChoice, SocialPost } from '../../domain/social/social-post.ts';
-import { type Preflight, routes, type SaveSocialPost, type Share, ShareEvent } from '../../protocol.ts';
-import {
-  chooseLink,
-  copiedSocialPost,
-  loadPreflight,
-  loadShareThread,
-  markPosted,
-  renderShareImage,
-  restoreSocialPost,
-  saveSocialPost,
-  sendShareMessage,
-  stopShareClaude,
-  unmarkPosted,
-} from '../api.ts';
+import type { Preflight, SaveSocialPost, Share, ShareKind } from '../../protocol.ts';
+import { ShareEvent } from '../../protocol.ts';
+import { shareApi } from '../api.ts';
 import { Composer } from '../components/Composer.tsx';
 import { LiveReply } from '../components/ThreadCard.tsx';
 import { createAutosave } from '../autosave.ts';
@@ -49,12 +38,24 @@ function merged(saved: State['networks'][string] | undefined, working: Working):
 const isTyping = (el: Element | null) =>
   el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || (el instanceof HTMLElement && el.isContentEditable);
 
+type Props = {
+  share: Share;
+  /** Which share page: a published blog post's, or a standalone post's (one of Calvin's thoughts). */
+  kind: ShareKind;
+  /** Where Esc and the status line's first tab go, and that tab's label. */
+  onBack: () => void;
+  backLabel: string;
+};
+
 /**
- * A published post's share page: a tab per network, each with the text, its checks and a phone
- * preview, hashtags, the link, the media choice, and copying and recording the posted URL.
+ * The share page: a tab per network, each with the text, its checks and a phone preview,
+ * hashtags, the link, the media choice, and copying and recording the posted URL. A standalone
+ * post has no link, so it has no pre-flight, link or media choices: its posts are text only.
  */
-export function ShareView({ share, onPosts }: { share: Share; onPosts: () => void }) {
-  const slug = share.post.slug;
+export function ShareView({ share, kind, onBack, backLabel }: Props) {
+  const slug = share.post.key;
+  const api = useMemo(() => shareApi(kind), [kind]);
+  const { routes } = api;
   const s = useMemo(() => {
     const state = signal<State>(share.state);
     const working = signal<Record<string, Working>>(
@@ -70,7 +71,7 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
         n.id,
         createAutosave(
           async (json) => {
-            state.value = await saveSocialPost(slug, n.id, JSON.parse(json) as Working);
+            state.value = await api.save(slug, n.id, JSON.parse(json) as Working);
           },
           500,
           3000,
@@ -82,10 +83,12 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
     const folds = signal<Record<string, MeasuredFold>>({});
     const network = computed(() => networks[tab.value]);
     const ctx = { postUrl: share.post.postUrl, categories: share.post.categories, title: share.post.title, summary: share.post.summary };
+    const mediaOptions = computed(() => mediaFor(network.value, ctx));
     const resolved = computed(() => resolvePost(network.value, merged(state.value.networks[network.value.id], working.value[network.value.id]), ctx));
     const failures = computed(() => checkPost(network.value, resolved.value.parts, folds.value[network.value.id], resolved.value.image));
     return {
       state,
+      mediaOptions,
       working,
       autosaves,
       tab,
@@ -136,25 +139,27 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
     s.rendering.value = wantKey;
     (async () => {
       await s.autosaves[id].flush();
-      s.state.value = await renderShareImage(slug, id);
+      s.state.value = await api.renderImage(slug, id);
       if (s.renderError.value?.key === wantKey) s.renderError.value = undefined;
     })()
       .catch((err: Error) => (s.renderError.value = { key: wantKey, message: err.message }))
       .finally(() => s.rendering.value === wantKey && (s.rendering.value = undefined));
   }, [wantKey, fresh, network.id, s.renderError.value]);
 
+  // Only a post with a link has a live page to check.
+  const live = Boolean(share.post.postUrl);
   const runPreflight = () =>
-    loadPreflight(slug).then(
+    api.preflight(slug).then(
       (checks) => (s.preflight.value = checks),
       (err: Error) => (s.preflight.value = err.message),
     );
-  useEffect(() => void runPreflight(), [s]);
+  useEffect(() => void (live && runPreflight()), [s]);
 
   /** Tagged or short link. A short link's page is checked again straight away, since it's live only once deployed. */
   const pickLink = async (kind: 'tagged' | 'short') => {
     s.error.value = undefined;
     try {
-      adopt(await chooseLink(slug, s.network.value.id, { kind }));
+      adopt(await api.chooseLink(slug, s.network.value.id, { kind }));
       if (kind === 'short') void runPreflight();
     } catch (err) {
       fail(err);
@@ -163,7 +168,7 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
 
   // A network whose default is a short link gets its code the first time its tab opens.
   useEffect(() => {
-    if (network.defaultLink === 'short' && !saved?.link) void pickLink('short');
+    if (live && network.defaultLink === 'short' && !saved?.link) void pickLink('short');
   }, [network.id]);
 
   const flash = (message: string) => {
@@ -177,7 +182,7 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
     s.claudeError.value = undefined;
     try {
       await Promise.all(Object.values(s.autosaves).map((a) => a.flush()));
-      s.thread.value = await sendShareMessage(slug, { text });
+      s.thread.value = await api.send(slug, { text });
       return true;
     } catch (err) {
       s.claudeError.value = (err as Error).message;
@@ -211,7 +216,7 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
 
   // The share thread, then Claude's work and versions as the server streams them.
   useEffect(() => {
-    loadShareThread(slug).then((t) => (s.thread.value = t), (err: Error) => (s.claudeError.value = err.message));
+    api.thread(slug).then((t) => (s.thread.value = t), (err: Error) => (s.claudeError.value = err.message));
     const stream = new EventSource(routes.shareEvents(slug));
     stream.onmessage = (e) => {
       const parsed = ShareEvent.safeParse(JSON.parse(e.data));
@@ -264,7 +269,7 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
         await s.autosaves[id].flush();
         const { parts, assembled } = s.resolved.value;
         await navigator.clipboard.writeText(assembled.text);
-        s.state.value = await copiedSocialPost(slug, id, { text: parts.text, hashtags: parts.hashtags });
+        s.state.value = await api.copied(slug, id, { text: parts.text, hashtags: parts.hashtags });
         flash('Copied');
       } catch (err) {
         fail(err);
@@ -279,7 +284,7 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
       try {
         await s.autosaves[id].flush();
         const { parts } = s.resolved.value;
-        const next = await restoreSocialPost(slug, id, { index, current: { text: parts.text, hashtags: parts.hashtags } });
+        const next = await api.restore(slug, id, { index, current: { text: parts.text, hashtags: parts.hashtags } });
         const p = next.networks[id];
         const w: Working = { ...s.working.value[id], text: p.text, hashtags: p.hashtags };
         // The server has this already, so the editor's change below doesn't save it again.
@@ -295,7 +300,7 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
   });
 
   const flushAll = () => Promise.all(Object.values(s.autosaves).map((a) => a.flush()));
-  const leave = () => void flushAll().then(onPosts, onPosts);
+  const leave = () => void flushAll().then(onBack, onBack);
 
   useLayoutEffect(() => {
     const flush = () => void flushAll();
@@ -303,7 +308,7 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
       if (!['Meta', 'Alt', 'Control', 'Shift'].includes(e.key)) s.lastKey.value = describeKey(e);
       if (e.ctrlKey && !e.metaKey && !e.altKey && e.code === 'KeyC' && s.claudeWorking.value) {
         e.preventDefault();
-        void stopShareClaude(slug);
+        void api.stop(slug);
         return;
       }
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -358,11 +363,12 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
   const failedChecks = Array.isArray(pf) ? pf.filter((c) => !c.ok && !c.code) : [];
   const count = network.count(assembled.text);
   // Pre-flight's word on this tab's short link, when its page isn't live (eg not deployed yet).
-  const shortNotLive = link.kind === 'short' && link.code && Array.isArray(pf) ? pf.find((c) => !c.ok && c.code === link.code) : undefined;
+  const shortNotLive = link?.kind === 'short' && link.code && Array.isArray(pf) ? pf.find((c) => !c.ok && c.code === link.code) : undefined;
   // Claims Claude couldn't find in the post, while its version is the text on screen.
   const lastClaude = versions.findLast((v) => v.author === 'claude');
   const flags = lastClaude?.flags?.length && lastClaude.text.trim() === parts.text.trim() ? lastClaude.flags : [];
   const shareThread = s.thread.value.find((t) => t.id === PAGE);
+  const { source } = share.post;
   const working = s.claudeWorking.value;
 
   return (
@@ -371,23 +377,32 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
         <div class="share">
           <header class="share-head">
             <div>
-              <h1>{share.post.title}</h1>
+              {source.kind === 'thought' ? (
+                <>
+                  <span class="share-label">Thought</span>
+                  <h1 class="share-thought">{source.text}</h1>
+                </>
+              ) : (
+                <h1>{share.post.title}</h1>
+              )}
               {share.post.summary && <p>{share.post.summary}</p>}
-              <div class="share-url">{share.post.postUrl}</div>
+              {share.post.postUrl && <div class="share-url">{share.post.postUrl}</div>}
             </div>
-            <img class="share-og" src={share.post.image} alt="The post's preview card" onError={(e) => (e.currentTarget.hidden = true)} />
+            {share.post.image && <img class="share-og" src={share.post.image} alt="The post's preview card" onError={(e) => (e.currentTarget.hidden = true)} />}
           </header>
 
-          <section class="pf" aria-label="Pre-flight">
-            {pf === 'checking' && <span class="pf-quiet">Checking the live page…</span>}
-            {typeof pf === 'string' && pf !== 'checking' && <span class="pf-bad">{pf}</span>}
-            {Array.isArray(pf) && failedChecks.length === 0 && <span class="pf-quiet">Live page and preview card look right</span>}
-            {failedChecks.map((c) => (
-              <span class="pf-bad" key={c.message}>
-                {c.message}
-              </span>
-            ))}
-          </section>
+          {live && (
+            <section class="pf" aria-label="Pre-flight">
+              {pf === 'checking' && <span class="pf-quiet">Checking the live page…</span>}
+              {typeof pf === 'string' && pf !== 'checking' && <span class="pf-bad">{pf}</span>}
+              {Array.isArray(pf) && failedChecks.length === 0 && <span class="pf-quiet">Live page and preview card look right</span>}
+              {failedChecks.map((c) => (
+                <span class="pf-bad" key={c.message}>
+                  {c.message}
+                </span>
+              ))}
+            </section>
+          )}
 
           <nav class="share-tabs" aria-label="Networks">
             {networks.map((n, i) => (
@@ -448,7 +463,9 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
                 {flags.length > 0 && (
                   <ul class="share-flags" aria-label="Claims to check">
                     {flags.map((f) => (
-                      <li key={f}>Not in the post, check it: {f}</li>
+                      <li key={f}>
+                        Not in the {source.kind === 'thought' ? 'thought' : 'post'}, check it: {f}
+                      </li>
                     ))}
                   </ul>
                 )}
@@ -489,6 +506,7 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
                 </div>
               </section>
 
+              {link && (
               <section class="share-block">
                 <div class="share-block-head">
                   <span class="share-label">Link</span>
@@ -508,13 +526,14 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
                 </div>
                 {shortNotLive && <p class="share-link-note">{shortNotLive.message}</p>}
               </section>
+              )}
 
-              {network.media.length > 1 && (
+              {s.mediaOptions.value.length > 1 && (
                 <section class="share-block">
                   <div class="share-block-head">
                     <span class="share-label">Media</span>
                     <div class="share-seg" role="group" aria-label="Media">
-                      {network.media.map((m) => (
+                      {s.mediaOptions.value.map((m) => (
                         <button
                           type="button"
                           key={m}
@@ -531,7 +550,7 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
                   {image && (
                     <div class="share-picker">
                       <ul class="share-figures" aria-label="Figures">
-                        {share.figures.map((f) => {
+                        {share.post.figures.map((f) => {
                           const on = f.key === figureKey(image.figure);
                           return (
                             <li key={f.key}>
@@ -618,7 +637,7 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
                     <a href={saved.posted.url} target="_blank" rel="noopener">
                       {saved.posted.url}
                     </a>
-                    <button type="button" class="share-undo" onClick={() => unmarkPosted(slug, network.id).then((st) => (s.state.value = st), fail)}>
+                    <button type="button" class="share-undo" onClick={() => api.unmarkPosted(slug, network.id).then((st) => (s.state.value = st), fail)}>
                       Undo
                     </button>
                   </div>
@@ -630,7 +649,7 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
                       const url = s.postedUrl.value.trim();
                       if (!url) return;
                       s.error.value = undefined;
-                      markPosted(slug, network.id, { url }).then((st) => {
+                      api.markPosted(slug, network.id, { url }).then((st) => {
                         s.state.value = st;
                         s.postedUrl.value = '';
                       }, fail);
@@ -694,8 +713,8 @@ export function ShareView({ share, onPosts }: { share: Share; onPosts: () => voi
       </aside>
       <footer class="status">
         <div class="status-views">
-          <button type="button" class="status-view" onClick={leave} title="Back to posts (esc)">
-            Posts
+          <button type="button" class="status-view" onClick={leave} title={`Back to ${backLabel.toLowerCase()} (esc)`}>
+            {backLabel}
           </button>
           <span class="status-view on">Share</span>
         </div>

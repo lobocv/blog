@@ -1,0 +1,11 @@
+{
+  "id": "2026-11-28-i-find-that-one-of-the",
+  "source": {
+    "kind": "thought",
+    "thought": {
+      "date": "2026-11-28",
+      "text": "I find that one of the biggest return on investments for a codebase is to adopt a layered architecture. It not only allows you to test each part of your system in isolation, but it makes the code more reviewable and consistent. Agents working in a layered architecture produce more maintainable code because they have clear boundaries and responsibilities for each layer"
+    }
+  },
+  "created": "2026-11-29T03:05:28.029Z"
+}

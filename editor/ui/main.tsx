@@ -12,7 +12,9 @@ import {
   loadIdeas,
   loadPost,
   loadPosts,
-  loadShare,
+  loadStandalones,
+  shareApi,
+  startStandalone,
   loadThoughts,
   moveThoughtToIdeas,
   removeIdea,
@@ -28,10 +30,11 @@ import { ShareView } from './views/ShareView.tsx';
 
 // `/` lists the posts (drafts first), `/?post=<slug>` edits a post (`&page` opens its page thread),
 // `/?share=<slug>` shares a published post, `/?ideas` lists the ideas, `/?social` the thoughts to turn
-// into social posts. Each is a full page load, so the browser's back button and reload work as expected.
+// into social posts and the posts made from them, and `/?standalone=<id>` shares one of those. Each is a full page load, so the browser's back button and reload work as expected.
 const params = new URLSearchParams(location.search);
 const slug = params.get('post');
 const sharing = params.get('share');
+const standalone = params.get('standalone');
 const go = (to?: string) => (location.href = to ? `/?post=${encodeURIComponent(to)}` : '/');
 const goShare = (to: string) => (location.href = `/?share=${encodeURIComponent(to)}`);
 const goPage = (page: Page) => (location.href = page === 'posts' ? '/' : `/?${page}`);
@@ -69,11 +72,16 @@ function Ideas({ initial }: { initial: Awaited<ReturnType<typeof loadIdeas>> }) 
   );
 }
 
-function Social({ initial }: { initial: Awaited<ReturnType<typeof loadThoughts>> }) {
+const goStandalone = (id: string) => (location.href = `/?standalone=${encodeURIComponent(id)}`);
+
+function Social({ initial, posts }: { initial: Awaited<ReturnType<typeof loadThoughts>>; posts: Awaited<ReturnType<typeof loadStandalones>> }) {
   const [thoughts, setThoughts] = useState(initial);
   return (
     <SocialView
       thoughts={thoughts}
+      posts={posts}
+      onStart={async (t) => void goStandalone(await startStandalone(t))}
+      onOpen={goStandalone}
       onAdd={async (text) => setThoughts(await addThought(text))}
       onRemove={async (t) => setThoughts(await removeThought(t))}
       onToIdeas={async (t) => setThoughts(await moveThoughtToIdeas(t))}
@@ -85,7 +93,8 @@ function Social({ initial }: { initial: Awaited<ReturnType<typeof loadThoughts>>
 try {
   if (params.has('social')) {
     document.title = 'Thoughts';
-    render(<Social initial={await loadThoughts()} />, app);
+    const [thoughts, posts] = await Promise.all([loadThoughts(), loadStandalones()]);
+    render(<Social initial={thoughts} posts={posts} />, app);
   } else if (params.has('ideas')) {
     document.title = 'Ideas';
     render(<Ideas initial={await loadIdeas()} />, app);
@@ -94,9 +103,13 @@ try {
     document.title = post.slug;
     render(<EditorView post={post} openPage={params.has('page')} onPosts={() => go()} onShare={() => goShare(post.slug)} />, app);
   } else if (sharing) {
-    const share = await loadShare(sharing);
+    const share = await shareApi('share').load(sharing);
     document.title = `Share: ${share.post.title}`;
-    render(<ShareView share={share} onPosts={() => go()} />, app);
+    render(<ShareView share={share} kind="share" onBack={() => go()} backLabel="Posts" />, app);
+  } else if (standalone) {
+    const share = await shareApi('standalone').load(standalone);
+    document.title = `Share: ${share.post.title}`;
+    render(<ShareView share={share} kind="standalone" onBack={() => goPage('social')} backLabel="Thoughts" />, app);
   } else {
     document.title = 'Posts';
     render(<Posts initial={await loadPosts()} />, app);

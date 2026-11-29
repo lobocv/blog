@@ -16,7 +16,8 @@ export type ConversationEvent =
   | { type: 'outside'; text: string };
 
 type Deps = {
-  library: PostLibrary;
+  /** The posts, for the default prompt. Not needed with `prompt`. */
+  library?: PostLibrary;
   threads: ThreadStore;
   clock: Clock;
   agent: Agent;
@@ -49,8 +50,10 @@ type PostState = {
 export function createConversation({ library, threads, clock, agent, toolsUrl, prompt, turn: options, voicePrompt }: Deps) {
   const promptFor =
     prompt ??
-    (async (slug: string, thread: Thread, session: string | undefined) =>
-      threadPrompt(library.pathOf(slug), thread, (await library.read(slug))?.text, await voicePrompt?.(`post/${slug}`, { first: !session })));
+    (async (slug: string, thread: Thread, session: string | undefined) => {
+      if (!library) throw new Error('A conversation without a post library needs its own prompt.');
+      return threadPrompt(library.pathOf(slug), thread, (await library.read(slug))?.text, await voicePrompt?.(`post/${slug}`, { first: !session }));
+    });
   const posts = new Map<string, PostState>();
   const stateOf = (slug: string) => {
     let s = posts.get(slug);

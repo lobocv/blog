@@ -16,6 +16,11 @@ import {
   PreviewInfo,
   type Restore,
   routes,
+  type ShareKind,
+  shareRoutes,
+  Standalones,
+  type StartStandalone,
+  CreatedStandalone,
   type SavePost,
   type SaveSocialPost,
   type ScopeIdea,
@@ -147,19 +152,7 @@ export async function settleSuggestion(slug: string, id: string, settle: Settle)
   return threadsFrom(await postJson(routes.suggestion(slug, id), settle), "Couldn't save the suggestion");
 }
 
-// The share page.
-
-export async function loadShare(slug: string): Promise<Share> {
-  const res = await fetch(routes.share(slug));
-  if (!res.ok) throw await failure(res, "Couldn't open the share page");
-  return Share.parse(await res.json());
-}
-
-export async function loadPreflight(slug: string): Promise<Preflight['checks']> {
-  const res = await fetch(routes.preflight(slug));
-  if (!res.ok) throw await failure(res, "Couldn't check the live page");
-  return Preflight.parse(await res.json()).checks;
-}
+// The share page, for a published blog post (kind 'share') or a standalone post ('standalone').
 
 async function shareState(res: Response, fallback: string): Promise<ShareState['state']> {
   if (!res.ok) throw await failure(res, fallback);
@@ -168,45 +161,55 @@ async function shareState(res: Response, fallback: string): Promise<ShareState['
 
 const json = (method: string, body?: unknown) => ({ method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
 
-export async function saveSocialPost(slug: string, network: string, change: SaveSocialPost) {
-  return shareState(await fetch(routes.socialPost(slug, network), { ...json('PUT', change), keepalive: true }), 'Save failed');
+/** The share page's calls for one kind of post, by its key (a slug, or a standalone post's id). */
+export function shareApi(kind: ShareKind) {
+  const r = shareRoutes(kind);
+  return {
+    routes: r,
+    async load(key: string): Promise<Share> {
+      const res = await fetch(r.share(key));
+      if (!res.ok) throw await failure(res, "Couldn't open the share page");
+      return Share.parse(await res.json());
+    },
+    async preflight(key: string): Promise<Preflight['checks']> {
+      const res = await fetch(r.preflight(key));
+      if (!res.ok) throw await failure(res, "Couldn't check the live page");
+      return Preflight.parse(await res.json()).checks;
+    },
+    save: async (key: string, network: string, change: SaveSocialPost) =>
+      shareState(await fetch(r.socialPost(key, network), { ...json('PUT', change), keepalive: true }), 'Save failed'),
+    copied: async (key: string, network: string, copied: Copied) =>
+      shareState(await fetch(`${r.socialPost(key, network)}/copied`, json('POST', copied)), "Couldn't keep the copied version"),
+    restore: async (key: string, network: string, restore: Restore) =>
+      shareState(await fetch(`${r.socialPost(key, network)}/restore`, json('POST', restore)), "Couldn't restore that version"),
+    markPosted: async (key: string, network: string, posted: Posted) =>
+      shareState(await fetch(`${r.socialPost(key, network)}/posted`, json('POST', posted)), "Couldn't mark it posted"),
+    unmarkPosted: async (key: string, network: string) => shareState(await fetch(`${r.socialPost(key, network)}/posted`, json('DELETE')), "Couldn't undo posted"),
+    /** Renders the network's image again from its current choices. */
+    renderImage: async (key: string, network: string) => shareState(await fetch(r.socialImage(key, network), json('POST', {})), "Couldn't render the image"),
+    /** The share thread: Calvin's messages to Claude on the share page, and its replies. */
+    thread: async (key: string) => threadsFrom(await fetch(r.shareThread(key)), "Couldn't load the share thread"),
+    send: async (key: string, message: NewShareMessage) => threadsFrom(await postJson(r.shareThread(key), message), "Couldn't send the message"),
+    async stop(key: string) {
+      await fetch(r.shareStop(key), { method: 'POST' });
+    },
+    /** Tagged or short link for a network's post. A short link gets its code the first time. */
+    chooseLink: async (key: string, network: string, choice: ChooseLink) =>
+      shareState(await fetch(`${r.socialPost(key, network)}/link`, json('POST', choice)), "Couldn't change the link"),
+  };
+}
+export type ShareApi = ReturnType<typeof shareApi>;
+
+/** The standalone posts, newest first. */
+export async function loadStandalones(): Promise<Standalones['posts']> {
+  const res = await fetch(routes.standalones);
+  if (!res.ok) throw await failure(res, "Couldn't read the standalone posts");
+  return Standalones.parse(await res.json()).posts;
 }
 
-export async function copiedSocialPost(slug: string, network: string, copied: Copied) {
-  return shareState(await fetch(`${routes.socialPost(slug, network)}/copied`, json('POST', copied)), "Couldn't keep the copied version");
-}
-
-export async function restoreSocialPost(slug: string, network: string, restore: Restore) {
-  return shareState(await fetch(`${routes.socialPost(slug, network)}/restore`, json('POST', restore)), "Couldn't restore that version");
-}
-
-export async function markPosted(slug: string, network: string, posted: Posted) {
-  return shareState(await fetch(`${routes.socialPost(slug, network)}/posted`, json('POST', posted)), "Couldn't mark it posted");
-}
-
-export async function unmarkPosted(slug: string, network: string) {
-  return shareState(await fetch(`${routes.socialPost(slug, network)}/posted`, json('DELETE')), "Couldn't undo posted");
-}
-
-/** Renders the network's image again from its current choices. */
-export async function renderShareImage(slug: string, network: string) {
-  return shareState(await fetch(routes.socialImage(slug, network), json('POST', {})), "Couldn't render the image");
-}
-
-/** The share thread: Calvin's messages to Claude on the share page, and its replies. */
-export async function loadShareThread(slug: string) {
-  return threadsFrom(await fetch(routes.shareThread(slug)), "Couldn't load the share thread");
-}
-
-export async function sendShareMessage(slug: string, message: NewShareMessage) {
-  return threadsFrom(await postJson(routes.shareThread(slug), message), "Couldn't send the message");
-}
-
-export async function stopShareClaude(slug: string) {
-  await fetch(routes.shareStop(slug), { method: 'POST' });
-}
-
-/** Tagged or short link for a network's post. A short link gets its code the first time. */
-export async function chooseLink(slug: string, network: string, choice: ChooseLink) {
-  return shareState(await fetch(`${routes.socialPost(slug, network)}/link`, json('POST', choice)), "Couldn't change the link");
+/** Makes a standalone post from a thought, with Claude drafting it. Resolves with its id. */
+export async function startStandalone(thought: Thoughts['thoughts'][number]): Promise<string> {
+  const res = await postJson(routes.standalones, { thought } satisfies StartStandalone);
+  if (!res.ok) throw await failure(res, "Couldn't start a post from the thought");
+  return CreatedStandalone.parse(await res.json()).id;
 }

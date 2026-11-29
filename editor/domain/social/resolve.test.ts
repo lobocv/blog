@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Network } from './network.ts';
-import { imageKey, resolvePost } from './resolve.ts';
+import { imageKey, mediaFor, resolvePost } from './resolve.ts';
 import { emptyPost } from './social-post.ts';
 
 const net = {
@@ -50,6 +50,19 @@ describe('resolvePost', () => {
   });
 });
 
+describe('resolvePost without a link', () => {
+  it('has no link and is text only, whatever was chosen', () => {
+    const noLink = { ...ctx, postUrl: undefined };
+    const r = resolvePost(net, { ...emptyPost(), text: 'A thought.', media: { kind: 'image' } }, noLink);
+    expect(r.link).toBeUndefined();
+    expect(r.parts.link).toBe('');
+    expect(r.media).toBe('text-only');
+    expect(r.image).toBeUndefined();
+    expect(mediaFor(net, noLink)).toEqual(['text-only']);
+    expect(mediaFor(net, ctx)).toEqual(net.media);
+  });
+});
+
 describe('resolvePost links', () => {
   const net2 = { ...net, defaultLink: 'tagged' } as Network;
   it('uses the short link once chosen and coded, and keeps the tagged one as its destination', () => {
@@ -59,8 +72,8 @@ describe('resolvePost links', () => {
   });
 
   it('falls back to tagged without a code, even for a network whose default is short', () => {
-    expect(resolvePost({ ...net2, defaultLink: 'short' } as Network, emptyPost(), ctx).link.kind).toBe('tagged');
+    expect(resolvePost({ ...net2, defaultLink: 'short' } as Network, emptyPost(), ctx).link?.kind).toBe('tagged');
     expect(resolvePost({ ...net2, defaultLink: 'short' } as Network, { ...emptyPost(), link: { kind: 'tagged', code: 'k3x9q2' } }, ctx).link).toMatchObject({ kind: 'tagged', code: 'k3x9q2' });
-    expect(resolvePost({ ...net2, defaultLink: 'short' } as Network, { ...emptyPost(), link: { kind: 'short', code: 'k3x9q2' } }, ctx).link.kind).toBe('short');
+    expect(resolvePost({ ...net2, defaultLink: 'short' } as Network, { ...emptyPost(), link: { kind: 'short', code: 'k3x9q2' } }, ctx).link?.kind).toBe('short');
   });
 });

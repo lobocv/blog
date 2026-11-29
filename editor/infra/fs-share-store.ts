@@ -1,6 +1,7 @@
 // Each post's share state as writing/share/<slug>/: share.json (pretty printed, so it reads well in
 // a diff, since the folder is committed), a ready-to-paste <network>.txt per network, and
-// <network>.png when the network's post carries an image.
+// <network>.png when the network's post carries an image. Standalone posts use the same files in
+// writing/social/<id>/.
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -29,14 +30,17 @@ const isNetworkId = (id: string) => /^[a-z0-9][a-z0-9-]*$/.test(id);
 
 export class FsShareStore implements ShareStore {
   readonly #root: string;
+  readonly #folder: string;
   #queue = new Map<string, Promise<unknown>>();
 
-  constructor(root: string) {
+  /** `folder` is relative to the repo: writing/share for blog posts, writing/social for standalone posts. */
+  constructor(root: string, folder = 'writing/share') {
     this.#root = root;
+    this.#folder = folder;
   }
 
   #dir(slug: string) {
-    return join(this.#root, 'writing/share', slug);
+    return join(this.#root, this.#folder, slug);
   }
 
   async load(slug: string): Promise<ShareState | undefined> {
@@ -46,17 +50,17 @@ export class FsShareStore implements ShareStore {
       throw err;
     });
     if (text === undefined) return undefined;
-    const fix = `Fix or move writing/share/${slug}/share.json.`;
+    const fix = `Fix or move ${this.#folder}/${slug}/share.json.`;
     let json: unknown;
     try {
       json = JSON.parse(text);
     } catch {
-      throw new Refused(`writing/share/${slug}/share.json isn't valid JSON. ${fix}`);
+      throw new Refused(`${this.#folder}/${slug}/share.json isn't valid JSON. ${fix}`);
     }
     const parsed = File.safeParse(json);
-    if (!parsed.success) throw new Refused(`writing/share/${slug}/share.json doesn't look like share state (${parsed.error.issues[0]?.path.join('.')}). ${fix}`);
+    if (!parsed.success) throw new Refused(`${this.#folder}/${slug}/share.json doesn't look like share state (${parsed.error.issues[0]?.path.join('.')}). ${fix}`);
     if (parsed.data.schemaVersion > SCHEMA_VERSION) {
-      throw new Refused(`writing/share/${slug}/share.json was written by a newer editor (format ${parsed.data.schemaVersion}).`);
+      throw new Refused(`${this.#folder}/${slug}/share.json was written by a newer editor (format ${parsed.data.schemaVersion}).`);
     }
     return parsed.data as ShareState;
   }

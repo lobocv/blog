@@ -335,6 +335,13 @@ from then on adds to it.
   (2026-11-28)
 - A thought that grows past a social post moves to `writing/ideas.md` with a key
   (2026-11-28)
+- ↵ on a thought makes a standalone post and takes the thought off the list; the
+  post keeps the thought as its source. Claude is asked to draft straight away
+  (2026-11-28)
+- Standalone posts have no link for now: text only, so no pre-flight, link, image
+  or link card. An optional link can come later (2026-11-28)
+- The share page is wired twice (blog posts and standalone posts) rather than
+  telling the two apart by key (2026-11-28)
 - No slash commands for any of this. The editor still runs the writing skills
   (eg `/critique` in a thread), but nothing here adds or changes one (2026-11-28)
 

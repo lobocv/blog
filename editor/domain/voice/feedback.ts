@@ -5,13 +5,16 @@
 // - a remark: something Calvin said about how he wants to sound, in his exact words
 // Each links back to the thread, message and Claude session it came from.
 
-/** Where the conversation happened: the share page, or a blog post's threads. */
-export type Surface = 'share' | 'post';
+/** Where the conversation happened: a blog post's share page, a standalone post's share page, or a blog post's threads. */
+export type Surface = 'share' | 'social' | 'post';
+
+/** The surfaces where Claude writes social posts. */
+export type SocialSurface = Exclude<Surface, 'post'>;
 
 /** The conversation a piece of feedback came from, so it can be read again. */
 export type Link = {
   surface: Surface;
-  /** The blog post's slug. */
+  /** The blog post's slug, or the standalone post's id. */
   post: string;
   /** The thread's id (the share page's thread is the page thread). */
   thread: string;
@@ -93,7 +96,7 @@ export function socialProposal(
     proposed: p.proposed.trim(),
     outcome: 'open',
   };
-  const older = proposals(entries).filter((e) => e.link.surface === 'share' && e.link.post === p.link.post && e.network === p.network && e.outcome === 'open');
+  const older = proposals(entries).filter((e) => e.link.surface === p.link.surface && e.link.post === p.link.post && e.network === p.network && e.outcome === 'open');
   return [...older.map((e): Proposal => ({ ...e, at: p.at, outcome: 'replaced' })), proposal];
 }
 
@@ -102,9 +105,10 @@ export function socialProposal(
  * after more edits updates it, so the log keeps his final text. Undefined when there's no
  * proposal to settle or nothing changed.
  */
-export function onCopy(entries: Feedback[], c: { post: string; network: string; copied: string; at: string }): Proposal | undefined {
+export function onCopy(entries: Feedback[], c: { surface?: SocialSurface; post: string; network: string; copied: string; at: string }): Proposal | undefined {
   if (!c.copied.trim()) return undefined;
-  const p = proposals(entries).findLast((e) => e.link.surface === 'share' && e.link.post === c.post && e.network === c.network && e.outcome !== 'replaced');
+  const surface = c.surface ?? 'share';
+  const p = proposals(entries).findLast((e) => e.link.surface === surface && e.link.post === c.post && e.network === c.network && e.outcome !== 'replaced');
   if (!p || p.outcome === 'rejected') return undefined;
   const next: Proposal = same(p.proposed, c.copied)
     ? { ...p, at: c.at, outcome: 'accepted', final: undefined }

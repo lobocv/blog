@@ -182,6 +182,11 @@ and 4:5, which their phone feeds show uncropped.
 
 New code follows the existing layers. Nothing here changes the import rules.
 
+The share page now works on a share subject, which a published blog post or a
+standalone post (made from a thought, `social-posts-design.md`) provides. The
+tree below is from when it was built around blog posts; see `architecture.md`
+for where things are.
+
 ```
 editor/
   domain/social/

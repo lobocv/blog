@@ -11,6 +11,7 @@ import {
   quoted,
   type Remark,
   remark,
+  type SocialSurface,
   type Surface,
   socialProposal,
   suggestionProposal,
@@ -22,22 +23,25 @@ import type { Clock, PostLibrary, ShareStore, ThreadStore, VoiceLog } from './po
 /** What logging a proposal needs: the log, the time, and the turn Claude is running on a post. */
 export type FeedbackDeps = { voice: VoiceLog; clock: Clock; turnOf: (slug: string) => Turn | undefined };
 
+/** Which share page a social post's feedback came from. A blog post's when unset. */
+export type SurfaceDeps = { surface?: SocialSurface };
+
 const linkTo = (surface: Surface, post: string, turn: Turn, message = turn.message): Link => ({ surface, post, thread: turn.thread, message, session: turn.session });
 
 /**
  * Claude wrote a social post version during a turn: log it as an open proposal, replacing its
  * earlier open ones for the network. Nothing without a turn, since there'd be nothing to link it to.
  */
-export async function logSocialProposal(deps: FeedbackDeps, slug: string, p: { network: string; before: string; proposed: string; versionAt: string }) {
+export async function logSocialProposal(deps: FeedbackDeps & SurfaceDeps, slug: string, p: { network: string; before: string; proposed: string; versionAt: string }) {
   const turn = deps.turnOf(slug);
   if (!turn) return;
   const at = deps.clock.now().toISOString();
-  await deps.voice.add(socialProposal(await deps.voice.list(), { ...p, link: linkTo('share', slug, turn), asked: turn.asked, at }));
+  await deps.voice.add(socialProposal(await deps.voice.list(), { ...p, link: linkTo(deps.surface ?? 'share', slug, turn), asked: turn.asked, at }));
 }
 
 /** Calvin copied a network's text: the outcome of Claude's latest proposal for it. */
-export async function logCopy(deps: Pick<FeedbackDeps, 'voice' | 'clock'>, slug: string, network: string, copied: string) {
-  const settled = onCopy(await deps.voice.list(), { post: slug, network, copied, at: deps.clock.now().toISOString() });
+export async function logCopy(deps: Pick<FeedbackDeps, 'voice' | 'clock'> & SurfaceDeps, slug: string, network: string, copied: string) {
+  const settled = onCopy(await deps.voice.list(), { surface: deps.surface, post: slug, network, copied, at: deps.clock.now().toISOString() });
   if (settled) await deps.voice.add([settled]);
 }
 

@@ -43,13 +43,17 @@ editor/
       checks.ts          length, the fold, hashtag count, banned words, em-dashes
       links.ts, hashtags.ts   tagged URLs; categories to hashtags
       thoughts.ts        the bullets in writing/thoughts.md (social-posts-design.md)
+      subject.ts         what the share page shares: a published blog post, or a standalone
+                         post made from a thought (no link, so text only)
+      standalone.ts      a standalone post: its id, the thought it came from, its subject
     voice/             learning Calvin's voice (social-posts-design.md)
       feedback.ts        Claude's proposals and how they turned out, Calvin's remarks, and
                          the thread, message and session each came from
       context.ts         the voice part of a prompt: remarks, proposals, posted examples
   app/               use cases, one per file, and the ports they need
-    ports.ts           PostLibrary, ThreadStore, IdeasFile, Agent, Preview, Clock, ShareStore,
-                       LiveChecker, ImageRenderer, ShortLinks, VoiceLog
+    ports.ts           PostLibrary, ThreadStore, IdeasFile (and ThoughtsFile), Agent, Preview,
+                       Clock, ShareSubjects, ShareStore, SocialStore, LiveChecker, ImageRenderer,
+                       ShortLinks, VoiceLog
     errors.ts          NotFound and Refused, which the server turns into 404 and 409
     list-posts.ts, create-draft.ts, ideas.ts, open-post.ts, save-post.ts, delete-draft.ts, threads.ts, ...
     scope-idea.ts      a draft from an idea, with /scope asked for in its page thread
@@ -57,9 +61,12 @@ editor/
     conversation.ts    Claude's turns: one at a time per post, streamed, stoppable
     first-draft.ts     Claude writes a post's first text, only while it has none
     open-share.ts, save-social-post.ts, mark-posted.ts, render-share-image.ts,
-    choose-link.ts, share-post.ts   the share page
+    choose-link.ts, share-post.ts   the share page, working on a subject (share-post.ts has
+                       the blog post and standalone post subjects)
     share-conversation.ts, write-social-post.ts   Claude on the share page: its own
                        conversation, and the tool that saves its versions
+    standalone.ts      a standalone post from a thought, with Claude asked to draft it, and
+                       the list of them
     voice.ts           logs proposals, outcomes and remarks, and builds the voice part of
                        each turn's prompt
     testing/fakes.ts   in-memory implementation of every port
@@ -74,11 +81,14 @@ editor/
     testdata/              recorded claude streams and a fake claude that replays them
     mcp-tools.ts           the tools Claude calls (suggest_edit, write_first_draft), as a small MCP server over
                            HTTP. Each turn gets only these tools (--strict-mcp-config).
-                           The share page's write_social_post is on its own endpoint, and
-                           both have note_voice_feedback
+                           The share page's write_social_post is on its own endpoint (one for
+                           blog posts, one for standalone posts), and all have note_voice_feedback
     astro-preview.ts       starts and stops astro dev
     fs-share-store.ts      writing/share/<slug>/: share.json, a ready-to-paste <network>.txt
-                           per network with text, and <network>.png. Updates to a post run one at a time
+                           per network with text, and <network>.png. Updates to a post run one at a
+                           time. Standalone posts use the same files in writing/social/<id>/
+    fs-social-store.ts     writing/social/<id>/post.json, each standalone post and its thought
+                           (gitignored)
     figure-renderer.ts     renders a figure to a PNG with Playwright's headless Chromium, from
                            the preview server's one-figure page (/_editor/figure)
     live-checker.ts        pre-flight against the deployed site: page, OG tags, preview image,
@@ -99,7 +109,7 @@ editor/
     components/        Composer, ThreadCard, Margin, PageThread, StatusLine, KeySheet,
                        SectionPicker, FrontMatterForm
     views/             PostsView, IdeasView, SocialView, EditorView, PreviewView (iframe plus anchors),
-                       SourceView (CodeMirror), ShareView
+                       SourceView (CodeMirror), ShareView (for both kinds of subject)
     share/             the share page's text box (CodeMirror) and fold measuring, and
                        previews/<network>.tsx (and .css), each network's phone feed
 shared/              code the blog build and the editor both use, moved here when
@@ -116,6 +126,7 @@ e2e/
   preview.spec.ts    Source and Preview swap, and a figure rendered as a share image, on a
                      temporary copy of the site
   share.spec.ts      the share page: type, check, copy, restore, mark posted, files on disk
+  standalone.spec.ts a thought becomes a text-only post that Claude drafts
 ```
 
 ## Layers and what they may import
@@ -209,6 +220,13 @@ e2e/
   only when Calvin hasn't typed since Claude's turn started; otherwise it waits in
   Versions. The one file it may edit is `docs/voice.md`, and only after Calvin
   agrees to a voice rule in the thread
+- The share page works on a subject, not a blog post: a published post, or a
+  standalone post made from a thought (`social-posts-design.md`). `main.ts` wires
+  the share use cases twice, each with its own subjects, files, threads, routes
+  (`/api/share/...`, `/api/standalone/...`), Claude endpoint and system prompt.
+  The code never asks which kind it has. A standalone post has no link, so it has
+  no pre-flight, link, image or link card, and its posts are text only
+  (`docs/decisions/2026-11-28-share-page-works-on-a-subject.md`)
 - Claude learns Calvin's voice from its conversations with him
   (`social-posts-design.md`, "Learning Calvin's voice"). Each social post version
   and each suggested edit (other than mechanical fixes) is logged as a proposal in

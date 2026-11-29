@@ -6,8 +6,11 @@ import { shortUrl, taggedUrl } from './links.ts';
 import type { Assembled, MediaKind, Network, Parts } from './network.ts';
 import type { FigureRef, SocialPost, Theme } from './social-post.ts';
 
-/** What every network's post shares: the published post it's about. */
-export type ShareContext = { postUrl: string; categories: string[]; title: string; summary: string };
+/**
+ * What every network's post shares: what it's about. A blog post has a URL; a standalone post (a
+ * thought) has none, so it's text only: no link, no link card, no preview image.
+ */
+export type ShareContext = { postUrl?: string; categories: string[]; title: string; summary: string };
 
 /** The image with its defaults filled in. `shape` is unset until Calvin picks one: the renderer then picks from the figure's size. */
 export type ResolvedImage = { figure: FigureRef; theme: Theme; shape?: string; alt: string };
@@ -15,24 +18,36 @@ export type ResolvedImage = { figure: FigureRef; theme: Theme; shape?: string; a
 /** The link in the post: tagged, or short once the network has a code. `tagged` is always the tagged URL (a short link's destination). */
 export type ResolvedLink = { kind: 'tagged' | 'short'; url: string; tagged: string; code?: string };
 
-export type Resolved = { parts: Parts; media: MediaKind; assembled: Assembled; link: ResolvedLink; image?: ResolvedImage };
+/** `link` is unset when there's nothing to link to (a standalone post). */
+export type Resolved = { parts: Parts; media: MediaKind; assembled: Assembled; link?: ResolvedLink; image?: ResolvedImage };
 
 /** The choices an image is rendered from, so a render can be matched to them. Alt text isn't one. */
 export const imageKey = (image: ResolvedImage): string => JSON.stringify([figureKey(image.figure), image.theme, image.shape ?? 'auto']);
 
-export function resolvePost(network: Network, post: SocialPost, ctx: ShareContext): Resolved {
-  const tagged = taggedUrl(ctx.postUrl, network.utmSource);
+/** The media a network's post can carry. Without a link there's no card and no preview image, so only text. */
+export function mediaFor(network: Network, ctx: Pick<ShareContext, 'postUrl'>): MediaKind[] {
+  return ctx.postUrl ? network.media : ['text-only'];
+}
+
+function linkFor(network: Network, post: SocialPost, postUrl: string): ResolvedLink {
+  const tagged = taggedUrl(postUrl, network.utmSource);
   const code = post.link?.code;
   // Short only once there's a code; until then (eg a network whose default is short) the tagged link.
-  const link: ResolvedLink =
-    (post.link?.kind ?? network.defaultLink) === 'short' && code ? { kind: 'short', url: shortUrl(code), tagged, code } : { kind: 'tagged', url: tagged, tagged, ...(code && { code }) };
+  return (post.link?.kind ?? network.defaultLink) === 'short' && code
+    ? { kind: 'short', url: shortUrl(code), tagged, code }
+    : { kind: 'tagged', url: tagged, tagged, ...(code && { code }) };
+}
+
+export function resolvePost(network: Network, post: SocialPost, ctx: ShareContext): Resolved {
+  const link = ctx.postUrl ? linkFor(network, post, ctx.postUrl) : undefined;
   const parts: Parts = {
     text: post.text,
-    link: link.url,
+    link: link?.url ?? '',
     hashtags: post.hashtags ?? hashtagsFor(ctx.categories, network.hashtags.max),
   };
-  const media = post.media && network.media.includes(post.media.kind) ? post.media.kind : network.defaultMedia;
-  const resolved: Resolved = { parts, media, assembled: network.assemble(parts), link };
+  const allowed = mediaFor(network, ctx);
+  const media = post.media && allowed.includes(post.media.kind as MediaKind) ? (post.media.kind as MediaKind) : allowed.includes(network.defaultMedia) ? network.defaultMedia : allowed[0];
+  const resolved: Resolved = { parts, media, assembled: network.assemble(parts), ...(link && { link }) };
   if (media === 'image') {
     const choice = post.media?.kind === 'image' ? post.media : undefined;
     const figure = choice?.figure ?? { kind: 'preview' };

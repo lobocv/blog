@@ -6,7 +6,7 @@ import { imageKey, resolvePost } from '../domain/social/resolve.ts';
 import type { FigureRef } from '../domain/social/social-post.ts';
 import { NotFound, Refused } from './errors.ts';
 import type { Clock, ImageRenderer, RenderTarget } from './ports.ts';
-import { changePost, type Deps, fill, publishedPost } from './share-post.ts';
+import { changePost, type Deps, fill } from './share-post.ts';
 
 /** Where the preview server shows a figure: the editor's one-figure page, showing an image when it is one. */
 export function renderTarget(figure: FigureRef, slug: string, origin: string): RenderTarget {
@@ -24,7 +24,7 @@ export const renderShareImage = (deps: RenderDeps) => {
   const queue = new Map<string, Promise<unknown>>();
   return (slug: string, networkId: string) => {
     const run = async () => {
-      const post = await publishedPost(deps.library, slug);
+      const post = await deps.subjects.get(slug);
       const network = networkById(networkId);
       if (!network) throw new NotFound(`No network named "${networkId}".`);
       const { image } = resolvePost(network, fill(await deps.share.load(slug)).networks[network.id], post);
@@ -51,7 +51,7 @@ export const renderShareImage = (deps: RenderDeps) => {
 
 /** The rendered image's bytes, for the page and for saving. */
 export const shareImage = (deps: Deps) => async (slug: string, networkId: string): Promise<Uint8Array> => {
-  await publishedPost(deps.library, slug);
+  await deps.subjects.get(slug);
   if (!networkById(networkId)) throw new NotFound(`No network named "${networkId}".`);
   const png = await deps.share.readImage(slug, networkId);
   if (!png) throw new NotFound(`No image rendered for ${networkId} yet.`);

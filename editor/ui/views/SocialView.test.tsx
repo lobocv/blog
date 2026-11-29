@@ -7,6 +7,8 @@ const thoughts = [
   { date: '2026-11-27', text: 'Graphs beat grep', series: 'trellis' },
 ];
 
+const posts = [{ id: '2026-11-26-older-thought', title: 'Older thought', written: 3, posted: 1 }];
+
 afterEach(cleanup);
 
 const key = (code: string) => fireEvent.keyDown(window, { code });
@@ -15,10 +17,12 @@ function setup() {
   const onAdd = vi.fn(async () => {});
   const onRemove = vi.fn(async () => {});
   const onToIdeas = vi.fn(async () => {});
+  const onStart = vi.fn(async () => {});
+  const onOpen = vi.fn();
   const go = vi.fn();
-  render(<SocialView thoughts={thoughts} onAdd={onAdd} onRemove={onRemove} onToIdeas={onToIdeas} go={go} />);
+  render(<SocialView thoughts={thoughts} posts={posts} onAdd={onAdd} onRemove={onRemove} onToIdeas={onToIdeas} onStart={onStart} onOpen={onOpen} go={go} />);
   const box = screen.getByLabelText('A new thought') as HTMLInputElement;
-  return { onAdd, onRemove, onToIdeas, go, box };
+  return { onAdd, onRemove, onToIdeas, onStart, onOpen, go, box };
 }
 
 describe('SocialView', () => {
@@ -73,6 +77,30 @@ describe('SocialView', () => {
     expect(screen.queryByText(/Remove this thought\?/)).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: 'To ideas' })[0]);
     expect(onToIdeas).toHaveBeenCalledWith(thoughts[0]);
+    expect(onRemove).not.toHaveBeenCalled();
+  });
+
+  it('↵ makes a post from a thought, once, and opens a post further down', () => {
+    const { onStart, onOpen, box } = setup();
+    fireEvent.keyDown(box, { key: 'Escape' });
+    key('Enter');
+    key('Enter');
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(onStart).toHaveBeenCalledWith(thoughts[0]);
+    key('KeyJ');
+    key('KeyJ');
+    key('Enter');
+    expect(onOpen).toHaveBeenCalledWith('2026-11-26-older-thought');
+  });
+
+  it("lists posts with how far along they are, and doesn't remove them", () => {
+    const { onRemove, box } = setup();
+    expect(screen.getByText('1 of 3 posted')).toBeTruthy();
+    fireEvent.keyDown(box, { key: 'Escape' });
+    key('KeyJ');
+    key('KeyJ');
+    key('Backspace');
+    expect(screen.queryByText(/Remove this thought\?/)).toBeNull();
     expect(onRemove).not.toHaveBeenCalled();
   });
 

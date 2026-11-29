@@ -1,3 +1,4 @@
+import { blogSubjects } from './share-post.ts';
 import { describe, expect, it } from 'vitest';
 import { NotFound, Refused } from './errors.ts';
 import { markPosted, unmarkPosted } from './mark-posted.ts';
@@ -12,8 +13,10 @@ const draft = '---\ntitle: Draft\ndraft: true\n---\n';
 const link = 'https://www.lobocv.com/posts/live/?utm_source=linkedin&utm_medium=social';
 
 function setup() {
+  const library = new MemoryPostLibrary({ live, draft });
   const deps = {
-    library: new MemoryPostLibrary({ live, draft }),
+    library,
+    subjects: blogSubjects(library),
     share: new MemoryShareStore(),
     clock: new FakeClock(),
     checker: new FakeLiveChecker({ 'http://127.0.0.1:9/posts/live/': [{ ok: true, message: 'page loads (200)' }] }),
@@ -28,12 +31,14 @@ describe('openShare', () => {
     const { deps, share } = setup();
     const opened = await openShare(deps)('live');
     expect(opened.post).toEqual({
-      slug: 'live',
+      key: 'live',
       title: 'Live post',
       summary: 'What it says.',
       categories: ['AI', 'Architecture'],
       postUrl: 'https://www.lobocv.com/posts/live/',
       image: 'https://www.lobocv.com/og/live.png',
+      figures: [{ key: 'preview', label: 'Preview card', figure: { kind: 'preview' } }],
+      source: { kind: 'post', postPath: 'src/content/posts/live/index.md', briefPath: 'writing/briefs/live.md' },
     });
     expect(opened.state.networks.linkedin).toEqual({ text: '', status: 'draft', versions: [] });
     expect(share.states.size).toBe(0);
@@ -190,7 +195,7 @@ describe('openShare figures', () => {
   it('lists the preview card and the post\'s figures', async () => {
     const { deps } = setup();
     await deps.library.write('live', `${live}\nimport Tree from '../../../components/post/Tree.astro';\n\n<Tree />\n`);
-    expect((await openShare(deps)('live')).figures.map((f) => f.label)).toEqual(['Preview card', 'Tree']);
+    expect((await openShare(deps)('live')).post.figures.map((f) => f.label)).toEqual(['Preview card', 'Tree']);
   });
 });
 

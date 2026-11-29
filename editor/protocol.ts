@@ -15,17 +15,30 @@ export const routes = {
   suggestion: (slug: string, id: string) => `/api/posts/${encodeURIComponent(slug)}/suggestions/${encodeURIComponent(id)}`,
   stop: (slug: string) => `/api/posts/${encodeURIComponent(slug)}/stop`,
   thread: (slug: string, id: string) => `/api/posts/${encodeURIComponent(slug)}/threads/${encodeURIComponent(id)}`,
-  share: (slug: string) => `/api/share/${encodeURIComponent(slug)}`,
-  preflight: (slug: string) => `/api/share/${encodeURIComponent(slug)}/preflight`,
-  /** PUT saves an edit. Add /copied, /restore or /posted (POST, and DELETE for /posted), or /image. */
-  socialPost: (slug: string, network: string) => `/api/share/${encodeURIComponent(slug)}/${encodeURIComponent(network)}`,
-  /** GET the share thread, POST a message to Claude in it. */
-  shareThread: (slug: string) => `/api/share/${encodeURIComponent(slug)}/thread`,
-  shareEvents: (slug: string) => `/api/share/${encodeURIComponent(slug)}/events`,
-  shareStop: (slug: string) => `/api/share/${encodeURIComponent(slug)}/stop`,
-  /** GET the rendered PNG (?download=1 to save it), POST to render it again. */
-  socialImage: (slug: string, network: string) => `/api/share/${encodeURIComponent(slug)}/${encodeURIComponent(network)}/image`,
+  /** GET lists the standalone posts, POST starts one from a thought. */
+  standalones: '/api/standalone',
 } as const;
+
+/** Which share page: a published blog post's (by slug), or a standalone post's (by id). */
+export type ShareKind = 'share' | 'standalone';
+
+/** The share page's routes, the same for both kinds under their own base. */
+export function shareRoutes(kind: ShareKind) {
+  const at = (key: string) => `/api/${kind}/${encodeURIComponent(key)}`;
+  return {
+    share: at,
+    preflight: (key: string) => `${at(key)}/preflight`,
+    /** PUT saves an edit. Add /copied, /restore or /posted (POST, and DELETE for /posted), /link, or /image. */
+    socialPost: (key: string, network: string) => `${at(key)}/${encodeURIComponent(network)}`,
+    /** GET the share thread, POST a message to Claude in it. */
+    shareThread: (key: string) => `${at(key)}/thread`,
+    shareEvents: (key: string) => `${at(key)}/events`,
+    shareStop: (key: string) => `${at(key)}/stop`,
+    /** GET the rendered PNG (?download=1 to save it), POST to render it again. */
+    socialImage: (key: string, network: string) => `${at(key)}/${encodeURIComponent(network)}/image`,
+  };
+}
+export type ShareRoutes = ReturnType<typeof shareRoutes>;
 
 /** GET /api/posts: drafts, most recently edited first, then published posts, newest first */
 export const PostList = z.object({
@@ -56,6 +69,16 @@ export type NewIdea = z.infer<typeof NewIdea>;
  */
 export const Thoughts = z.object({ thoughts: z.array(Idea) });
 export type Thoughts = z.infer<typeof Thoughts>;
+/** GET /api/standalone: the standalone posts, newest first, with how many networks have text and are posted. */
+export const Standalones = z.object({
+  posts: z.array(z.object({ id: z.string(), title: z.string(), series: z.string().optional(), written: z.number(), posted: z.number() })),
+});
+export type Standalones = z.infer<typeof Standalones>;
+/** POST /api/standalone makes a standalone post from a thought, and asks Claude to draft it. Answers with its id. */
+export const StartStandalone = z.object({ thought: Idea });
+export type StartStandalone = z.infer<typeof StartStandalone>;
+export const CreatedStandalone = z.object({ id: z.string() });
+
 /** POST /api/ideas/scope starts a draft from an idea with a working title, and runs /scope in its page thread. Answers with a CreatedDraft. */
 export const ScopeIdea = z.object({ idea: Idea, title: z.string() });
 export type ScopeIdea = z.infer<typeof ScopeIdea>;
@@ -157,10 +180,25 @@ const SocialPost = z.object({
 export const ShareState = z.object({ state: z.object({ schemaVersion: z.number(), networks: z.record(z.string(), SocialPost) }) });
 export type ShareState = z.infer<typeof ShareState>;
 
-/** GET /api/share/:slug: the published post, its share state and the figures an image can show. Drafts answer 409. */
+/**
+ * GET /api/share/:slug or /api/standalone/:id: what's being shared and its share state. A blog
+ * post has a URL, a preview card and figures an image can show; a standalone post has none of
+ * them, and its source is the thought. Drafts answer 409.
+ */
 export const Share = ShareState.extend({
-  post: z.object({ slug: z.string(), title: z.string(), summary: z.string(), categories: z.array(z.string()), postUrl: z.url(), image: z.url() }),
-  figures: z.array(z.object({ key: z.string(), label: z.string(), figure: FigureRef })),
+  post: z.object({
+    key: z.string(),
+    title: z.string(),
+    summary: z.string(),
+    categories: z.array(z.string()),
+    postUrl: z.url().optional(),
+    image: z.url().optional(),
+    figures: z.array(z.object({ key: z.string(), label: z.string(), figure: FigureRef })),
+    source: z.discriminatedUnion('kind', [
+      z.object({ kind: z.literal('post'), postPath: z.string(), briefPath: z.string() }),
+      z.object({ kind: z.literal('thought'), text: z.string() }),
+    ]),
+  }),
 });
 export type Share = z.infer<typeof Share>;
 

@@ -19,6 +19,7 @@ import type { copiedSocialPost, restoreSocialPost, saveSocialPost } from '../app
 import type { renderShareImage, shareImage } from '../app/render-share-image.ts';
 import type { chooseLink } from '../app/choose-link.ts';
 import type { ShareConversation } from '../app/share-conversation.ts';
+import type { listStandalones, startStandalone } from '../app/standalone.ts';
 import {
   ChooseLink,
   Copied,
@@ -28,6 +29,9 @@ import {
   NewDraft,
   NewIdea,
   Thoughts,
+  Standalones,
+  StartStandalone,
+  CreatedStandalone,
   PostEvent,
   PostList,
   NewComment,
@@ -73,6 +77,16 @@ export type UseCases = {
   /** Waits for `astro dev` to answer. */
   previewOrigin: () => Promise<string>;
   watchFigures: (onChange: () => void) => () => void;
+  /** The share page for published blog posts, at /api/share. */
+  share: ShareUseCases;
+  /** The share page for standalone posts (made from thoughts), at /api/standalone. */
+  standalone: ShareUseCases;
+  listStandalones: ReturnType<typeof listStandalones>;
+  startStandalone: ReturnType<typeof startStandalone>;
+};
+
+/** One share page's use cases. Wired once for blog posts and once for standalone posts. */
+export type ShareUseCases = {
   openShare: ReturnType<typeof openShare>;
   preflight: ReturnType<typeof preflight>;
   saveSocialPost: ReturnType<typeof saveSocialPost>;
@@ -84,7 +98,7 @@ export type UseCases = {
   shareImage: ReturnType<typeof shareImage>;
   chooseLink: ReturnType<typeof chooseLink>;
   /** Claude on the share page. Every message Calvin sends there is passed on to Claude. */
-  shareConversation: Pick<ShareConversation, 'list' | 'send' | 'stop' | 'subscribe' | 'subscribeState'>;
+  conversation: Pick<ShareConversation, 'ask' | 'list' | 'send' | 'stop' | 'subscribe' | 'subscribeState'>;
 };
 
 type Schema<E> = { parse: (e: unknown) => E };
@@ -231,63 +245,16 @@ export function createApi(uc: UseCases) {
     ]);
   });
 
-  // The share page.
-  api.get('/api/share/:slug', async (c) => c.json(Share.parse(await uc.openShare(c.req.param('slug')))));
-  api.get('/api/share/:slug/preflight', async (c) => c.json(Preflight.parse({ checks: await uc.preflight(c.req.param('slug')) })));
-
-  const shared = (state: ShareState['state']) => ShareState.parse({ state });
-  api.put('/api/share/:slug/:network', async (c) => {
-    const body = SaveSocialPost.safeParse(await c.req.json().catch(() => null));
-    if (!body.success) return c.json({ error: 'expected { text?, hashtags?, media? }' }, 400);
-    return c.json(shared(await uc.saveSocialPost(c.req.param('slug'), c.req.param('network'), body.data)));
-  });
-  api.post('/api/share/:slug/:network/copied', async (c) => {
-    const body = Copied.safeParse(await c.req.json().catch(() => null));
-    if (!body.success) return c.json({ error: 'expected { text, hashtags? }' }, 400);
-    return c.json(shared(await uc.copiedSocialPost(c.req.param('slug'), c.req.param('network'), body.data)));
-  });
-  api.post('/api/share/:slug/:network/restore', async (c) => {
-    const body = Restore.safeParse(await c.req.json().catch(() => null));
-    if (!body.success) return c.json({ error: 'expected { index, current: { text, hashtags? } }' }, 400);
-    return c.json(shared(await uc.restoreSocialPost(c.req.param('slug'), c.req.param('network'), body.data.index, body.data.current)));
-  });
-  api.post('/api/share/:slug/:network/posted', async (c) => {
-    const body = Posted.safeParse(await c.req.json().catch(() => null));
-    if (!body.success) return c.json({ error: 'expected { url } with an http(s) link' }, 400);
-    return c.json(shared(await uc.markPosted(c.req.param('slug'), c.req.param('network'), body.data.url)));
-  });
-  api.delete('/api/share/:slug/:network/posted', async (c) => c.json(shared(await uc.unmarkPosted(c.req.param('slug'), c.req.param('network')))));
-  // Claude on the share page: its thread, its work as it happens, and the state when it writes a version.
-  api.get('/api/share/:slug/thread', async (c) => c.json(threads(await uc.shareConversation.list(c.req.param('slug')))));
-  api.post('/api/share/:slug/thread', async (c) => {
-    const body = NewShareMessage.safeParse(await c.req.json().catch(() => null));
-    if (!body.success) return c.json({ error: 'expected { text }' }, 400);
-    return c.json(threads((await uc.shareConversation.send(c.req.param('slug'), body.data.text)).threads));
-  });
-  api.post('/api/share/:slug/stop', (c) => {
-    uc.shareConversation.stop(c.req.param('slug'));
-    return c.body(null, 204);
-  });
-  api.get('/api/share/:slug/events', (c) => {
-    const slug = c.req.param('slug');
-    return events(c, ShareEvent, [
-      // Share turns have no tool that writes the post, so no outside edits come from them.
-      (push) => uc.shareConversation.subscribe(slug, (e) => e.type !== 'outside' && push(e)),
-      (push) => uc.shareConversation.subscribeState(slug, (state) => push({ type: 'state', state })),
-    ]);
-  });
-  api.post('/api/share/:slug/:network/link', async (c) => {
-    const body = ChooseLink.safeParse(await c.req.json().catch(() => null));
-    if (!body.success) return c.json({ error: "expected { kind: 'tagged' | 'short' }" }, 400);
-    return c.json(shared(await uc.chooseLink(c.req.param('slug'), c.req.param('network'), body.data.kind)));
-  });
-  api.post('/api/share/:slug/:network/image', async (c) => c.json(shared(await uc.renderShareImage(c.req.param('slug'), c.req.param('network')))));
-  api.get('/api/share/:slug/:network/image', async (c) => {
-    const [slug, network] = [c.req.param('slug'), c.req.param('network')];
-    const png = await uc.shareImage(slug, network);
-    const headers: Record<string, string> = { 'content-type': 'image/png', 'cache-control': 'no-store' };
-    if (c.req.query('download')) headers['content-disposition'] = `attachment; filename="${slug}-${network}.png"`;
-    return c.body(new Uint8Array(png), 200, headers);
+  // The share page, for blog posts and for standalone posts.
+  shareRoutes(api, '/api/share', uc.share);
+  shareRoutes(api, '/api/standalone', uc.standalone);
+  api.get('/api/standalone', async (c) => c.json(Standalones.parse({ posts: await uc.listStandalones() })));
+  api.post('/api/standalone', async (c) => {
+    const body = StartStandalone.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: 'expected { thought }' }, 400);
+    const { id, threadId } = await uc.startStandalone(body.data.thought);
+    void uc.standalone.conversation.ask(id, threadId);
+    return c.json(CreatedStandalone.parse({ id }), 201);
   });
 
   api.get('/api/preview', async (c) => c.json(PreviewInfo.parse({ origin: await uc.previewOrigin() })));
@@ -298,4 +265,76 @@ export function createApi(uc: UseCases) {
   });
 
   return api;
+}
+
+/** One share page's routes under `base` (eg /api/share/:slug/...). */
+function shareRoutes(api: Hono, base: string, uc: ShareUseCases) {
+  const threads = (list: Threads['threads']) => Threads.parse({ threads: list });
+  api.get(`${base}/:slug`, async (c) => c.json(Share.parse(await uc.openShare(c.req.param('slug')))));
+  api.get(`${base}/:slug/preflight`, async (c) => c.json(Preflight.parse({ checks: await uc.preflight(c.req.param('slug')) })));
+
+  const shared = (state: ShareState['state']) => ShareState.parse({ state });
+  api.put(`${base}/:slug/:network`, async (c) => {
+    const body = SaveSocialPost.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: 'expected { text?, hashtags?, media? }' }, 400);
+    return c.json(shared(await uc.saveSocialPost(c.req.param('slug'), c.req.param('network'), body.data)));
+  });
+  api.post(`${base}/:slug/:network/copied`, async (c) => {
+    const body = Copied.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: 'expected { text, hashtags? }' }, 400);
+    return c.json(shared(await uc.copiedSocialPost(c.req.param('slug'), c.req.param('network'), body.data)));
+  });
+  api.post(`${base}/:slug/:network/restore`, async (c) => {
+    const body = Restore.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: 'expected { index, current: { text, hashtags? } }' }, 400);
+    return c.json(shared(await uc.restoreSocialPost(c.req.param('slug'), c.req.param('network'), body.data.index, body.data.current)));
+  });
+  api.post(`${base}/:slug/:network/posted`, async (c) => {
+    const body = Posted.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: 'expected { url } with an http(s) link' }, 400);
+    return c.json(shared(await uc.markPosted(c.req.param('slug'), c.req.param('network'), body.data.url)));
+  });
+  api.delete(`${base}/:slug/:network/posted`, async (c) => c.json(shared(await uc.unmarkPosted(c.req.param('slug'), c.req.param('network')))));
+  // Claude on the share page: its thread, its work as it happens, and the state when it writes a version.
+  api.get(`${base}/:slug/thread`, async (c) => c.json(threads(await uc.conversation.list(c.req.param('slug')))));
+  api.post(`${base}/:slug/thread`, async (c) => {
+    const body = NewShareMessage.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: 'expected { text }' }, 400);
+    return c.json(threads((await uc.conversation.send(c.req.param('slug'), body.data.text)).threads));
+  });
+  api.post(`${base}/:slug/stop`, (c) => {
+    uc.conversation.stop(c.req.param('slug'));
+    return c.body(null, 204);
+  });
+  api.get(`${base}/:slug/events`, (c) => {
+    const slug = c.req.param('slug');
+    return events(c, ShareEvent, [
+      // Share turns have no tool that writes the post, so no outside edits come from them.
+      (push) => uc.conversation.subscribe(slug, (e) => e.type !== 'outside' && push(e)),
+      (push) => uc.conversation.subscribeState(slug, (state) => push({ type: 'state', state })),
+      // The state as it is now, so a version Claude wrote between the page loading and this stream
+      // opening (eg the first draft of a post made from a thought) still reaches the page.
+      (push) => {
+        uc.openShare(slug).then(
+          ({ state }) => push({ type: 'state', state }),
+          () => {},
+        );
+        return () => {};
+      },
+    ]);
+  });
+  api.post(`${base}/:slug/:network/link`, async (c) => {
+    const body = ChooseLink.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: "expected { kind: 'tagged' | 'short' }" }, 400);
+    return c.json(shared(await uc.chooseLink(c.req.param('slug'), c.req.param('network'), body.data.kind)));
+  });
+  api.post(`${base}/:slug/:network/image`, async (c) => c.json(shared(await uc.renderShareImage(c.req.param('slug'), c.req.param('network')))));
+  api.get(`${base}/:slug/:network/image`, async (c) => {
+    const [slug, network] = [c.req.param('slug'), c.req.param('network')];
+    const png = await uc.shareImage(slug, network);
+    const headers: Record<string, string> = { 'content-type': 'image/png', 'cache-control': 'no-store' };
+    if (c.req.query('download')) headers['content-disposition'] = `attachment; filename="${slug}-${network}.png"`;
+    return c.body(new Uint8Array(png), 200, headers);
+  });
+
 }

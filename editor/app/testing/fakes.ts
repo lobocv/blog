@@ -8,8 +8,9 @@ import { Refused } from '../errors.ts';
 import type { Size } from '../../domain/social/network.ts';
 import type { Theme } from '../../domain/social/social-post.ts';
 import type { ShortLink } from '../../domain/social/links.ts';
-import type { Agent, AgentEvent, AgentTurn, Clock, IdeasFile, ImageRenderer, LiveCheck, LiveChecker, PostLibrary, RenderTarget, ShareStore, ShareUpdate, ShortLinks, ThreadStore, VoiceLog } from '../ports.ts';
+import type { Agent, AgentEvent, AgentTurn, Clock, IdeasFile, SocialStore, ImageRenderer, LiveCheck, LiveChecker, PostLibrary, RenderTarget, ShareStore, ShareUpdate, ShortLinks, ThreadStore, VoiceLog } from '../ports.ts';
 import type { Feedback } from '../../domain/voice/feedback.ts';
+import type { Standalone } from '../../domain/social/standalone.ts';
 
 export class MemoryPostLibrary implements PostLibrary {
   posts = new Map<string, PostFile>();
@@ -140,6 +141,23 @@ export class MemoryIdeasFile implements IdeasFile {
 
   async write(text: string) {
     this.text = text;
+  }
+}
+
+export class MemorySocialStore implements SocialStore {
+  posts = new Map<string, Standalone>();
+
+  async standalones() {
+    return [...this.posts.values()].sort((a, b) => b.id.localeCompare(a.id)).map((s) => structuredClone(s));
+  }
+
+  async standalone(id: string) {
+    const s = this.posts.get(id);
+    return s && structuredClone(s);
+  }
+
+  async addStandalone(s: Standalone) {
+    this.posts.set(s.id, structuredClone(s));
   }
 }
 

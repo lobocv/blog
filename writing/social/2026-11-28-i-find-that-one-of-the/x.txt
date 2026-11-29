@@ -1,0 +1,5 @@
+I find one of the biggest returns on investment for a codebase is a layered architecture.
+
+You can test each part in isolation, and the code is easier to review and more consistent.
+
+It helps agents too. Clear layer boundaries lead to more maintainable code.
