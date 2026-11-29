@@ -1,6 +1,6 @@
 // Standalone posts as writing/social/<id>/post.json, next to their share state (share.json and the
-// ready-to-paste texts, which FsShareStore writes in the same folder). The folder is gitignored:
-// unposted drafts can be about private work (eg Trellis), and this repo is public.
+// ready-to-paste texts, which FsShareStore writes in the same folder). Committed, like the blog
+// posts' share folders.
 import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';

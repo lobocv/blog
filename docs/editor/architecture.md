@@ -88,7 +88,6 @@ editor/
                            per network with text, and <network>.png. Updates to a post run one at a
                            time. Standalone posts use the same files in writing/social/<id>/
     fs-social-store.ts     writing/social/<id>/post.json, each standalone post and its thought
-                           (gitignored)
     figure-renderer.ts     renders a figure to a PNG with Playwright's headless Chromium, from
                            the preview server's one-figure page (/_editor/figure)
     live-checker.ts        pre-flight against the deployed site: page, OG tags, preview image,
