@@ -10,3 +10,4 @@ playwright-report/
 writing/threads/
 # Voice feedback can quote drafts about private projects (eg Trellis), and this repo is public
 writing/voice/
+.DS_Store
