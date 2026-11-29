@@ -10,6 +10,7 @@ import { comment, PAGE, type Thread } from '../domain/thread.ts';
 import { createConversation } from './conversation.ts';
 import type { Agent, AgentTurn, Clock, PostLibrary, ShareStore, ThreadStore } from './ports.ts';
 import { fill, publishedPost, texts } from './share-post.ts';
+import type { VoicePrompt } from './voice.ts';
 
 type Deps = {
   library: PostLibrary;
@@ -20,6 +21,8 @@ type Deps = {
   agent: Agent;
   toolsUrl?: (slug: string) => string;
   turn?: Pick<AgentTurn, 'system' | 'allow'>;
+  /** Calvin's voice: his recent corrections and what he posted. */
+  voicePrompt?: VoicePrompt;
 };
 
 export function createShareConversation(deps: Deps) {
@@ -59,6 +62,7 @@ export function createShareConversation(deps: Deps) {
         return { network, resolved, failures: checkPost(network, resolved.parts, undefined, resolved.image), rewrite: rewrites[network.id] };
       }),
       messages: thread.messages.map((m) => ({ author: m.author, text: m.text })),
+      voice: await deps.voicePrompt?.(`share/${slug}`, { first: !session, examples: true }),
     });
   }
 
@@ -67,6 +71,7 @@ export function createShareConversation(deps: Deps) {
   return {
     ask: conversation.ask,
     stop: conversation.stop,
+    turnOf: conversation.turnOf,
     subscribe: conversation.subscribe,
     changed: conversation.changed,
 

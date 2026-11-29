@@ -3,7 +3,8 @@ import { isSlug } from '../domain/post.ts';
 import { settle, suggest } from '../domain/suggestion.ts';
 import type { Thread } from '../domain/thread.ts';
 import { NotFound, Refused } from './errors.ts';
-import type { Clock, PostLibrary, ThreadStore } from './ports.ts';
+import type { Clock, PostLibrary, ThreadStore, VoiceLog } from './ports.ts';
+import { type FeedbackDeps, logSettle, logSuggestion } from './voice.ts';
 
 type Deps = { library: PostLibrary; threads: ThreadStore; clock: Clock };
 
@@ -13,27 +14,34 @@ async function postText(library: PostLibrary, slug: string) {
   return post.text;
 }
 
-/** From Claude. Refused (with a message Claude can act on) when the suggestion doesn't fit the post. */
+/**
+ * From Claude. Refused (with a message Claude can act on) when the suggestion doesn't fit the post.
+ * It's logged as a proposal, linked to the turn that made it.
+ */
 export const suggestEdit =
-  ({ library, threads, clock }: Deps) =>
+  (deps: Deps & FeedbackDeps) =>
   async (
     slug: string,
     s: { threadId: string; find: string; replace: string; reason: string; mechanical?: boolean },
   ): Promise<Thread[]> => {
+    const { library, threads, clock } = deps;
     const text = await postText(library, slug);
-    const result = suggest(await threads.load(slug), text, { ...s, id: clock.id(), at: clock.now().toISOString() });
+    const id = clock.id();
+    const result = suggest(await threads.load(slug), text, { ...s, id, at: clock.now().toISOString() });
     if ('error' in result) throw new Refused(result.error);
     await threads.save(slug, result.threads);
+    await logSuggestion(deps, slug, { id, find: s.find, replace: s.replace, mechanical: s.mechanical });
     return result.threads;
   };
 
-/** From Calvin, after the editor has applied an accepted edit to the text. */
+/** From Calvin, after the editor has applied an accepted edit to the text. Logs how the proposal turned out. */
 export const settleSuggestion =
-  ({ library, threads }: Deps) =>
+  ({ library, threads, clock, voice }: Deps & { voice: VoiceLog }) =>
   async (slug: string, id: string, status: 'accepted' | 'rejected', replace?: string): Promise<Thread[]> => {
     await postText(library, slug);
     const next = settle(await threads.load(slug), id, status, replace);
     if (!next) throw new NotFound(`No suggestion "${id}" on "${slug}".`);
     await threads.save(slug, next);
+    await logSettle({ voice, clock }, slug, { id, status, replace });
     return next;
   };

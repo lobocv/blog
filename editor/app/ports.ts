@@ -5,6 +5,7 @@ import type { Size } from '../domain/social/network.ts';
 import type { ShareState, Theme } from '../domain/social/social-post.ts';
 import type { ShortLink } from '../domain/social/links.ts';
 import type { Thread } from '../domain/thread.ts';
+import type { Feedback } from '../domain/voice/feedback.ts';
 
 /**
  * The posts in src/content/posts, by slug. The files on disk are the only copy.
@@ -66,7 +67,13 @@ export type AgentEvent = { type: 'text'; text: string } | { type: 'tool'; name: 
 
 export type AgentTurn = {
   prompt: string;
+  /** The session to resume. */
   session?: string;
+  /**
+   * The id for the session when it starts a new one (no `session`, or the one to resume is gone),
+   * so the editor knows it before the turn ends (eg to link Calvin's feedback to it).
+   */
+  newSession?: string;
   /** The URL of the editor's MCP tools for this post. */
   tools?: string;
   /** Replaces the agent's default system prompt addition (the writing editor's). */
@@ -144,4 +151,15 @@ export interface ShortLinks {
   all(): Promise<Record<string, ShortLink>>;
   /** Rejects with Refused when the code is taken. Adds made at once all land. */
   add(code: string, link: ShortLink): Promise<void>;
+}
+
+/**
+ * writing/voice/feedback.jsonl: Claude's proposals and how they turned out, and Calvin's remarks
+ * about his voice. Lines are only ever added; a later line with the same key replaces an earlier one.
+ */
+export interface VoiceLog {
+  /** Adds lines at the end, in order. Adds made at once all land, none mixed into another. */
+  add(entries: Feedback[]): Promise<void>;
+  /** Every line, oldest first. Empty before the first. */
+  list(): Promise<Feedback[]>;
 }

@@ -5,6 +5,31 @@ import type { Written } from '../app/write-social-post.ts';
 import type { ShareState } from '../domain/social/social-post.ts';
 import type { Thread } from '../domain/thread.ts';
 
+/** Claude's note_voice_feedback tool, on both endpoints: what Calvin said about how he wants to sound. */
+type NoteVoice = (slug: string, r: { quote: string; about: string }) => Promise<unknown>;
+
+const NOTE_VOICE = {
+  name: 'note_voice_feedback',
+  description:
+    'Record something Calvin said about how he wants to sound (tone, words, framing, what to avoid) that should apply beyond this one text, ' +
+    "so future drafts and edits follow it. `quote` must be his exact words from this thread; it's refused otherwise. " +
+    'Not for requests about this text alone (eg "shorter"), or about images, links or hashtags. One remark per call.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      quote: { type: 'string', description: "Calvin's words, copied exactly from his message (the part that says it)." },
+      about: { type: 'string', description: 'What it tells you about his voice, in one short line (eg "says software developer, never engineer").' },
+    },
+    required: ['quote', 'about'],
+  },
+} as const;
+
+async function noteVoice(note: NoteVoice, slug: string, a: Record<string, any>) {
+  if (typeof a.quote !== 'string' || typeof a.about !== 'string') return { text: 'quote and about are required strings.', isError: true };
+  await note(slug, { quote: a.quote, about: a.about });
+  return { text: 'Noted. It goes into future prompts on every surface.' };
+}
+
 type Handlers = {
   suggestEdit: (
     slug: string,
@@ -17,6 +42,7 @@ type Handlers = {
   changed: (slug: string, threads: Thread[]) => void;
   /** Tells the open editor the post's text changed, so it loads it. */
   wrote: (slug: string, text: string) => void;
+  noteVoice: NoteVoice;
 };
 
 type Rpc = { jsonrpc: '2.0'; id?: string | number; method: string; params?: Record<string, any> };
@@ -73,12 +99,13 @@ const TOOLS = [
       required: ['title', 'done', 'total'],
     },
   },
+  NOTE_VOICE,
 ];
 
 /** The tool names Claude is allowed to call without asking, as Claude Code names them. */
 export const TOOL_NAMES = TOOLS.map((t) => `mcp__editor__${t.name}`);
 
-type Tool = (typeof TOOLS)[number] | (typeof SHARE_TOOLS)[number];
+type Tool = (typeof TOOLS)[number] | (typeof SHARE_TOOLS)[number] | typeof NOTE_VOICE;
 type ToolResult = { text: string; isError?: boolean };
 
 /** A tiny MCP server over HTTP: `call` runs a tool and returns its text, or undefined for an unknown tool. */
@@ -126,7 +153,7 @@ function serveTools(tools: readonly Tool[], call: (slug: string, name: string, a
 }
 
 /** The writing editor's tools, at /mcp/<slug>. */
-export function createMcpHandler({ suggestEdit, reportReview, writeFirstDraft, changed, wrote }: Handlers) {
+export function createMcpHandler({ suggestEdit, reportReview, writeFirstDraft, changed, wrote, noteVoice: note }: Handlers) {
   return serveTools(TOOLS, async (slug, name, a) => {
     const run = async (work: () => Promise<Thread[]>, done: string) => {
       changed(slug, await work());
@@ -150,6 +177,7 @@ export function createMcpHandler({ suggestEdit, reportReview, writeFirstDraft, c
       }
       return run(() => reportReview(slug, { title: a.title, done: a.done, total: a.total }), 'Noted.');
     }
+    if (name === NOTE_VOICE.name) return noteVoice(note, slug, a);
     return undefined;
   });
 }
@@ -178,17 +206,20 @@ const SHARE_TOOLS = [
       required: ['network', 'text', 'hashtags'],
     },
   },
+  NOTE_VOICE,
 ] as const;
 
 type ShareHandlers = {
   writeSocialPost: (slug: string, w: Written) => Promise<{ state: ShareState; replaced: boolean }>;
   /** Tells the open share page straight away, before Claude's turn ends. */
   changed: (slug: string, state: ShareState) => void;
+  noteVoice: NoteVoice;
 };
 
-/** The share page's one tool, at /mcp-share/<slug>, so share turns can't reach suggest_edit. */
-export function createShareMcpHandler({ writeSocialPost, changed }: ShareHandlers) {
+/** The share page's tools, at /mcp-share/<slug>, so share turns can't reach suggest_edit. */
+export function createShareMcpHandler({ writeSocialPost, changed, noteVoice: note }: ShareHandlers) {
   return serveTools(SHARE_TOOLS, async (slug, name, a) => {
+    if (name === NOTE_VOICE.name) return noteVoice(note, slug, a);
     if (name !== 'write_social_post') return undefined;
     const strings = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string');
     if (typeof a.network !== 'string' || typeof a.text !== 'string' || !strings(a.hashtags)) {
@@ -203,5 +234,5 @@ export function createShareMcpHandler({ writeSocialPost, changed }: ShareHandler
   });
 }
 
-/** The share tool's name, as Claude Code names it. */
+/** The share tools' names, as Claude Code names them. */
 export const SHARE_TOOL_NAMES = SHARE_TOOLS.map((t) => `mcp__editor__${t.name}`);
