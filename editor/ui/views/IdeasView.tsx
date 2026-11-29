@@ -12,13 +12,15 @@ type Props = {
   /** Starts a post from the idea with a working title, and runs /scope on it. */
   onScope: (idea: Idea, title: string) => Promise<void>;
   onPosts: () => void;
+  /** The social page (T). */
+  onSocial?: () => void;
 };
 
 /**
  * writing/ideas.md, the list /idea adds to. J/K or arrows to move, N (or +) to add one, ⌫ to
  * remove one, ↵ (or a click) to start a post from one with /scope, Esc or P for the posts page.
  */
-export function IdeasView({ ideas, onAdd, onRemove, onScope, onPosts }: Props) {
+export function IdeasView({ ideas, onAdd, onRemove, onScope, onPosts, onSocial }: Props) {
   // Signals, not state: a key handler must see the previous key's effect straight away.
   const selected = useSignal(0);
   const confirming = useSignal<Idea | undefined>(undefined);
@@ -26,13 +28,13 @@ export function IdeasView({ ideas, onAdd, onRemove, onScope, onPosts }: Props) {
   // The idea waiting for a working title before it becomes a post.
   const titling = useSignal<Idea | undefined>(undefined);
   const error = useSignal<string | undefined>(undefined);
-  const props = useRef({ ideas, onRemove, onPosts });
-  props.current = { ideas, onRemove, onPosts };
+  const props = useRef({ ideas, onRemove, onPosts, onSocial });
+  props.current = { ideas, onRemove, onPosts, onSocial };
   const index = Math.min(selected.value, ideas.length - 1);
 
   useLayoutEffect(() => {
     function onKey(e: KeyboardEvent) {
-      const { ideas, onRemove, onPosts } = props.current;
+      const { ideas, onRemove, onPosts, onSocial } = props.current;
       if (e.metaKey || e.ctrlKey || e.altKey || adding.value || titling.value) return;
       const doing = (fn: () => void) => {
         e.preventDefault();
@@ -52,6 +54,7 @@ export function IdeasView({ ideas, onAdd, onRemove, onScope, onPosts }: Props) {
       const current = ideas[Math.min(selected.value, ideas.length - 1)];
       if (e.code === 'KeyN') doing(() => (adding.value = true));
       else if (e.code === 'Escape' || e.code === 'KeyP') doing(onPosts);
+      else if (e.code === 'KeyT' && onSocial) doing(onSocial);
       else if (e.code === 'KeyJ' || e.code === 'ArrowDown') doing(() => move(1));
       else if (e.code === 'KeyK' || e.code === 'ArrowUp') doing(() => move(-1));
       else if (e.code === 'Enter' && current) doing(() => (titling.value = current));
@@ -140,7 +143,7 @@ export function IdeasView({ ideas, onAdd, onRemove, onScope, onPosts }: Props) {
         </div>
       </main>
       <footer class="status">
-        <PageTabs on="ideas" go={(page) => page === 'posts' && onPosts()} />
+        <PageTabs on="ideas" go={(page) => (page === 'posts' ? onPosts() : page === 'social' && onSocial?.())} />
         <div class="status-stats">
           <span>N new</span>
           {ideas.length > 0 && <span>↵ scope</span>}

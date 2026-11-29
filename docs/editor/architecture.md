@@ -24,7 +24,8 @@ editor/
     document.ts        text, headings, word count and reading time
     front-matter.ts    the front matter as fields, written back in one format
     post.ts            drafts, titles, valid slugs and new drafts
-    ideas.ts           the bullets in writing/ideas.md: list, add, remove
+    ideas.ts           the bullets in writing/ideas.md: list, add, remove (any heading, so
+                       thoughts use it too)
     anchor.ts          pins a thread to quoted text plus a line hint, re-finds it after edits
     figure.ts          what a thread on a figure points at: the component's file or the image
     thread.ts          threads, replies, open and resolved
@@ -41,6 +42,7 @@ editor/
       resolve.ts         a post with the network's defaults filled in, for the page and the files
       checks.ts          length, the fold, hashtag count, banned words, em-dashes
       links.ts, hashtags.ts   tagged URLs; categories to hashtags
+      thoughts.ts        the bullets in writing/thoughts.md (social-posts-design.md)
     voice/             learning Calvin's voice (social-posts-design.md)
       feedback.ts        Claude's proposals and how they turned out, Calvin's remarks, and
                          the thread, message and session each came from
@@ -51,6 +53,7 @@ editor/
     errors.ts          NotFound and Refused, which the server turns into 404 and 409
     list-posts.ts, create-draft.ts, ideas.ts, open-post.ts, save-post.ts, delete-draft.ts, threads.ts, ...
     scope-idea.ts      a draft from an idea, with /scope asked for in its page thread
+    thoughts.ts        the social page's thoughts, and moving one to the ideas
     conversation.ts    Claude's turns: one at a time per post, streamed, stoppable
     first-draft.ts     Claude writes a post's first text, only while it has none
     open-share.ts, save-social-post.ts, mark-posted.ts, render-share-image.ts,
@@ -65,7 +68,8 @@ editor/
                            deleted drafts to .trash/
     json-thread-store.ts   writing/threads/<slug>.json, with the post's Claude session. The
                            share page's thread and session go in writing/threads/share/
-    fs-ideas-file.ts       writing/ideas.md, the same file /idea adds to
+    fs-ideas-file.ts       writing/ideas.md, the same file /idea adds to, and
+                           writing/thoughts.md, in the same format
     claude-agent.ts        runs the claude CLI headless and parses its stream
     testdata/              recorded claude streams and a fake claude that replays them
     mcp-tools.ts           the tools Claude calls (suggest_edit, write_first_draft), as a small MCP server over
@@ -88,12 +92,13 @@ editor/
   ui/
     main.tsx           `/` lists the posts (drafts first), `/?post=<slug>` edits a post
                        (`&page` opens its page thread), `/?share=<slug>` shares a published
-                       post, `/?ideas` lists the ideas
+                       post, `/?ideas` lists the ideas, `/?social` the thoughts to turn
+                       into social posts
     api.ts (fetch calls), autosave.ts, format.ts, keymap.ts, theme.css
     thread-state.ts    the open post's threads and notes, selection and composer, as signals
     components/        Composer, ThreadCard, Margin, PageThread, StatusLine, KeySheet,
                        SectionPicker, FrontMatterForm
-    views/             PostsView, IdeasView, EditorView, PreviewView (iframe plus anchors),
+    views/             PostsView, IdeasView, SocialView, EditorView, PreviewView (iframe plus anchors),
                        SourceView (CodeMirror), ShareView
     share/             the share page's text box (CodeMirror) and fold measuring, and
                        previews/<network>.tsx (and .css), each network's phone feed
@@ -231,6 +236,9 @@ e2e/
 - ↵ on an idea asks for a working title, then makes the draft, takes the idea
   off `writing/ideas.md` and opens the draft with `/scope <idea>` running in its
   page thread. The interview happens there, and Claude writes the brief
+- The thoughts page (T, `/?social`) opens with the focus in a box for a new thought, so one
+  goes down before it's gone. Thoughts live in `writing/thoughts.md`, committed
+  like the ideas. M moves one that has grown past a social post to the ideas
 - History is the editor's undo for recent changes and git for the rest. No
   automatic commits
 

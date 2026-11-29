@@ -1,14 +1,15 @@
 // writing/ideas.md: post ideas, one bullet each under "## Ideas", newest first, written by /idea
 // as `- YYYY-MM-DD: <idea>` with an optional series tag (eg `[trellis]`). Everything else in the
-// file is kept as it is.
+// file is kept as it is. The same format serves writing/thoughts.md under its own heading
+// (domain/social/thoughts.ts).
 
 export type Idea = { date?: string; text: string; series?: string };
 
 const BULLET = /^- (?:(\d{4}-\d{2}-\d{2}): )?(.*)$/;
 
 /** The ideas in the order the file lists them. */
-export function ideas(md: string): Idea[] {
-  return section(md).lines.flatMap((line) => {
+export function ideas(md: string, heading = 'Ideas'): Idea[] {
+  return section(md, heading).lines.flatMap((line) => {
     const m = BULLET.exec(line);
     if (!m) return [];
     const series = /^\[([\w-]+)\]\s*/.exec(m[2]);
@@ -17,9 +18,9 @@ export function ideas(md: string): Idea[] {
 }
 
 /** The file with `text` added at the top of the list, as /idea adds it. */
-export function addIdea(md: string, text: string, today: string): string {
+export function addIdea(md: string, text: string, today: string, heading = 'Ideas'): string {
   const line = `- ${today}: ${text.replace(/\s*\n\s*/g, ' ').trim()}`;
-  const { before, lines, after } = section(md);
+  const { before, lines, after } = section(md, heading);
   const first = lines.findIndex((l) => BULLET.test(l));
   // An empty list starts after a blank line below the heading.
   const blanks = lines.findIndex((l) => l.trim());
@@ -32,21 +33,26 @@ export function addIdea(md: string, text: string, today: string): string {
 }
 
 /** The file without the first bullet that is `idea`. Unchanged when it's gone already. */
-export function removeIdea(md: string, idea: Idea): string {
-  const { before, lines, after } = section(md);
-  const want = `- ${idea.date ? `${idea.date}: ` : ''}${idea.series ? `[${idea.series}] ` : ''}${idea.text}`;
+export function removeIdea(md: string, idea: Idea, heading = 'Ideas'): string {
+  const { before, lines, after } = section(md, heading);
+  const want = `- ${idea.date ? `${idea.date}: ` : ''}${textOf(idea)}`;
   const at = lines.findIndex((l) => l === want);
   if (at === -1) return md;
   return [...before, ...lines.slice(0, at), ...lines.slice(at + 1), ...after].join('\n');
 }
 
-// The lines under "## Ideas", up to the next heading. Without the heading, the file gets one.
-function section(md: string) {
+/** The idea's text as the file has it after the date, series tag included (eg "[trellis] Topic graph"). */
+export function textOf(idea: Idea): string {
+  return `${idea.series ? `[${idea.series}] ` : ''}${idea.text}`;
+}
+
+// The lines under "## <heading>", up to the next heading. Without the heading, the file gets one.
+function section(md: string, heading: string) {
   const all = md.split('\n');
-  let start = all.findIndex((l) => /^##\s+Ideas\s*$/.test(l));
+  let start = all.findIndex((l) => l.startsWith('## ') && l.slice(3).trim() === heading);
   if (start === -1) {
     while (all.length && !all.at(-1)!.trim()) all.pop();
-    all.push(...(all.length ? [''] : []), '## Ideas', '');
+    all.push(...(all.length ? [''] : []), `## ${heading}`, '');
     start = all.length - 2;
   }
   const rest = all.slice(start + 1);

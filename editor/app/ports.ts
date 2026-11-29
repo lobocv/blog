@@ -56,6 +56,9 @@ export interface IdeasFile {
   write(text: string): Promise<void>;
 }
 
+/** writing/thoughts.md, the social page's thoughts. The same kind of file as the ideas. */
+export type ThoughtsFile = IdeasFile;
+
 export interface Clock {
   now(): Date;
   /** A new unique id (eg for a thread). */

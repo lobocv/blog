@@ -6,6 +6,7 @@ import { listPosts } from '../app/list-posts.ts';
 import { openPost } from '../app/open-post.ts';
 import { savePost } from '../app/save-post.ts';
 import { scopeIdea } from '../app/scope-idea.ts';
+import { addThought, listThoughts, moveThoughtToIdeas, removeThought } from '../app/thoughts.ts';
 import { chooseLink } from '../app/choose-link.ts';
 import { FakeAgent, FakeClock, FakeLiveChecker, FakeRenderer, MemoryIdeasFile, MemoryShortLinks, MemoryPostLibrary, MemoryShareStore, MemoryThreadStore, MemoryVoiceLog } from '../app/testing/fakes.ts';
 import { markPosted, unmarkPosted } from '../app/mark-posted.ts';
@@ -24,6 +25,7 @@ const draft = '---\ntitle: A draft\ndraft: true\n---\none two';
 function setup() {
   const lib = new MemoryPostLibrary({ a: draft, live: '---\ndraft: false\n---\n' });
   const ideasFile = new MemoryIdeasFile('## Ideas\n\n- 2026-11-21: Old\n');
+  const thoughtsFile = new MemoryIdeasFile('## Thoughts\n\n- 2026-11-22: A thought\n');
   const deps = { library: lib, threads: new MemoryThreadStore(), clock: new FakeClock(), share: new MemoryShareStore(), links: new MemoryShortLinks(), voice: new MemoryVoiceLog() };
   const checker = new FakeLiveChecker({ 'https://www.lobocv.com/posts/live/': [{ ok: false, message: 'og:image: missing' }] });
   const asked: [string, string][] = [];
@@ -42,6 +44,10 @@ function setup() {
     addIdea: addIdea(ideasFile, deps.clock),
     removeIdea: removeIdea(ideasFile),
     scopeIdea: scopeIdea({ ...deps, ideas: ideasFile }),
+    listThoughts: listThoughts(thoughtsFile),
+    addThought: addThought(thoughtsFile, deps.clock),
+    removeThought: removeThought(thoughtsFile),
+    moveThoughtToIdeas: moveThoughtToIdeas({ thoughts: thoughtsFile, ideas: ideasFile, clock: deps.clock }),
     openPost: openPost(lib),
     savePost: savePost(lib, deps.threads),
     deleteDraft: deleteDraft(lib),
@@ -90,6 +96,19 @@ describe('editor API', () => {
     expect(await lib.read('old_idea')).toBeDefined();
     expect(asked).toEqual([['old_idea', 'page']]);
     expect((await send({ title: 'No idea' })).status).toBe(400);
+  });
+
+  it('lists, adds and removes thoughts, and moves one to the ideas', async () => {
+    const { api } = setup();
+    const send = (path: string, method: string, body: unknown) => api.request(path, { method, body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
+    expect(await (await api.request('/api/thoughts')).json()).toEqual({ thoughts: [{ date: '2026-11-22', text: 'A thought' }] });
+    const added = await send('/api/thoughts', 'POST', { text: 'New' });
+    expect(added.status).toBe(201);
+    expect((await added.json()).thoughts.map((t: { text: string }) => t.text)).toEqual(['New', 'A thought']);
+    expect(await (await send('/api/thoughts/to-ideas', 'POST', { date: '2026-11-22', text: 'A thought' })).json()).toEqual({ thoughts: [{ date: '2026-11-25', text: 'New' }] });
+    expect((await (await api.request('/api/ideas')).json()).ideas.map((i: { text: string }) => i.text)).toEqual(['A thought', 'Old']);
+    expect(await (await send('/api/thoughts', 'DELETE', { date: '2026-11-25', text: 'New' })).json()).toEqual({ thoughts: [] });
+    expect((await send('/api/thoughts', 'POST', { text: ' ' })).status).toBe(409);
   });
 
   it('lists, adds and removes ideas', async () => {

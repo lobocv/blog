@@ -45,8 +45,8 @@ decides what the rules are.
   page's publishers exist (`sharing-design.md`, "Posting through APIs")
 - Scheduling posts, or suggesting when to post
 - X threads. One post per network
-- Images on standalone posts in the first version (text only, with an optional
-  link)
+- Images and animations on standalone posts (text only, with an optional link).
+  Not a priority (2026-11-28)
 - The terminal. Writing happens in the editor, so no slash commands or Claude
   Code sessions outside it are part of this
 
@@ -249,13 +249,13 @@ whatever reads best.
 
 ## Files
 
-Blog posts' share folders (`writing/share/`) are committed. This feature's files
-are not: this repo is public and Trellis is private, so commit summaries, unposted
-drafts about Trellis and the voice feedback stay on Calvin's machine, like the
-threads.
+Blog posts' share folders (`writing/share/`) and `writing/thoughts.md` are
+committed. The rest of this feature's files are not: this repo is public and
+Trellis is private, so commit summaries, unposted drafts about Trellis and the
+voice feedback stay on Calvin's machine, like the threads.
 
 ```
-writing/thoughts.md               committed? see "Open questions"
+writing/thoughts.md               committed, like writing/ideas.md
 writing/social/                   gitignored
   sources.json                    repos to watch, and the scan mode
   scan.json                       the last scanned commit per repo
@@ -296,13 +296,15 @@ Each ends with something Calvin can use and a passing `make verify`.
    sessions, and the voice part of both conversations' prompts. This improves
    the share page and the writing threads on their own, before anything else
    here exists
-2. Thoughts and standalone posts: `writing/thoughts.md`, the social page, the
-   share page on a share subject, text only
-3. Commit scanning: sources, `GitLog`, suggestions with questions, dismiss
+2. Thoughts: `writing/thoughts.md` and the social page, with a box to jot one
+   down and a key (M) that moves one to `writing/ideas.md`
+3. Standalone posts: the share page on a share subject, text only. ↵ on a
+   thought makes a post and opens it there
+4. Commit scanning: sources, `GitLog`, suggestions with questions, dismiss
    reasons, scan on a key, and `on-open` behind the config switch
-4. Voice review: the review page, proposed rules, accepting into `docs/voice.md`
-5. Later: scanning on open by default, images on standalone posts, and the
-   publishers from `sharing-design.md`
+5. Voice review: the review page, proposed rules, accepting into `docs/voice.md`
+6. Later: scanning on open by default, images (and maybe animations) on
+   standalone posts, and the publishers from `sharing-design.md`
 
 The voice log comes before the new page on purpose. It's the part Calvin cares
 most about, it works on a surface that already exists, and every post shared
@@ -327,19 +329,21 @@ from then on adds to it.
   their own, and the terminal isn't part of it (2026-11-28)
 - Copying the same post again updates its outcome, so a post Calvin copies twice
   teaches from his final text (2026-11-28)
+- `writing/thoughts.md` is committed like `writing/ideas.md`. Unposted thoughts
+  being public is fine (2026-11-28)
+- Images and animations wait until after standalone posts work; text first
+  (2026-11-28)
+- A thought that grows past a social post moves to `writing/ideas.md` with a key
+  (2026-11-28)
 - No slash commands for any of this. The editor still runs the writing skills
   (eg `/critique` in a thread), but nothing here adds or changes one (2026-11-28)
 
 ## Open questions
 
-- Should `writing/thoughts.md` be committed like `writing/ideas.md`? Thoughts are
-  opinions he hasn't posted yet, which may be fine in public or may not
 - The log, the threads and the session transcripts all live on one machine, and
   Claude Code deletes transcripts after 30 days by default (`cleanupPeriodDays`).
   Should `writing/voice/` and the threads be backed up to a private repo (eg next
   to the work journal), and the transcript cleanup be raised?
-- Should a thought that grows past a social post become a blog post idea? A key
-  that moves it to `writing/ideas.md` would be cheap
 
 ## Docs to update when this lands
 

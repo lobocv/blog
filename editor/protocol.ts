@@ -6,6 +6,8 @@ export const routes = {
   posts: '/api/posts',
   ideas: '/api/ideas',
   scopeIdea: '/api/ideas/scope',
+  thoughts: '/api/thoughts',
+  thoughtToIdeas: '/api/thoughts/to-ideas',
   post: (slug: string) => `/api/posts/${encodeURIComponent(slug)}`,
   preview: '/api/preview',
   threads: (slug: string) => `/api/posts/${encodeURIComponent(slug)}/threads`,
@@ -47,6 +49,13 @@ export const Ideas = z.object({ ideas: z.array(Idea) });
 export type Ideas = z.infer<typeof Ideas>;
 export const NewIdea = z.object({ text: z.string() });
 export type NewIdea = z.infer<typeof NewIdea>;
+/**
+ * GET /api/thoughts, in the order writing/thoughts.md lists them. POST adds one ({ text }), DELETE
+ * removes one, and POST /api/thoughts/to-ideas moves one to the ideas (both take an Idea). All
+ * answer with the thoughts.
+ */
+export const Thoughts = z.object({ thoughts: z.array(Idea) });
+export type Thoughts = z.infer<typeof Thoughts>;
 /** POST /api/ideas/scope starts a draft from an idea with a working title, and runs /scope in its page thread. Answers with a CreatedDraft. */
 export const ScopeIdea = z.object({ idea: Idea, title: z.string() });
 export type ScopeIdea = z.infer<typeof ScopeIdea>;

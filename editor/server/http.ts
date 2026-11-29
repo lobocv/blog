@@ -5,6 +5,7 @@ import { NotFound, Refused } from '../app/errors.ts';
 import type { deleteDraft } from '../app/delete-draft.ts';
 import type { createDraft } from '../app/create-draft.ts';
 import type { addIdea, listIdeas, removeIdea } from '../app/ideas.ts';
+import type { addThought, listThoughts, moveThoughtToIdeas, removeThought } from '../app/thoughts.ts';
 import type { listPosts } from '../app/list-posts.ts';
 import type { openPost } from '../app/open-post.ts';
 import type { savePost } from '../app/save-post.ts';
@@ -26,6 +27,7 @@ import {
   Ideas,
   NewDraft,
   NewIdea,
+  Thoughts,
   PostEvent,
   PostList,
   NewComment,
@@ -53,6 +55,10 @@ export type UseCases = {
   addIdea: ReturnType<typeof addIdea>;
   removeIdea: ReturnType<typeof removeIdea>;
   scopeIdea: ReturnType<typeof scopeIdea>;
+  listThoughts: ReturnType<typeof listThoughts>;
+  addThought: ReturnType<typeof addThought>;
+  removeThought: ReturnType<typeof removeThought>;
+  moveThoughtToIdeas: ReturnType<typeof moveThoughtToIdeas>;
   openPost: ReturnType<typeof openPost>;
   savePost: ReturnType<typeof savePost>;
   deleteDraft: ReturnType<typeof deleteDraft>;
@@ -137,6 +143,24 @@ export function createApi(uc: UseCases) {
     const { slug, threadId } = await uc.scopeIdea(body.data.idea, body.data.title);
     void uc.conversation.ask(slug, threadId);
     return c.json(CreatedDraft.parse({ slug }), 201);
+  });
+
+  const thoughts = (list: Thoughts['thoughts']) => Thoughts.parse({ thoughts: list });
+  api.get('/api/thoughts', async (c) => c.json(thoughts(await uc.listThoughts())));
+  api.post('/api/thoughts', async (c) => {
+    const body = NewIdea.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: 'expected { text: string }' }, 400);
+    return c.json(thoughts(await uc.addThought(body.data.text)), 201);
+  });
+  api.delete('/api/thoughts', async (c) => {
+    const body = Idea.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: 'expected a thought' }, 400);
+    return c.json(thoughts(await uc.removeThought(body.data)));
+  });
+  api.post('/api/thoughts/to-ideas', async (c) => {
+    const body = Idea.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: 'expected a thought' }, 400);
+    return c.json(thoughts(await uc.moveThoughtToIdeas(body.data)));
   });
 
   api.post('/api/posts', async (c) => {

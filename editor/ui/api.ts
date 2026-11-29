@@ -19,6 +19,7 @@ import {
   type SavePost,
   type SaveSocialPost,
   type ScopeIdea,
+  Thoughts,
   type Settle,
   Share,
   ShareState,
@@ -68,6 +69,23 @@ async function changeIdeas(method: 'POST' | 'DELETE', body: unknown, fallback: s
 
 export const addIdea = (text: string) => changeIdeas('POST', { text } satisfies NewIdea, "Couldn't add the idea");
 export const removeIdea = (idea: Ideas['ideas'][number]) => changeIdeas('DELETE', idea, "Couldn't remove the idea");
+
+export async function loadThoughts(): Promise<Thoughts['thoughts']> {
+  const res = await fetch(routes.thoughts);
+  if (!res.ok) throw await failure(res, "Couldn't read the thoughts");
+  return Thoughts.parse(await res.json()).thoughts;
+}
+
+async function changeThoughts(path: string, method: 'POST' | 'DELETE', body: unknown, fallback: string): Promise<Thoughts['thoughts']> {
+  const res = await fetch(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) throw await failure(res, fallback);
+  return Thoughts.parse(await res.json()).thoughts;
+}
+
+type Thought = Thoughts['thoughts'][number];
+export const addThought = (text: string) => changeThoughts(routes.thoughts, 'POST', { text } satisfies NewIdea, "Couldn't add the thought");
+export const removeThought = (t: Thought) => changeThoughts(routes.thoughts, 'DELETE', t, "Couldn't remove the thought");
+export const moveThoughtToIdeas = (t: Thought) => changeThoughts(routes.thoughtToIdeas, 'POST', t, "Couldn't move the thought to the ideas");
 
 /** Starts a draft from an idea with a working title, with /scope running in its page thread. Resolves with its slug. */
 export async function scopeIdea(idea: Ideas['ideas'][number], title: string): Promise<string> {

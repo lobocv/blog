@@ -15,6 +15,8 @@ focused and human.
   syntax (eg `![alt](diagram.svg)`)
 - `writing/` is scaffolding that never ships:
   - `writing/ideas.md` holds post ideas and parked tangents
+  - `writing/thoughts.md` holds thoughts to turn into social posts, jotted on the
+    editor's social page
   - `writing/briefs/<slug>.md` holds each post's thesis, reader, takeaway and scope
   - `writing/feedback.md` holds recurring patterns in Calvin's drafts
   - `writing/voice/feedback.jsonl` holds what the editor's conversations teach

@@ -1,13 +1,13 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import type { IdeasFile } from '../app/ports.ts';
+import type { IdeasFile, ThoughtsFile } from '../app/ports.ts';
 
-/** `writing/ideas.md` under the repo `root`. */
+/** `writing/ideas.md` under the repo `root` (or `file`, another list in the same format). */
 export class FsIdeasFile implements IdeasFile {
   readonly #path: string;
 
-  constructor(root: string) {
-    this.#path = join(root, 'writing/ideas.md');
+  constructor(root: string, file = 'writing/ideas.md') {
+    this.#path = join(root, file);
   }
 
   read() {
@@ -23,5 +23,12 @@ export class FsIdeasFile implements IdeasFile {
     const tmp = `${this.#path}.${process.pid}.tmp`;
     await writeFile(tmp, text, 'utf8');
     await rename(tmp, this.#path);
+  }
+}
+
+/** `writing/thoughts.md` under the repo `root`. */
+export class FsThoughtsFile extends FsIdeasFile implements ThoughtsFile {
+  constructor(root: string) {
+    super(root, 'writing/thoughts.md');
   }
 }

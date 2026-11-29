@@ -11,6 +11,7 @@ import { createConversation } from './app/conversation.ts';
 import { deleteDraft } from './app/delete-draft.ts';
 import { createDraft } from './app/create-draft.ts';
 import { addIdea, listIdeas, removeIdea } from './app/ideas.ts';
+import { addThought, listThoughts, moveThoughtToIdeas, removeThought } from './app/thoughts.ts';
 import { listPosts } from './app/list-posts.ts';
 import { openPost } from './app/open-post.ts';
 import { savePost } from './app/save-post.ts';
@@ -35,7 +36,7 @@ import { FsVoiceLog } from './infra/fs-voice-log.ts';
 import { createVoicePrompt, noteVoiceRemark } from './app/voice.ts';
 import { SHARE_SYSTEM_PROMPT } from './domain/social/share-prompt.ts';
 import { AstroPreview } from './infra/astro-preview.ts';
-import { FsIdeasFile } from './infra/fs-ideas-file.ts';
+import { FsIdeasFile, FsThoughtsFile } from './infra/fs-ideas-file.ts';
 import { ClaudeAgent } from './infra/claude-agent.ts';
 import { FsPostLibrary } from './infra/fs-post-library.ts';
 import { JsonThreadStore } from './infra/json-thread-store.ts';
@@ -75,6 +76,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 const library = new FsPostLibrary(root);
 const threads = new JsonThreadStore(root);
 const ideasFile = new FsIdeasFile(root);
+const thoughtsFile = new FsThoughtsFile(root);
 const voiceLog = new FsVoiceLog(root);
 const share = { library, share: new FsShareStore(root), clock: { now: () => new Date(), id: randomUUID }, voice: voiceLog };
 const shortLinks = new FsShortLinks(root);
@@ -119,6 +121,10 @@ const api = createApi({
   addIdea: addIdea(ideasFile, deps.clock),
   removeIdea: removeIdea(ideasFile),
   scopeIdea: scopeIdea({ ...deps, ideas: ideasFile }),
+  listThoughts: listThoughts(thoughtsFile),
+  addThought: addThought(thoughtsFile, deps.clock),
+  removeThought: removeThought(thoughtsFile),
+  moveThoughtToIdeas: moveThoughtToIdeas({ thoughts: thoughtsFile, ideas: ideasFile, clock: deps.clock }),
   openPost: openPost(library),
   savePost: savePost(library, threads),
   listThreads: listThreads(deps),

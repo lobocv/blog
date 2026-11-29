@@ -4,20 +4,37 @@ import '@fontsource/ibm-plex-mono/500.css';
 import './theme.css';
 import { render } from 'preact';
 import { useState } from 'preact/hooks';
-import { addIdea, createDraft, deleteDraft, loadIdeas, loadPost, loadPosts, loadShare, removeIdea, scopeIdea } from './api.ts';
+import {
+  addIdea,
+  addThought,
+  createDraft,
+  deleteDraft,
+  loadIdeas,
+  loadPost,
+  loadPosts,
+  loadShare,
+  loadThoughts,
+  moveThoughtToIdeas,
+  removeIdea,
+  removeThought,
+  scopeIdea,
+} from './api.ts';
+import type { Page } from './components/PageTabs.tsx';
 import { IdeasView } from './views/IdeasView.tsx';
+import { SocialView } from './views/SocialView.tsx';
 import { PostsView } from './views/PostsView.tsx';
 import { EditorView } from './views/EditorView.tsx';
 import { ShareView } from './views/ShareView.tsx';
 
 // `/` lists the posts (drafts first), `/?post=<slug>` edits a post (`&page` opens its page thread),
-// `/?share=<slug>` shares a published post, `/?ideas` lists the ideas. Each is a full page load, so the
-// browser's back button and reload work as expected.
+// `/?share=<slug>` shares a published post, `/?ideas` lists the ideas, `/?social` the thoughts to turn
+// into social posts. Each is a full page load, so the browser's back button and reload work as expected.
 const params = new URLSearchParams(location.search);
 const slug = params.get('post');
 const sharing = params.get('share');
 const go = (to?: string) => (location.href = to ? `/?post=${encodeURIComponent(to)}` : '/');
 const goShare = (to: string) => (location.href = `/?share=${encodeURIComponent(to)}`);
+const goPage = (page: Page) => (location.href = page === 'posts' ? '/' : `/?${page}`);
 const app = document.getElementById('app')!;
 
 function Posts({ initial }: { initial: Awaited<ReturnType<typeof loadPosts>> }) {
@@ -28,7 +45,8 @@ function Posts({ initial }: { initial: Awaited<ReturnType<typeof loadPosts>> }) 
       onOpen={go}
       onShare={goShare}
       onCreate={async (title) => void go(await createDraft(title))}
-      onIdeas={() => (location.href = '/?ideas')}
+      onIdeas={() => goPage('ideas')}
+      onSocial={() => goPage('social')}
       onDelete={async (s) => {
         await deleteDraft(s);
         setPosts(await loadPosts());
@@ -46,12 +64,29 @@ function Ideas({ initial }: { initial: Awaited<ReturnType<typeof loadIdeas>> }) 
       onRemove={async (idea) => setIdeas(await removeIdea(idea))}
       onScope={async (idea, title) => void (location.href = `/?post=${encodeURIComponent(await scopeIdea(idea, title))}&page`)}
       onPosts={() => go()}
+      onSocial={() => goPage('social')}
+    />
+  );
+}
+
+function Social({ initial }: { initial: Awaited<ReturnType<typeof loadThoughts>> }) {
+  const [thoughts, setThoughts] = useState(initial);
+  return (
+    <SocialView
+      thoughts={thoughts}
+      onAdd={async (text) => setThoughts(await addThought(text))}
+      onRemove={async (t) => setThoughts(await removeThought(t))}
+      onToIdeas={async (t) => setThoughts(await moveThoughtToIdeas(t))}
+      go={goPage}
     />
   );
 }
 
 try {
-  if (params.has('ideas')) {
+  if (params.has('social')) {
+    document.title = 'Thoughts';
+    render(<Social initial={await loadThoughts()} />, app);
+  } else if (params.has('ideas')) {
     document.title = 'Ideas';
     render(<Ideas initial={await loadIdeas()} />, app);
   } else if (slug) {

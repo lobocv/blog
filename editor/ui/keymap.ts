@@ -59,6 +59,17 @@ export const KEYMAP: Group[] = [
       { action: 'Delete a draft', keys: '⌫' },
       { action: 'Share a published post', keys: 'S' },
       { action: 'Ideas', keys: 'I' },
+      { action: 'Thoughts', keys: 'T' },
+    ],
+  },
+  {
+    title: 'Thoughts page',
+    shortcuts: [
+      { action: 'Write a thought', keys: 'N /' },
+      { action: 'Leave the thought box', keys: 'esc' },
+      { action: 'Next / previous thought', keys: 'J K' },
+      { action: 'Move a thought to the ideas', keys: 'M' },
+      { action: 'Remove a thought', keys: '⌫' },
     ],
   },
   {
