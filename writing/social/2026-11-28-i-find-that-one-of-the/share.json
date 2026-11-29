@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "networks": {
+    "linkedin": {
+      "text": "One of the biggest returns on investment I've found for a codebase is adopting a layered architecture.\n\nIt not only lets you test each part of the system in isolation, but it makes the code more reviewable and consistent.\n\nAgents working in a layered architecture also produce more maintainable code, because they have clear boundaries and responsibilities for each layer.",
+      "hashtags": [
+        "SoftwareArchitecture",
+        "SoftwareDevelopment",
+        "Testing",
+        "CodeReview"
+      ],
+      "status": "draft",
+      "versions": [
+        {
+          "text": "One of the biggest returns on investment I've found for a codebase is adopting a layered architecture.\n\nThe obvious win is testing. Each part of the system can be tested in isolation.\n\nBut it also makes the code easier to review and more consistent. When every layer has a clear job, you know where to look and what belongs there.\n\nThat carries over to agents too. An agent working in a layered architecture has clear boundaries and responsibilities for each layer, and the code it produces is more maintainable because of it.",
+          "hashtags": [
+            "SoftwareArchitecture",
+            "SoftwareDevelopment",
+            "Testing",
+            "CodeReview"
+          ],
+          "author": "claude",
+          "at": "2026-11-29T03:05:52.604Z"
+        },
+        {
+          "text": "One of the biggest returns on investment I've found for a codebase is adopting a layered architecture.\n\nIt not only lets you test each part of the system in isolation, but it makes the code more reviewable and consistent.\n\nAgents working in a layered architecture also produce more maintainable code, because they have clear boundaries and responsibilities for each layer.",
+          "hashtags": [
+            "SoftwareArchitecture",
+            "SoftwareDevelopment",
+            "Testing",
+            "CodeReview"
+          ],
+          "author": "claude",
+          "at": "2026-11-29T03:08:02.927Z"
+        }
+      ]
+    },
+    "x": {
+      "text": "I find one of the biggest returns on investment for a codebase is a layered architecture.\n\nYou can test each part in isolation, and the code is easier to review and more consistent.\n\nIt helps agents too. Clear layer boundaries lead to more maintainable code.",
+      "hashtags": [],
+      "status": "draft",
+      "versions": [
+        {
+          "text": "I find one of the biggest returns on investment for a codebase is a layered architecture.\n\nYou can test each part in isolation, and the code is easier to review and more consistent.\n\nIt helps agents too. Clear layer boundaries lead to more maintainable code.",
+          "hashtags": [],
+          "author": "claude",
+          "at": "2026-11-29T03:05:53.748Z"
+        }
+      ]
+    },
+    "bluesky": {
+      "text": "I find one of the biggest returns on investment for a codebase is a layered architecture.\n\nYou can test each part in isolation, and the code is easier to review and more consistent.\n\nIt helps agents too. With clear boundaries and responsibilities for each layer, they write more maintainable code.",
+      "hashtags": [],
+      "status": "draft",
+      "versions": [
+        {
+          "text": "I find one of the biggest returns on investment for a codebase is a layered architecture.\n\nYou can test each part in isolation, and the code is easier to review and more consistent.\n\nIt helps agents too. With clear boundaries and responsibilities for each layer, they write more maintainable code.",
+          "hashtags": [],
+          "author": "claude",
+          "at": "2026-11-29T03:05:54.797Z"
+        }
+      ]
+    }
+  }
+}

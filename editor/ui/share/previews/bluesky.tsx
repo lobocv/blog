@@ -1,7 +1,7 @@
 // Bluesky's phone feed in its light theme: the avatar beside the text, links shown the way the app
 // shortens them, and a link card with the image, title, summary and domain.
 import { shownUrl } from '../../../domain/social/networks/bluesky/index.ts';
-import type { PreviewProps } from '../preview-props.ts';
+import { domainOf, type PreviewProps } from '../preview-props.ts';
 import './bluesky.css';
 
 function Rich({ text }: { text: string }) {
@@ -46,7 +46,7 @@ export function BlueskyPreview({ network, text, media, image, post }: PreviewPro
                 <div>
                   <b>{post.title}</b>
                   <span class="bp-summary">{post.summary}</span>
-                  <span class="bp-domain">{new URL(post.postUrl).hostname.replace(/^www\./, '')}</span>
+                  <span class="bp-domain">{domainOf(post.postUrl)}</span>
                 </div>
               </div>
             )}

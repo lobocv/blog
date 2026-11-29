@@ -1,23 +1,23 @@
 // Claude's write_social_post tool: it saves a version straight away (social posts are Claude's to
 // write), and puts it on screen unless Calvin has typed since Claude's turn started.
-import { postFigures } from '../domain/social/figures.ts';
 import { claudeWrote, type ImageChoice, type ShareState } from '../domain/social/social-post.ts';
 import { Refused } from './errors.ts';
 import type { Clock } from './ports.ts';
 import { clean } from './save-social-post.ts';
-import { changePost, type Deps, publishedPost } from './share-post.ts';
-import { type FeedbackDeps, logSocialProposal } from './voice.ts';
+import { changePost, type Deps } from './share-post.ts';
+import { type FeedbackDeps, logSocialProposal, type SurfaceDeps } from './voice.ts';
 
 export type Written = { network: string; text: string; hashtags: string[]; figure?: string; alt?: string; claims?: string[] };
 
-type WriteDeps = Deps & FeedbackDeps & { clock: Clock; /** Each network's text when Claude's turn started. */ turnStart: (slug: string) => Record<string, string> | undefined };
+type WriteDeps = Deps & FeedbackDeps & SurfaceDeps & { clock: Clock; /** Each network's text when Claude's turn started. */ turnStart: (slug: string) => Record<string, string> | undefined };
 
 export const writeSocialPost = (deps: WriteDeps) => async (slug: string, w: Written): Promise<{ state: ShareState; replaced: boolean }> => {
   if (!w.text.trim()) throw new Refused('The text is empty.');
-  await publishedPost(deps.library, slug);
-  const figures = w.figure === undefined ? [] : postFigures((await deps.library.read(slug))?.text ?? '', deps.library.pathOf(slug));
+  const { figures } = await deps.subjects.get(slug);
   const figure = w.figure === undefined ? undefined : figures.find((f) => f.key === w.figure)?.figure;
-  if (w.figure !== undefined && !figure) throw new Refused(`No figure "${w.figure}". The keys are: ${figures.map((f) => f.key).join(', ')}.`);
+  if (w.figure !== undefined && !figure) {
+    throw new Refused(figures.length ? `No figure "${w.figure}". The keys are: ${figures.map((f) => f.key).join(', ')}.` : 'This post is text only: leave out figure.');
+  }
   let replaced = false;
   let before = '';
   const at = deps.clock.now().toISOString();

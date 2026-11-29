@@ -34,14 +34,19 @@ import { chooseLink } from './app/choose-link.ts';
 import { FsShortLinks } from './infra/fs-short-links.ts';
 import { FsVoiceLog } from './infra/fs-voice-log.ts';
 import { createVoicePrompt, noteVoiceRemark } from './app/voice.ts';
-import { SHARE_SYSTEM_PROMPT } from './domain/social/share-prompt.ts';
+import { SHARE_SYSTEM_PROMPT, STANDALONE_SYSTEM_PROMPT } from './domain/social/share-prompt.ts';
+import type { SocialSurface } from './domain/voice/feedback.ts';
+import { blogSubjects, standaloneSubjects } from './app/share-post.ts';
+import { listStandalones, startStandalone } from './app/standalone.ts';
+import type { ShareSubjects } from './app/ports.ts';
+import { FsSocialStore } from './infra/fs-social-store.ts';
 import { AstroPreview } from './infra/astro-preview.ts';
 import { FsIdeasFile, FsThoughtsFile } from './infra/fs-ideas-file.ts';
 import { ClaudeAgent } from './infra/claude-agent.ts';
 import { FsPostLibrary } from './infra/fs-post-library.ts';
 import { JsonThreadStore } from './infra/json-thread-store.ts';
 import { createMcpHandler, createShareMcpHandler, SHARE_TOOL_NAMES } from './infra/mcp-tools.ts';
-import { createApi } from './server/http.ts';
+import { createApi, type ShareUseCases } from './server/http.ts';
 
 const { values: args } = parseArgs({
   options: {
@@ -78,11 +83,13 @@ const threads = new JsonThreadStore(root);
 const ideasFile = new FsIdeasFile(root);
 const thoughtsFile = new FsThoughtsFile(root);
 const voiceLog = new FsVoiceLog(root);
-const share = { library, share: new FsShareStore(root), clock: { now: () => new Date(), id: randomUUID }, voice: voiceLog };
+const clock = { now: () => new Date(), id: randomUUID };
+const social = new FsSocialStore(root);
 const shortLinks = new FsShortLinks(root);
-const deps = { library, threads, clock: { now: () => new Date(), id: randomUUID }, voice: voiceLog };
+const deps = { library, threads, clock, voice: voiceLog };
+const blogShares = new FsShareStore(root);
 // Calvin's corrections and posted examples, in the prompts where Claude writes or edits public text.
-const voicePrompt = createVoicePrompt({ voice: voiceLog, library, share: share.share });
+const voicePrompt = createVoicePrompt({ voice: voiceLog, library, share: blogShares });
 const agent = new ClaudeAgent(root, args.claude);
 const conversation = createConversation({
   ...deps,
@@ -90,21 +97,54 @@ const conversation = createConversation({
   agent,
   toolsUrl: (slug) => `http://127.0.0.1:${apiPort}/mcp/${slug}`,
 });
-// The share page's own conversation: its own threads and sessions, only write_social_post, and
+// The share page, wired once for published blog posts and once for standalone posts (made from
+// thoughts). Each has its own subjects, files, threads, Claude sessions and tool endpoint; the code
+// is the same. Claude there has only write_social_post (and note_voice_feedback), and
 // docs/voice.md as the one file it may edit (when Calvin agrees to a voice rule).
-const shareThreads = new JsonThreadStore(root, 'writing/threads/share');
-const shareConversation = createShareConversation({
-  ...share,
-  voicePrompt,
-  threads: shareThreads,
-  agent,
-  toolsUrl: (slug) => `http://127.0.0.1:${apiPort}/mcp-share/${slug}`,
-  turn: { system: SHARE_SYSTEM_PROMPT, allow: [...SHARE_TOOL_NAMES, 'Edit(docs/voice.md)'] },
-});
-const shareMcp = createShareMcpHandler({
-  writeSocialPost: writeSocialPost({ ...share, turnStart: shareConversation.turnStart, turnOf: shareConversation.turnOf }),
-  changed: shareConversation.publishState,
-  noteVoice: noteVoiceRemark({ ...share, threads: shareThreads, turnOf: shareConversation.turnOf, surface: 'share' }),
+function sharePage(o: { subjects: ShareSubjects; store: FsShareStore; threadsFolder: string; surface: SocialSurface; tools: string; system: string }) {
+  const page = { subjects: o.subjects, share: o.store, clock, voice: voiceLog, surface: o.surface };
+  const pageThreads = new JsonThreadStore(root, o.threadsFolder);
+  const conversation = createShareConversation({
+    ...page,
+    voicePrompt,
+    threads: pageThreads,
+    agent,
+    toolsUrl: (key) => `http://127.0.0.1:${apiPort}/${o.tools}/${key}`,
+    turn: { system: o.system, allow: [...SHARE_TOOL_NAMES, 'Edit(docs/voice.md)'] },
+  });
+  const mcp = createShareMcpHandler({
+    writeSocialPost: writeSocialPost({ ...page, turnStart: conversation.turnStart, turnOf: conversation.turnOf }),
+    changed: conversation.publishState,
+    noteVoice: noteVoiceRemark({ ...page, threads: pageThreads, turnOf: conversation.turnOf, surface: o.surface }),
+  });
+  const useCases: ShareUseCases = {
+    openShare: openShare(page),
+    preflight: preflight({ ...page, checker: new HttpLiveChecker(), links: shortLinks, origin: args['check-origin'] }),
+    chooseLink: chooseLink({ ...page, links: shortLinks, randomBytes: (n) => crypto.getRandomValues(new Uint8Array(n)) }),
+    saveSocialPost: saveSocialPost(page),
+    copiedSocialPost: copiedSocialPost(page),
+    restoreSocialPost: restoreSocialPost(page),
+    markPosted: markPosted(page),
+    unmarkPosted: unmarkPosted(page),
+    renderShareImage: renderShareImage({
+      ...page,
+      renderer,
+      origin: () => preview?.origin() ?? Promise.reject(new Error("The preview is off (--no-preview), so images can't be rendered.")),
+    }),
+    shareImage: shareImage(page),
+    conversation,
+  };
+  return { useCases, mcp, threads: pageThreads };
+}
+const blogShare = sharePage({ subjects: blogSubjects(library), store: blogShares, threadsFolder: 'writing/threads/share', surface: 'share', tools: 'mcp-share', system: SHARE_SYSTEM_PROMPT });
+const standaloneShares = new FsShareStore(root, 'writing/social');
+const standaloneShare = sharePage({
+  subjects: standaloneSubjects(social),
+  store: standaloneShares,
+  threadsFolder: 'writing/threads/social',
+  surface: 'social',
+  tools: 'mcp-standalone',
+  system: STANDALONE_SYSTEM_PROMPT,
 });
 const mcp = createMcpHandler({
   suggestEdit: suggestEdit({ ...deps, turnOf: conversation.turnOf }),
@@ -137,26 +177,16 @@ const api = createApi({
   conversation,
   previewOrigin: () => preview?.origin() ?? Promise.reject(new Error('The preview is off (--no-preview).')),
   watchFigures: (onChange) => preview?.watchFigures(onChange) ?? (() => {}),
-  openShare: openShare(share),
-  preflight: preflight({ library, checker: new HttpLiveChecker(), share: share.share, links: shortLinks, origin: args['check-origin'] }),
-  chooseLink: chooseLink({ ...share, links: shortLinks, randomBytes: (n) => crypto.getRandomValues(new Uint8Array(n)) }),
-  saveSocialPost: saveSocialPost(share),
-  copiedSocialPost: copiedSocialPost(share),
-  restoreSocialPost: restoreSocialPost(share),
-  markPosted: markPosted(share),
-  unmarkPosted: unmarkPosted(share),
-  renderShareImage: renderShareImage({
-    ...share,
-    renderer,
-    origin: () => preview?.origin() ?? Promise.reject(new Error("The preview is off (--no-preview), so images can't be rendered.")),
-  }),
-  shareImage: shareImage(share),
-  shareConversation,
+  share: blogShare.useCases,
+  standalone: standaloneShare.useCases,
+  listStandalones: listStandalones({ social, share: standaloneShares }),
+  startStandalone: startStandalone({ thoughts: thoughtsFile, social, threads: standaloneShare.threads, clock }),
 });
 
 // Claude reaches the MCP tools on the API port directly, not through the UI's proxy.
 api.all('/mcp/:slug', (c) => mcp(c.req.param('slug'), c.req.raw));
-api.all('/mcp-share/:slug', (c) => shareMcp(c.req.param('slug'), c.req.raw));
+api.all('/mcp-share/:slug', (c) => blogShare.mcp(c.req.param('slug'), c.req.raw));
+api.all('/mcp-standalone/:id', (c) => standaloneShare.mcp(c.req.param('id'), c.req.raw));
 serve({ fetch: api.fetch, port: apiPort, hostname: '127.0.0.1' });
 
 const ui = await createServer({

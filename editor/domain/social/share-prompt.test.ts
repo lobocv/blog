@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { linkedin } from './networks/linkedin/index.ts';
-import { describeNetwork, draftRequest, SHARE_SYSTEM_PROMPT, sharePrompt, type ShareTurn } from './share-prompt.ts';
+import { describeNetwork, draftRequest, SHARE_SYSTEM_PROMPT, sharePrompt, STANDALONE_SYSTEM_PROMPT, type ShareTurn } from './share-prompt.ts';
 import { resolvePost } from './resolve.ts';
 import { emptyPost } from './social-post.ts';
 
@@ -12,8 +12,7 @@ const figures = [
 const turn = (over: Partial<ShareTurn> = {}): ShareTurn => ({
   first: true,
   title: 'A post',
-  postPath: 'src/content/posts/a/index.mdx',
-  briefPath: 'writing/briefs/a.md',
+  source: { kind: 'post', postPath: 'src/content/posts/a/index.mdx', briefPath: 'writing/briefs/a.md' },
   figures,
   networks: [{ network: linkedin, resolved: resolvePost(linkedin, { ...emptyPost(), text: 'Hook.' }, ctx), failures: [] }],
   messages: [{ author: 'calvin', text: 'Draft the LinkedIn post.' }],
@@ -29,6 +28,19 @@ describe('sharePrompt', () => {
     const later = sharePrompt(turn({ first: false }));
     expect(later).not.toContain('docs/voice.md');
     expect(later).not.toContain('Figures an image can show');
+  });
+
+  it('quotes the thought for a standalone post, with no figures to pick from', () => {
+    const resolved = resolvePost(linkedin, emptyPost(), { ...ctx, postUrl: undefined });
+    const p = sharePrompt(turn({ source: { kind: 'thought', text: 'Reviews are a symptom.' }, figures: [], networks: [{ network: linkedin, resolved, failures: [] }] }));
+    expect(p).toContain(`This is a standalone post, made from this thought of Calvin's:\n"""\nReviews are a symptom.\n"""`);
+    expect(p).not.toContain('read the post');
+    expect(p).not.toContain('Figures an image can show');
+    expect(p).toContain('Media: text-only');
+    const textOnly = sharePrompt(turn({ source: { kind: 'thought', text: 'x' }, figures: [], networks: [{ network: linkedin, resolved, failures: [], media: ['text-only'] }] }));
+    expect(textOnly).toContain(describeNetwork(linkedin, ['text-only']));
+    expect(textOnly).toContain('This post is text only.');
+    expect(textOnly).not.toContain('It can carry');
   });
 
   it('shows each network as it stands, then the thread', () => {
@@ -61,6 +73,7 @@ describe('draftRequest', () => {
   });
 });
 
-it('keeps the system prompt free of em-dashes', () => {
+it('keeps the system prompts free of em-dashes', () => {
   expect(SHARE_SYSTEM_PROMPT).not.toContain('—');
+  expect(STANDALONE_SYSTEM_PROMPT).not.toContain('—');
 });

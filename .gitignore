@@ -11,3 +11,6 @@ writing/threads/
 # Voice feedback can quote drafts about private projects (eg Trellis), and this repo is public
 writing/voice/
 .DS_Store
+# Commit scans summarise commits from private repos (eg Trellis). Standalone posts are committed
+writing/social/scan.json
+writing/social/suggestions.json

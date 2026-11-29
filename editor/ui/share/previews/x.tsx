@@ -1,6 +1,6 @@
 // X's phone feed in its light theme: the avatar beside the text, links shown the way t.co shows
 // them, and a link card that is only the image with the domain over it.
-import type { PreviewProps } from '../preview-props.ts';
+import { domainOf, type PreviewProps } from '../preview-props.ts';
 import './x.css';
 
 /** A link as X shows it: no scheme, cut after about 25 characters (eg lobocv.com/posts/commun…). */
@@ -26,7 +26,7 @@ function Rich({ text }: { text: string }) {
 }
 
 export function XPreview({ network, text, media, image, post }: PreviewProps) {
-  const domain = new URL(post.postUrl).hostname.replace(/^www\./, '');
+  const domain = domainOf(post.postUrl);
   return (
     <div class="phone-shell">
       <div class="feed feed-x" aria-label={`${network.label} preview`}>

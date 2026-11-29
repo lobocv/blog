@@ -1,0 +1,7 @@
+One of the biggest returns on investment I've found for a codebase is adopting a layered architecture.
+
+It not only lets you test each part of the system in isolation, but it makes the code more reviewable and consistent.
+
+Agents working in a layered architecture also produce more maintainable code, because they have clear boundaries and responsibilities for each layer.
+
+#SoftwareArchitecture #SoftwareDevelopment #Testing #CodeReview

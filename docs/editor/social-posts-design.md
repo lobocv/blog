@@ -249,18 +249,19 @@ whatever reads best.
 
 ## Files
 
-Blog posts' share folders (`writing/share/`) and `writing/thoughts.md` are
-committed. The rest of this feature's files are not: this repo is public and
-Trellis is private, so commit summaries, unposted drafts about Trellis and the
-voice feedback stay on Calvin's machine, like the threads.
+Blog posts' share folders (`writing/share/`), `writing/thoughts.md` and the
+standalone posts (`writing/social/<id>/`) are committed. The rest of this
+feature's files are not: this repo is public and Trellis is private, so commit
+summaries and the voice feedback stay on Calvin's machine, like the threads.
 
 ```
 writing/thoughts.md               committed, like writing/ideas.md
-writing/social/                   gitignored
-  sources.json                    repos to watch, and the scan mode
-  scan.json                       the last scanned commit per repo
-  suggestions.json                open and dismissed suggestions, with reasons
-  <id>/                           one standalone post: share.json, <network>.txt
+writing/social/
+  sources.json                    repos to watch, and the scan mode (committed)
+  scan.json                       the last scanned commit per repo (gitignored)
+  suggestions.json                open and dismissed suggestions, with reasons (gitignored)
+  <id>/                           one standalone post: post.json (its thought), share.json,
+                                  <network>.txt (committed)
 writing/voice/                    gitignored
   feedback.jsonl                  proposals, outcomes and remarks, one per line, appended
 docs/voice.md                     committed: the rules Calvin agreed to
@@ -317,8 +318,10 @@ from then on adds to it.
 - Commit scans run when Calvin asks, built so that scanning when the page opens
   is a config switch (2026-11-28)
 - Copy and paste, no posting through APIs in this work (2026-11-28)
-- `writing/social/` and `writing/voice/` are gitignored, since this repo is
-  public and Trellis is private (2026-11-28)
+- `writing/voice/` and the commit scan's files are gitignored, since this repo
+  is public and Trellis is private (2026-11-28)
+- Standalone posts (`writing/social/<id>/`) are committed, like the blog posts'
+  share folders. Calvin is fine with unposted drafts being public (2026-11-28)
 - The voice log is built first, on its own (2026-11-28)
 - The share page keeps asking once whether a rewrite is a voice rule until the
   voice review replaces it, so there is still a way to turn feedback into rules
@@ -335,6 +338,13 @@ from then on adds to it.
   (2026-11-28)
 - A thought that grows past a social post moves to `writing/ideas.md` with a key
   (2026-11-28)
+- ↵ on a thought makes a standalone post and takes the thought off the list; the
+  post keeps the thought as its source. Claude is asked to draft straight away
+  (2026-11-28)
+- Standalone posts have no link for now: text only, so no pre-flight, link, image
+  or link card. An optional link can come later (2026-11-28)
+- The share page is wired twice (blog posts and standalone posts) rather than
+  telling the two apart by key (2026-11-28)
 - No slash commands for any of this. The editor still runs the writing skills
   (eg `/critique` in a thread), but nothing here adds or changes one (2026-11-28)
 

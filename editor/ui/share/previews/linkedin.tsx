@@ -2,7 +2,7 @@
 // with "…more" on the last one, then the link card.
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { longestFitting } from '../fold.ts';
-import type { PreviewProps } from '../preview-props.ts';
+import { domainOf, type PreviewProps } from '../preview-props.ts';
 
 const MORE = '…more';
 
@@ -107,7 +107,7 @@ export function LinkedInPreview({ network, text, media, image, post, onFold }: P
               <img src={post.image} alt="" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
               <div>
                 <b>{post.title}</b>
-                <span>{new URL(post.postUrl).hostname.replace(/^www\./, '')}</span>
+                <span>{domainOf(post.postUrl)}</span>
               </div>
             </div>
           )}

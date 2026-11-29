@@ -5,6 +5,8 @@ import type { Size } from '../domain/social/network.ts';
 import type { ShareState, Theme } from '../domain/social/social-post.ts';
 import type { ShortLink } from '../domain/social/links.ts';
 import type { Thread } from '../domain/thread.ts';
+import type { Standalone } from '../domain/social/standalone.ts';
+import type { ShareSubject } from '../domain/social/subject.ts';
 import type { Feedback } from '../domain/voice/feedback.ts';
 
 /**
@@ -106,6 +108,24 @@ export type ShareUpdate = { state: ShareState; texts: Record<string, string> };
  * Each published post's share state, in writing/share/<slug>/: share.json, and a <network>.txt per
  * network that's always ready to paste. Callers check slugs with `isSlug` first.
  */
+/**
+ * What the share page shares, by key: published blog posts by slug, or standalone posts (made from
+ * Calvin's thoughts) by id. The share use cases are wired once for each.
+ */
+export interface ShareSubjects {
+  /** Rejects with NotFound when there's no such key, or Refused when it can't be shared yet (eg a draft). */
+  get(key: string): Promise<ShareSubject>;
+}
+
+/** Standalone posts, one folder each in writing/social/ (their share state sits next to them). */
+export interface SocialStore {
+  /** Newest first. */
+  standalones(): Promise<Standalone[]>;
+  /** Undefined when there's no such post. */
+  standalone(id: string): Promise<Standalone | undefined>;
+  addStandalone(s: Standalone): Promise<void>;
+}
+
 export interface ShareStore {
   /**
    * Undefined when the post hasn't been shared yet. Rejects with Refused when the saved state

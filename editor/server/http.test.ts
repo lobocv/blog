@@ -1,3 +1,5 @@
+import { blogSubjects, standaloneSubjects } from '../app/share-post.ts';
+import { listStandalones, startStandalone } from '../app/standalone.ts';
 import { describe, expect, it } from 'vitest';
 import { deleteDraft } from '../app/delete-draft.ts';
 import { createDraft } from '../app/create-draft.ts';
@@ -8,7 +10,7 @@ import { savePost } from '../app/save-post.ts';
 import { scopeIdea } from '../app/scope-idea.ts';
 import { addThought, listThoughts, moveThoughtToIdeas, removeThought } from '../app/thoughts.ts';
 import { chooseLink } from '../app/choose-link.ts';
-import { FakeAgent, FakeClock, FakeLiveChecker, FakeRenderer, MemoryIdeasFile, MemoryShortLinks, MemoryPostLibrary, MemoryShareStore, MemoryThreadStore, MemoryVoiceLog } from '../app/testing/fakes.ts';
+import { FakeAgent, FakeClock, FakeLiveChecker, FakeRenderer, MemoryIdeasFile, MemorySocialStore, MemoryShortLinks, MemoryPostLibrary, MemoryShareStore, MemoryThreadStore, MemoryVoiceLog } from '../app/testing/fakes.ts';
 import { markPosted, unmarkPosted } from '../app/mark-posted.ts';
 import { openShare, preflight } from '../app/open-share.ts';
 import { copiedSocialPost, restoreSocialPost, saveSocialPost } from '../app/save-social-post.ts';
@@ -18,7 +20,7 @@ import { settleSuggestion } from '../app/suggestions.ts';
 import { addComment, listThreads, replyToThread, resolveThread } from '../app/threads.ts';
 import { watchPost } from '../app/watch-post.ts';
 import type { ConversationEvent } from '../app/conversation.ts';
-import { createApi, type UseCases } from './http.ts';
+import { createApi, type ShareUseCases, type UseCases } from './http.ts';
 
 const draft = '---\ntitle: A draft\ndraft: true\n---\none two';
 
@@ -26,7 +28,9 @@ function setup() {
   const lib = new MemoryPostLibrary({ a: draft, live: '---\ndraft: false\n---\n' });
   const ideasFile = new MemoryIdeasFile('## Ideas\n\n- 2026-11-21: Old\n');
   const thoughtsFile = new MemoryIdeasFile('## Thoughts\n\n- 2026-11-22: A thought\n');
-  const deps = { library: lib, threads: new MemoryThreadStore(), clock: new FakeClock(), share: new MemoryShareStore(), links: new MemoryShortLinks(), voice: new MemoryVoiceLog() };
+  const deps = { library: lib, subjects: blogSubjects(lib), threads: new MemoryThreadStore(), clock: new FakeClock(), share: new MemoryShareStore(), links: new MemoryShortLinks(), voice: new MemoryVoiceLog() };
+  const social = new MemorySocialStore();
+  const standaloneDeps = { ...deps, subjects: standaloneSubjects(social), social, share: new MemoryShareStore(), threads: new MemoryThreadStore(), surface: 'social' as const };
   const checker = new FakeLiveChecker({ 'https://www.lobocv.com/posts/live/': [{ ok: false, message: 'og:image: missing' }] });
   const asked: [string, string][] = [];
   const listeners = new Set<(e: ConversationEvent) => void>();
@@ -36,6 +40,20 @@ function setup() {
     changed: () => {},
     subscribe: (_: string, l: (e: ConversationEvent) => void) => (listeners.add(l), () => listeners.delete(l)),
   };
+  // One share page's use cases, as main.ts wires them for blog posts and for standalone posts.
+  const sharePage = (d: typeof deps & { surface?: 'share' | 'social' }): ShareUseCases => ({
+    openShare: openShare(d),
+    preflight: preflight({ ...d, checker }),
+    chooseLink: chooseLink({ ...d, randomBytes: (n) => new Uint8Array(n) }),
+    saveSocialPost: saveSocialPost(d),
+    copiedSocialPost: copiedSocialPost(d),
+    restoreSocialPost: restoreSocialPost(d),
+    markPosted: markPosted(d),
+    unmarkPosted: unmarkPosted(d),
+    renderShareImage: renderShareImage({ ...d, renderer: new FakeRenderer(), origin: async () => 'http://127.0.0.1:4402' }),
+    shareImage: shareImage(d),
+    conversation: createShareConversation({ ...d, agent: new FakeAgent(['On it.']) }),
+  });
   const uc: UseCases = {
     conversation,
     listPosts: listPosts(lib),
@@ -59,19 +77,12 @@ function setup() {
     watchPost: watchPost(lib),
     previewOrigin: async () => 'http://127.0.0.1:4402',
     watchFigures: () => () => {},
-    openShare: openShare(deps),
-    preflight: preflight({ ...deps, checker }),
-    chooseLink: chooseLink({ ...deps, randomBytes: (n) => new Uint8Array(n) }),
-    saveSocialPost: saveSocialPost(deps),
-    copiedSocialPost: copiedSocialPost(deps),
-    restoreSocialPost: restoreSocialPost(deps),
-    markPosted: markPosted(deps),
-    unmarkPosted: unmarkPosted(deps),
-    renderShareImage: renderShareImage({ ...deps, renderer: new FakeRenderer(), origin: async () => 'http://127.0.0.1:4402' }),
-    shareImage: shareImage(deps),
-    shareConversation: createShareConversation({ ...deps, threads: new MemoryThreadStore(), agent: new FakeAgent(['On it.']) }),
+    share: sharePage({ ...deps, threads: new MemoryThreadStore() }),
+    standalone: sharePage(standaloneDeps),
+    listStandalones: listStandalones(standaloneDeps),
+    startStandalone: startStandalone({ ...standaloneDeps, thoughts: thoughtsFile }),
   };
-  return { lib, uc, asked, listeners, share: deps.share, api: createApi(uc) };
+  return { lib, uc, asked, listeners, share: deps.share, standaloneDeps, thoughtsFile, api: createApi(uc) };
 }
 
 const put = (body: unknown) => ({ method: 'PUT', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
@@ -224,9 +235,28 @@ describe('editor API', () => {
     it('opens a published post, and refuses a draft', async () => {
       const { api } = setup();
       const res = await api.request('/api/share/live');
-      expect(await res.json()).toMatchObject({ post: { slug: 'live', postUrl: 'https://www.lobocv.com/posts/live/' }, state: { networks: { linkedin: { text: '' } } } });
+      expect(await res.json()).toMatchObject({ post: { key: 'live', postUrl: 'https://www.lobocv.com/posts/live/' }, state: { networks: { linkedin: { text: '' } } } });
       expect((await api.request('/api/share/a')).status).toBe(409);
       expect((await api.request('/api/share/missing')).status).toBe(404);
+    });
+
+    it('starts a standalone post from a thought, lists it, and serves its share page at /api/standalone', async () => {
+      const { api, thoughtsFile, standaloneDeps } = setup();
+      const started = await api.request('/api/standalone', send('POST', { thought: { date: '2026-11-22', text: 'A thought' } }));
+      expect(started.status).toBe(201);
+      const { id } = await started.json();
+      expect(id).toBe('2026-11-25-a-thought');
+      expect(thoughtsFile.text).not.toContain('A thought');
+      expect(await (await api.request('/api/standalone')).json()).toEqual({ posts: [{ id, title: 'A thought', written: 0, posted: 0 }] });
+      const opened = await (await api.request(`/api/standalone/${id}`)).json();
+      expect(opened.post).toEqual({ key: id, title: 'A thought', summary: '', categories: [], figures: [], source: { kind: 'thought', text: 'A thought' } });
+      expect(await (await api.request(`/api/standalone/${id}/preflight`)).json()).toEqual({ checks: [] });
+      const saved = await api.request(`/api/standalone/${id}/linkedin`, send('PUT', { text: 'Thought, posted.' }));
+      expect((await saved.json()).state.networks.linkedin.text).toBe('Thought, posted.');
+      expect(standaloneDeps.share.texts.get(id)?.linkedin).toBe('Thought, posted.');
+      expect((await api.request(`/api/standalone/${id}/linkedin/link`, send('POST', { kind: 'short' }))).status).toBe(409);
+      expect((await api.request('/api/standalone/nope')).status).toBe(404);
+      expect((await api.request('/api/standalone', send('POST', { thought: { text: 'Gone' } }))).status).toBe(409);
     });
 
     it('runs pre-flight on its own route', async () => {

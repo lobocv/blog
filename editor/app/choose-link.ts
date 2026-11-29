@@ -4,14 +4,15 @@ import { codeFrom, sitePath } from '../domain/social/links.ts';
 import { networkById } from '../domain/social/networks/registry.ts';
 import { resolvePost } from '../domain/social/resolve.ts';
 import { edit } from '../domain/social/social-post.ts';
-import { NotFound } from './errors.ts';
+import { NotFound, Refused } from './errors.ts';
 import type { ShortLinks } from './ports.ts';
-import { changePost, type Deps, fill, publishedPost } from './share-post.ts';
+import { changePost, type Deps, fill } from './share-post.ts';
 
 type LinkDeps = Deps & { links: ShortLinks; /** Random bytes for new codes. */ randomBytes: (n: number) => Uint8Array };
 
 export const chooseLink = (deps: LinkDeps) => async (slug: string, networkId: string, kind: 'tagged' | 'short') => {
-  const post = await publishedPost(deps.library, slug);
+  const post = await deps.subjects.get(slug);
+  if (!post.postUrl) throw new Refused('This post has no link.');
   const network = networkById(networkId);
   if (!network) throw new NotFound(`No network named "${networkId}".`);
   const current = fill(await deps.share.load(slug)).networks[network.id];
@@ -20,7 +21,7 @@ export const chooseLink = (deps: LinkDeps) => async (slug: string, networkId: st
     const all = await deps.links.all();
     // A code made for another post (eg the data file was edited by hand) isn't this post's to reuse.
     if (!code || all[code]?.post !== slug) {
-      const to = sitePath(resolvePost(network, current, post).link.tagged);
+      const to = sitePath(resolvePost(network, current, post).link!.tagged);
       for (let tries = 0; ; tries++) {
         code = codeFrom(deps.randomBytes(6));
         if (!all[code]) break;

@@ -1,3 +1,4 @@
+import { blogSubjects } from './share-post.ts';
 import { describe, expect, it, vi } from 'vitest';
 import { comment } from '../domain/thread.ts';
 import type { Proposal, Remark } from '../domain/voice/feedback.ts';
@@ -14,8 +15,10 @@ const live = '---\ntitle: "Live post"\nsummary: "What it says."\ndraft: false\nc
 const draft = '---\ndraft: true\n---\nIt was incredible amounts of work.\n';
 
 function setup(replies: string[] = ['wait']) {
+  const library = new MemoryPostLibrary({ live, draft });
   const deps = {
-    library: new MemoryPostLibrary({ live, draft }),
+    library,
+    subjects: blogSubjects(library),
     share: new MemoryShareStore(),
     threads: new MemoryThreadStore(),
     clock: new FakeClock(),
