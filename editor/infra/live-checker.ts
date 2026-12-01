@@ -45,6 +45,18 @@ export class HttpLiveChecker implements LiveChecker {
     return e.cause?.code ?? e.message;
   }
 
+  async #image(src: string, base: string, label: string): Promise<LiveCheck> {
+    try {
+      const image = new URL(src, base).toString();
+      const img = await this.#fetch(image);
+      await img.arrayBuffer();
+      const type = img.headers.get('content-type') ?? '';
+      return { ok: img.ok && type.startsWith('image/'), message: `${label} loads (${img.status}, ${type || 'no type'})` };
+    } catch (err) {
+      return { ok: false, message: `${label} loads: ${this.#why(err)}` };
+    }
+  }
+
   async check(url: string): Promise<LiveCheck[]> {
     let res: Response;
     let html: string;
@@ -63,17 +75,17 @@ export class HttpLiveChecker implements LiveChecker {
     out.push({ ok: tags['twitter:card'] === 'summary_large_image', message: 'large preview card' });
 
     if (tags['og:image']) {
-      try {
-        const image = new URL(tags['og:image'], res.url || url).toString();
-        const img = await this.#fetch(image);
-        await img.arrayBuffer();
-        const type = img.headers.get('content-type') ?? '';
-        out.push({ ok: img.ok && type.startsWith('image/'), message: `og:image loads (${img.status}, ${type || 'no type'})` });
-      } catch (err) {
-        out.push({ ok: false, message: `og:image loads: ${this.#why(err)}` });
-      }
+      out.push(await this.#image(tags['og:image'], res.url || url, 'og:image'));
     }
     return out;
+  }
+
+  async imageLoads(url: string): Promise<LiveCheck> {
+    try {
+      return await this.#image(url, url, new URL(url).pathname);
+    } catch (err) {
+      return { ok: false, message: `image loads: ${this.#why(err)}` };
+    }
   }
 
   async redirects(url: string, to: string): Promise<LiveCheck> {

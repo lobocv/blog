@@ -1,7 +1,7 @@
 // Each post's share state as writing/share/<slug>/: share.json (pretty printed, so it reads well in
-// a diff, since the folder is committed), a ready-to-paste <network>.txt per network, and
-// <network>.png when the network's post carries an image. Standalone posts use the same files in
-// writing/social/<id>/.
+// a diff, since the folder is committed), and a ready-to-paste <network>.txt per network. Rendered
+// images live in public/share/<slug>/<network>.png so the site can serve them. Standalone posts use
+// the same state and text files in writing/social/<id>/.
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -31,12 +31,17 @@ const isNetworkId = (id: string) => /^[a-z0-9][a-z0-9-]*$/.test(id);
 export class FsShareStore implements ShareStore {
   readonly #root: string;
   readonly #folder: string;
+  readonly #images: string;
   #queue = new Map<string, Promise<unknown>>();
 
-  /** `folder` is relative to the repo: writing/share for blog posts, writing/social for standalone posts. */
-  constructor(root: string, folder = 'writing/share') {
+  /**
+   * Both folders are relative to the repo. `folder` holds share.json and text files; `images` holds
+   * rendered images in the site's public folder so a scheduling service can fetch them by URL.
+   */
+  constructor(root: string, folder = 'writing/share', images = 'public/share') {
     this.#root = root;
     this.#folder = folder;
+    this.#images = images;
   }
 
   #dir(slug: string) {
@@ -85,13 +90,14 @@ export class FsShareStore implements ShareStore {
 
   async writeImage(slug: string, network: string, png: Uint8Array) {
     if (!isNetworkId(network)) throw new Error(`"${network}" can't be a file name.`);
-    await mkdir(this.#dir(slug), { recursive: true });
-    await this.#write(join(this.#dir(slug), `${network}.png`), png);
+    const dir = join(this.#root, this.#images, slug);
+    await mkdir(dir, { recursive: true });
+    await this.#write(join(dir, `${network}.png`), png);
   }
 
   async readImage(slug: string, network: string) {
     if (!isNetworkId(network)) return undefined;
-    return readFile(join(this.#dir(slug), `${network}.png`)).then(
+    return readFile(join(this.#root, this.#images, slug, `${network}.png`)).then(
       (b) => new Uint8Array(b),
       (err: NodeJS.ErrnoException) => {
         if (err.code === 'ENOENT') return undefined;

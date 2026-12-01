@@ -1,8 +1,10 @@
 import { fill } from './share-post.ts';
+import { networks } from '../domain/social/networks/registry.ts';
+import { resolvePost } from '../domain/social/resolve.ts';
 import type { LiveCheck, LiveChecker, ShareStore, ShareSubjects, ShortLinks } from './ports.ts';
 import type { ShareState } from '../domain/social/social-post.ts';
 import type { ShareSubject } from '../domain/social/subject.ts';
-import { shortPath, shortUrl } from '../domain/social/links.ts';
+import { shareImageUrl, shortPath, shortUrl } from '../domain/social/links.ts';
 
 export type OpenedShare = { post: ShareSubject; state: ShareState };
 
@@ -26,6 +28,9 @@ export const preflight =
     const codes = [...new Set(Object.values(state.networks).flatMap((p) => (p.link?.kind === 'short' && p.link.code ? [p.link.code] : [])))];
     const links = codes.length ? await deps.links.all() : {};
     const page = deps.origin ? new URL(new URL(subject.postUrl).pathname, deps.origin).toString() : subject.postUrl;
+    const images = networks
+      .filter((network) => state.networks[network.id].rendered && resolvePost(network, state.networks[network.id], subject).image)
+      .map((network) => shareImageUrl(key, network.id, deps.origin));
     const [live, ...short] = await Promise.all([
       deps.checker.check(page),
       ...codes.map((code) =>
@@ -33,6 +38,7 @@ export const preflight =
           ? deps.checker.redirects(shortUrl(code, deps.origin), links[code].to).then((r) => ({ ...r, code }))
           : Promise.resolve({ ok: false, message: `${shortPath(code)} isn't in src/data/short-links.json`, code }),
       ),
+      ...images.map((url) => deps.checker.imageLoads(url)),
     ]);
     return [...live, ...short];
   };

@@ -69,6 +69,12 @@ describe('HttpLiveChecker', () => {
     expect((await check('/good/')).at(-1)?.message).toBe('og:image loads (200, image/png)');
   });
 
+  it('checks an image URL directly and fails a URL that does not serve an image', async () => {
+    expect(await new HttpLiveChecker(2000).imageLoads(`${origin}/og/good.png`)).toEqual({ ok: true, message: '/og/good.png loads (200, image/png)' });
+    expect(await new HttpLiveChecker(2000).imageLoads(`${origin}/html-image/`)).toEqual({ ok: false, message: '/html-image/ loads (200, no type)' });
+    expect(await new HttpLiveChecker(2000).imageLoads('not a URL')).toEqual({ ok: false, message: 'image loads: Invalid URL' });
+  });
+
   it('follows redirects and says where it ended up', async () => {
     expect((await check('/moved/'))[0]).toEqual({ ok: true, message: `page loads (200, via ${origin}/good/)` });
   });

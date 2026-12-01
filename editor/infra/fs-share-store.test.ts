@@ -19,6 +19,16 @@ const put = async (root: string, text: string) => {
 const empty = { schemaVersion: 1, networks: {} };
 
 describe('FsShareStore', () => {
+  it('writes images to the images folder', async () => {
+    const root = await repo();
+    const store = new FsShareStore(root);
+    await store.writeImage('a', 'net', new Uint8Array([1, 2, 3]));
+
+    expect([...(await store.readImage('a', 'net'))!]).toEqual([1, 2, 3]);
+    expect(await readFile(join(root, 'public/share/a/net.png'))).toEqual(Buffer.from([1, 2, 3]));
+    await expect(readFile(join(root, 'writing/share/a/net.png'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
   it('writes share.json and a ready-to-paste file per network, and no temporary files', async () => {
     const root = await repo();
     await new FsShareStore(root).update('a', () => ({ state: empty, texts: { net: 'Hook.\n\n#AI', other: '' } }));
