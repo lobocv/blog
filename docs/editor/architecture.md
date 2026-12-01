@@ -99,7 +99,7 @@ split into projects: `blog`, `editor-node` and `editor-dom`.
 ## Stack
 
 - UI: Vite, Preact with signals, CodeMirror 6
-- Server: Hono on Node (server-sent events, since only the server pushes), zod (why TypeScript: `docs/decisions/2026-11-25-write-the-editor-backend-in-typescript.md`)
+- Server: Hono on Node (server-sent events, since only the server pushes), zod (why TypeScript: the Trellis decision record 2026-11-25-write-the-editor-backend-in-typescript.md)
 - Tests: Vitest (with happy-dom and Testing Library), Playwright for the one
   end-to-end test
 - `make write` starts `astro dev` and the editor server and opens the editor in

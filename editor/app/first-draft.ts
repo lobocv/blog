@@ -1,5 +1,5 @@
 // Claude may write a post's first text (eg the outline Calvin approved) while the post has none.
-// From then on it only suggests edits. See docs/decisions/2026-11-28-claude-writes-a-posts-first-draft.md.
+// From then on it only suggests edits. See the Trellis decision record 2026-11-28-claude-writes-a-posts-first-draft.md.
 import { hasNoText, withFirstDraft } from '../domain/document.ts';
 import { isSlug } from '../domain/post.ts';
 import { NotFound, Refused } from './errors.ts';
