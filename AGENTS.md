@@ -24,20 +24,20 @@ matches the task before starting, and both when a task spans two.
   never writes or rewrites it as a side effect (eg use existing text for test
   fixtures)
 - No em-dashes in anything that ships: posts, pages, UI copy, docs
-- Run `make verify` before pushing
+- Run `just verify` before pushing
 
 ## Commands
 
-Run `make` to list targets. The common ones:
+Run `just` to list the commands. The common ones:
 
-- `make dev`: local server on http://localhost:4321, drafts included
-- `make verify`: everything the deploy checks (unit tests, `astro check`, clean
+- `just dev`: local server on http://localhost:4321, drafts included
+- `just verify`: everything the deploy checks (unit tests, `astro check`, clean
   build, old-URL check, link check)
-- `make deploy`: refuses off `master` or with uncommitted changes, runs `verify`,
+- `just deploy`: refuses off `master` or with uncommitted changes, runs `verify`,
   then pushes
-- `make write` / `make write POST=<slug>`: open the writing editor on the posts
-  page, or straight on a post. `make verify-editor` runs its tests, including the browser test
-- `make lint` / `make lint POST=<slug>`: mechanical checks on a post
+- `just write` / `just write <slug>`: open the writing editor on the posts
+  page, or straight on a post. `just verify-editor` runs its tests, including the browser test
+- `just lint` / `just lint <slug>`: mechanical checks on a post
   (`scripts/lint_post.py`)
 - Single test file: `npx vitest run src/lib/rehype.test.ts`; single test: add
   `-t "<test name>"`

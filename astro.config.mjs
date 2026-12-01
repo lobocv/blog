@@ -16,7 +16,7 @@ import { SITE } from './shared/site.ts';
 const dev = process.argv.includes('dev');
 // The writing editor's preview (see docs/editor/architecture.md): pages carry source lines and a
 // script that talks to the editor. Astro's content cache notices the different config and
-// re-renders, so pages cached by a plain `make dev` don't show up untagged.
+// re-renders, so pages cached by a plain `just dev` don't show up untagged.
 const editorPreview = dev && process.env.EDITOR_PREVIEW === '1';
 const editorBridge = {
   name: 'editor-bridge',

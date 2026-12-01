@@ -5,16 +5,17 @@ running and publishing the site, and where the agents' writing rules live.
 
 ## Running the site
 
-The site is built with [Astro](https://astro.build). It needs Node 23 or later.
+The site is built with [Astro](https://astro.build). It needs Node 23 or later
+and [just](https://just.systems) (`brew install just`).
 
 ```bash
-make               # lists every target
-make dev           # serves on http://localhost:4321, drafts included (installs dependencies first)
-make build         # clean production build into dist/, drafts left out
-make preview       # builds, then serves the production build
-make verify        # everything the deploy checks: tests, type check, build, old URLs, links
-make lint          # lints the active draft (or POST=<slug>)
-make deploy        # verify, then push master
+just               # lists every command
+just dev           # serves on http://localhost:4321, drafts included (installs dependencies first)
+just build         # clean production build into dist/, drafts left out
+just preview       # builds, then serves the production build
+just verify        # everything the deploy checks: tests, type check, build, old URLs, links
+just lint          # lints the active draft (or just lint <slug>)
+just deploy        # verify, then push master
 ```
 
 ## Publishing

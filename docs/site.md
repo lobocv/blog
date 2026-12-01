@@ -8,7 +8,7 @@ Static Astro site deployed to GitHub Pages (www.lobocv.com). The old
 `blog.lobocv.com` is served by the `lobocv/blog-redirect` repo, which sends every
 path to the same path here. Pushing to `master` runs
 `.github/workflows/gh-pages.yml`, which gates the deploy on the same checks as
-`make verify`.
+`just verify`.
 
 ## Content
 
@@ -49,7 +49,7 @@ Configured in `astro.config.mjs` via `unified()` from `@astrojs/markdown-remark`
 
 Astro caches rendered Markdown in `node_modules/.astro`. After changing the
 pipeline (`astro.config.mjs`, `src/lib/rehype.mjs`, `src/lib/notes.mjs`,
-`src/lib/shiki.mjs`), a plain `npm run build` serves stale post HTML. `make build`
+`src/lib/shiki.mjs`), a plain `npm run build` serves stale post HTML. `just build`
 clears the cache first.
 
 ## Theming and art
@@ -82,7 +82,7 @@ These exist so old links and feed subscribers keep working; don't remove them
 without a reason:
 
 - `tests/old-urls.txt` lists Hugo-era URLs that must exist in `dist/`
-  (`make check-urls`)
+  (`just check-urls`)
 - `/categories/<slug>` redirects to `/posts/?cat=<Name>` (generated in
   `src/lib/redirects.mjs`; pass the raw category name, Astro encodes it)
 - RSS (`/index.xml`, `/posts/index.xml`) is hand-written in `src/lib/feed.ts` to
