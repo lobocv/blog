@@ -150,7 +150,7 @@ export type NewReply = z.infer<typeof NewReply>;
 export const PreviewInfo = z.object({ origin: z.url() });
 export type PreviewInfo = z.infer<typeof PreviewInfo>;
 
-// The share page (docs/editor/sharing-design.md).
+// The share page.
 
 const Version = z.object({
   text: z.string(),
