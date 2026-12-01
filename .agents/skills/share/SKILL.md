@@ -35,7 +35,12 @@ newest published post.
      with the feedback applied. Keep his phrasing wherever it already works
    - With no draft, write one from the post itself
    - Write in his voice (`docs/voice.md`), state only what the post or Calvin
-     says (no invented numbers or experiences), and no pitching Trellis
+     says (no invented numbers or experiences)
+   - Trellis can be shown off as Calvin's work (named, described, linked to
+     https://trellis.technology), but never sold: no calls to action, sign-ups
+     or access, and nothing implying others can use it
+   - A link Calvin gives (in the thought, his draft or the thread) can go in the
+     post's text
    - Calvin reviews and edits before posting. Never post for him
 
 ## Subreddits by category

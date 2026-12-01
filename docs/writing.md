@@ -223,7 +223,8 @@ mistakes, short sentences after long ones.
 
 Calvin has spent over a year building Trellis (`~/lobocv/trellis`), a knowledge
 graph for codebases plus agent workflows that keep a codebase in line with its
-direction. This series shares the ideas and lessons, not the product.
+direction. It has its own site at https://trellis.technology. This series
+shares the ideas and lessons behind it.
 
 Goals:
 
@@ -231,11 +232,14 @@ Goals:
   building an MVP, and software architecture
 - Inspire readers to build their own harness or borrow from his approach
 - Show ambition, forward thinking, and responsible, sustainable AI usage
+- Showcase Trellis as Calvin's work. Naming it, describing what it does and
+  linking to its site are fine, since it shows what he can build
 
 Guardrails:
 
-- Don't sell. No calls to action, sign-ups, waitlists or "try Trellis"
-- Don't offer access or imply it is coming
+- Promote, don't sell. Trellis is a showcase of his work, not a product for
+  others. No calls to action, sign-ups, waitlists, pricing or "try Trellis"
+- Don't offer access or imply others can use it, now or later
 - Show, don't claim. Ambition and responsible AI use come across through real
   decisions, trade-offs and mistakes, not adjectives about himself
 - Each post must stand on its own for a reader who doesn't care about Trellis.
