@@ -27,7 +27,7 @@ newest published post.
      subreddit's self-promotion rules before posting
    - Changelog News: https://changelog.com/news/submit with the clean URL (needs a
      Changelog account)
-3. Social posts: unlike blog posts, you may write these. Calvin decided this
+3. Social posts: you may write these, as with articles. Calvin decided this
    on 2026-11-27, because working critique into a short post by hand was slower
    than reviewing a rewrite
    - If Calvin has a draft, critique it (length against the limits, AI tells,

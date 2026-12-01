@@ -20,9 +20,11 @@ matches the task before starting, and both when a task spans two.
 
 ## Rules for every task
 
-- Post prose is Calvin's (see "The one rule" in `docs/writing.md`). Code work
-  never writes or rewrites it as a side effect (eg use existing text for test
-  fixtures)
+- Agents draft content when Calvin asks, and only he publishes it (see "Agents
+  draft, Calvin publishes" in `docs/writing.md`): never set `draft: false`, push
+  to `master`, run `make deploy`, or post a social post
+- Code work never writes or rewrites content as a side effect (eg use existing
+  text for test fixtures)
 - No em-dashes in anything that ships: posts, pages, UI copy, docs
 - Run `make verify` before pushing
 
