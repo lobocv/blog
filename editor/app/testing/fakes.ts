@@ -10,7 +10,7 @@ import type { Theme } from '../../domain/social/social-post.ts';
 import type { ShortLink } from '../../domain/social/links.ts';
 import type { Agent, AgentEvent, AgentTurn, Clock, IdeasFile, SocialStore, ImageRenderer, LiveCheck, LiveChecker, PostLibrary, RenderTarget, ShareStore, ShareUpdate, ShortLinks, ThreadStore, VoiceLog } from '../ports.ts';
 import type { Feedback } from '../../domain/voice/feedback.ts';
-import type { Standalone } from '../../domain/social/standalone.ts';
+import type { LinkCard, Standalone } from '../../domain/social/standalone.ts';
 
 export class MemoryPostLibrary implements PostLibrary {
   posts = new Map<string, PostFile>();
@@ -156,7 +156,7 @@ export class MemorySocialStore implements SocialStore {
     return s && structuredClone(s);
   }
 
-  async addStandalone(s: Standalone) {
+  async saveStandalone(s: Standalone) {
     this.posts.set(s.id, structuredClone(s));
   }
 }
@@ -215,6 +215,13 @@ export class FakeLiveChecker implements LiveChecker {
   async check(url: string) {
     this.urls.push(url);
     return structuredClone(this.results[url] ?? [{ ok: false, message: 'page loads: unreachable' }]);
+  }
+
+  /** Each page's link card, by URL. Any other page's card is empty, as an unreachable page's would be. */
+  cards: Record<string, LinkCard> = {};
+
+  async card(url: string) {
+    return { ...this.cards[url] };
   }
 
   /** Short link pages that are live, by URL, and the path each sends to. */

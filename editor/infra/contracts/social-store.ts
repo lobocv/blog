@@ -15,10 +15,18 @@ export function socialStoreContract(name: string, make: () => Promise<SocialStor
 
     it('reads back what was added, newest first', async () => {
       const store = await make();
-      await store.addStandalone(post('2026-11-27-older'));
-      await store.addStandalone(post('2026-11-28-newer'));
+      await store.saveStandalone(post('2026-11-27-older'));
+      await store.saveStandalone(post('2026-11-28-newer'));
       expect(await store.standalone('2026-11-28-newer')).toEqual(post('2026-11-28-newer'));
       expect((await store.standalones()).map((s) => s.id)).toEqual(['2026-11-28-newer', '2026-11-27-older']);
+    });
+
+    it('replaces a post saved again, keeping its link', async () => {
+      const store = await make();
+      await store.saveStandalone(post('2026-11-28-a'));
+      const linked = { ...post('2026-11-28-a'), link: { url: 'https://trellis.technology/', title: 'Trellis' } };
+      await store.saveStandalone(linked);
+      expect(await store.standalones()).toEqual([linked]);
     });
   });
 }

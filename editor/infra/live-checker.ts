@@ -1,6 +1,7 @@
 // Pre-flight against the deployed site: the page loads, its preview card tags are there, and the
 // preview image loads.
 import type { LiveCheck, LiveChecker } from '../app/ports.ts';
+import type { LinkCard } from '../domain/social/standalone.ts';
 
 const TAGS = ['og:title', 'og:description', 'og:image', 'twitter:card', 'twitter:site'];
 
@@ -85,6 +86,23 @@ export class HttpLiveChecker implements LiveChecker {
       return await this.#image(url, url, new URL(url).pathname);
     } catch (err) {
       return { ok: false, message: `image loads: ${this.#why(err)}` };
+    }
+  }
+
+  async card(url: string): Promise<LinkCard> {
+    try {
+      const res = await this.#fetch(url);
+      const tags = metaTags(await res.text());
+      if (!res.ok) return {};
+      const image = tags['og:image'] && new URL(tags['og:image'], res.url || url).toString();
+      return {
+        ...(tags['og:title'] && { title: tags['og:title'] }),
+        ...(tags['og:description'] && { summary: tags['og:description'] }),
+        ...(image && { image }),
+      };
+    } catch {
+      // An unreachable page (or an og:image that isn't a URL) gives no card; pre-flight says why.
+      return {};
     }
   }
 

@@ -40,8 +40,9 @@ newest published post.
    - Trellis can be shown off as Calvin's work (named, described, linked to
      https://trellis.technology), but never sold: no calls to action, sign-ups
      or access, and nothing implying others can use it
-   - A link Calvin gives (in the thought, his draft or the thread) can go in the
-     post's text
+   - A post made from a thought can link to a page (eg https://trellis.technology).
+     Calvin sets it in the share page's "Links to" field, and the editor adds it to
+     the text, with a link card and pre-flight like a blog post's
    - Calvin reviews and edits before posting. Never post for him
 
 ## Subreddits by category

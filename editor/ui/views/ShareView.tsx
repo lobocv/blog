@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { checkPost, type MeasuredFold } from '../../domain/social/checks.ts';
 import { figureKey } from '../../domain/social/figures.ts';
 import { cleanHashtag } from '../../domain/social/hashtags.ts';
+import { onSite } from '../../domain/social/links.ts';
 import type { MediaKind } from '../../domain/social/network.ts';
 import { networks } from '../../domain/social/networks/registry.ts';
 import { imageKey, mediaFor, resolvePost } from '../../domain/social/resolve.ts';
@@ -11,7 +12,7 @@ import { PAGE, type Thread } from '../../domain/thread.ts';
 import type { ImageChoice, SocialPost } from '../../domain/social/social-post.ts';
 import type { Preflight, SaveSocialPost, Share, ShareKind } from '../../protocol.ts';
 import { ShareEvent } from '../../protocol.ts';
-import { shareApi } from '../api.ts';
+import { setStandaloneLink, shareApi } from '../api.ts';
 import { Composer } from '../components/Composer.tsx';
 import { LiveReply } from '../components/ThreadCard.tsx';
 import { createAutosave } from '../autosave.ts';
@@ -50,7 +51,8 @@ type Props = {
 /**
  * The share page: a tab per network, each with the text, its checks and a phone preview,
  * hashtags, the link, the media choice, and copying and recording the posted URL. A standalone
- * post has no link, so it has no pre-flight, link or media choices: its posts are text only.
+ * post has a field for the page it links to; without one it has no pre-flight, link or media
+ * choices, and its posts are text only.
  */
 export function ShareView({ share, kind, onBack, backLabel }: Props) {
   const slug = share.post.key;
@@ -82,7 +84,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
     const tab = signal(0);
     const folds = signal<Record<string, MeasuredFold>>({});
     const network = computed(() => networks[tab.value]);
-    const ctx = { postUrl: share.post.postUrl, categories: share.post.categories, title: share.post.title, summary: share.post.summary };
+    const ctx = { postUrl: share.post.postUrl, categories: share.post.categories, title: share.post.title, summary: share.post.summary, figures: share.post.figures };
     const mediaOptions = computed(() => mediaFor(network.value, ctx));
     const resolved = computed(() => resolvePost(network.value, merged(state.value.networks[network.value.id], working.value[network.value.id]), ctx));
     const failures = computed(() => checkPost(network.value, resolved.value.parts, folds.value[network.value.id], resolved.value.image));
@@ -118,6 +120,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
       claudeError: signal<string | undefined>(undefined),
       toast: signal<string | undefined>(undefined),
       error: signal<string | undefined>(undefined),
+      linkError: signal<string | undefined>(undefined),
     };
   }, [share]);
   const text = useRef<ShareTextHandle>(undefined);
@@ -146,8 +149,9 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
       .finally(() => s.rendering.value === wantKey && (s.rendering.value = undefined));
   }, [wantKey, fresh, network.id, s.renderError.value]);
 
-  // Only a post with a link has a live page to check.
+  // Only a post with a link has a live page to check. Short links only go to pages on the site.
   const live = Boolean(share.post.postUrl);
+  const shortable = Boolean(share.post.postUrl && onSite(share.post.postUrl));
   const runPreflight = () =>
     api.preflight(slug).then(
       (checks) => (s.preflight.value = checks),
@@ -168,7 +172,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
 
   // A network whose default is a short link gets its code the first time its tab opens.
   useEffect(() => {
-    if (live && network.defaultLink === 'short' && !saved?.link) void pickLink('short');
+    if (shortable && network.defaultLink === 'short' && !saved?.link) void pickLink('short');
   }, [network.id]);
 
   const flash = (message: string) => {
@@ -300,6 +304,17 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
   });
 
   const flushAll = () => Promise.all(Object.values(s.autosaves).map((a) => a.flush()));
+  /** Sets or clears the page a standalone post links to, then reloads, since the link changes what the whole page offers. */
+  const linkTo = async (url: string | null) => {
+    s.linkError.value = undefined;
+    try {
+      await flushAll();
+      await setStandaloneLink(slug, url);
+      location.reload();
+    } catch (err) {
+      s.linkError.value = (err as Error).message;
+    }
+  };
   const leave = () => void flushAll().then(onBack, onBack);
 
   useLayoutEffect(() => {
@@ -386,7 +401,29 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                 <h1>{share.post.title}</h1>
               )}
               {share.post.summary && <p>{share.post.summary}</p>}
-              {share.post.postUrl && <div class="share-url">{share.post.postUrl}</div>}
+              {source.kind === 'thought' ? (
+                <form
+                  class="share-posted share-links-to"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const url = new FormData(e.currentTarget).get('url')?.toString().trim();
+                    void linkTo(url || null);
+                  }}
+                >
+                  <input class="share-field" name="url" aria-label="Links to" placeholder="A page this post links to, if any" defaultValue={share.post.postUrl ?? ''} />
+                  <button type="submit" class="btn">
+                    {share.post.postUrl ? 'Change link' : 'Add link'}
+                  </button>
+                  {share.post.postUrl && (
+                    <button type="button" class="btn" onClick={() => void linkTo(null)}>
+                      Remove
+                    </button>
+                  )}
+                </form>
+              ) : (
+                share.post.postUrl && <div class="share-url">{share.post.postUrl}</div>
+              )}
+              {s.linkError.value && <p class="share-error">{s.linkError.value}</p>}
             </div>
             {share.post.image && <img class="share-og" src={share.post.image} alt="The post's preview card" onError={(e) => (e.currentTarget.hidden = true)} />}
           </header>
@@ -510,13 +547,15 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
               <section class="share-block">
                 <div class="share-block-head">
                   <span class="share-label">Link</span>
-                  <div class="share-seg" role="group" aria-label="Link">
-                    {(['tagged', 'short'] as const).map((k) => (
-                      <button type="button" key={k} class={link.kind === k ? 'on' : ''} aria-pressed={link.kind === k} onClick={() => void pickLink(k)}>
-                        {k === 'tagged' ? 'Tagged' : 'Short'}
-                      </button>
-                    ))}
-                  </div>
+                  {shortable && (
+                    <div class="share-seg" role="group" aria-label="Link">
+                      {(['tagged', 'short'] as const).map((k) => (
+                        <button type="button" key={k} class={link.kind === k ? 'on' : ''} aria-pressed={link.kind === k} onClick={() => void pickLink(k)}>
+                          {k === 'tagged' ? 'Tagged' : 'Short'}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div class="share-link">
                   <code>{parts.link}</code>

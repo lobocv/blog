@@ -1,16 +1,17 @@
 // What a network's post is once its defaults are filled in. The share page and the files on disk
 // both come from this, so what's on screen is what gets written.
-import { figureKey } from './figures.ts';
+import { figureKey, type FigureOption } from './figures.ts';
 import { hashtagsFor } from './hashtags.ts';
 import { shortUrl, taggedUrl } from './links.ts';
 import type { Assembled, MediaKind, Network, Parts } from './network.ts';
 import type { FigureRef, SocialPost, Theme } from './social-post.ts';
 
 /**
- * What every network's post shares: what it's about. A blog post has a URL; a standalone post (a
- * thought) has none, so it's text only: no link, no link card, no preview image.
+ * What every network's post shares: what it's about. A blog post has a URL, and a standalone post
+ * (a thought) has one when it links to a page. Without one the post is text only. `figures` is
+ * what an image can show, so without any there's no image.
  */
-export type ShareContext = { postUrl?: string; categories: string[]; title: string; summary: string };
+export type ShareContext = { postUrl?: string; categories: string[]; title: string; summary: string; figures: FigureOption[] };
 
 /** The image with its defaults filled in. `shape` is unset until Calvin picks one: the renderer then picks from the figure's size. */
 export type ResolvedImage = { figure: FigureRef; theme: Theme; shape?: string; alt: string };
@@ -25,8 +26,9 @@ export type Resolved = { parts: Parts; media: MediaKind; assembled: Assembled; l
 export const imageKey = (image: ResolvedImage): string => JSON.stringify([figureKey(image.figure), image.theme, image.shape ?? 'auto']);
 
 /** The media a network's post can carry. Without a link there's no card and no preview image, so only text. */
-export function mediaFor(network: Network, ctx: Pick<ShareContext, 'postUrl'>): MediaKind[] {
-  return ctx.postUrl ? network.media : ['text-only'];
+export function mediaFor(network: Network, ctx: Pick<ShareContext, 'postUrl' | 'figures'>): MediaKind[] {
+  if (!ctx.postUrl) return ['text-only'];
+  return ctx.figures.length ? network.media : network.media.filter((m) => m !== 'image');
 }
 
 function linkFor(network: Network, post: SocialPost, postUrl: string): ResolvedLink {

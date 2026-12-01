@@ -2,11 +2,12 @@
 // opens on the share page (wired a second time for them), where Claude drafts one per network.
 import { networks } from '../domain/social/networks/registry.ts';
 import { dayOf } from '../domain/post.ts';
-import { type Standalone, standaloneId, standaloneTitle } from '../domain/social/standalone.ts';
+import { type Standalone, standaloneId, standaloneSubject, standaloneTitle } from '../domain/social/standalone.ts';
 import { removeThought, type Thought } from '../domain/social/thoughts.ts';
 import { comment, PAGE } from '../domain/thread.ts';
-import { Refused } from './errors.ts';
-import type { Clock, ShareStore, SocialStore, ThoughtsFile, ThreadStore } from './ports.ts';
+import { NotFound, Refused } from './errors.ts';
+import type { Clock, LiveChecker, ShareStore, SocialStore, ThoughtsFile, ThreadStore } from './ports.ts';
+import { fill, texts } from './share-post.ts';
 
 /** What Calvin asks for when a thought becomes a post, so Claude drafts straight away. */
 export const FIRST_ASK = 'Draft a post for each network from this thought.';
@@ -27,10 +28,30 @@ export const startStandalone =
     const taken = (await deps.social.standalones()).map((s) => s.id);
     const post: Standalone = { id: standaloneId(dayOf(now), thought.text, taken), source: { kind: 'thought', thought }, created: now.toISOString() };
     // The post first: if taking the thought off fails, the thought is in both places rather than neither.
-    await deps.social.addStandalone(post);
+    await deps.social.saveStandalone(post);
     await deps.thoughts.write(after);
     await deps.threads.save(post.id, comment(await deps.threads.load(post.id), { id: PAGE, text: FIRST_ASK, at: now.toISOString() }));
     return { id: post.id, threadId: PAGE };
+  };
+
+/**
+ * Sets the page a standalone post links to, with the card its OG tags give now, or clears it
+ * (`url` unset) so the post is text only again. The ready-to-paste texts are written again, since
+ * the link goes in them.
+ */
+export const setStandaloneLink =
+  (deps: { social: SocialStore; share: ShareStore; checker: LiveChecker }) =>
+  async (id: string, url: string | undefined): Promise<void> => {
+    const current = await deps.social.standalone(id);
+    if (!current) throw new NotFound(`No standalone post "${id}".`);
+    const { link: _old, ...post } = current;
+    const next: Standalone = url ? { ...post, link: { url, ...(await deps.checker.card(url)) } } : post;
+    await deps.social.saveStandalone(next);
+    const subject = standaloneSubject(next);
+    await deps.share.update(id, (state) => {
+      const filled = fill(state);
+      return { state: filled, texts: texts(filled, subject) };
+    });
   };
 
 export type StandaloneSummary = {

@@ -6,7 +6,7 @@ import { describeNetwork, draftRequest, SHARE_SYSTEM_PROMPT, sharePrompt, STANDA
 import { resolvePost } from './resolve.ts';
 import { emptyPost } from './social-post.ts';
 
-const ctx = { postUrl: 'https://www.lobocv.com/posts/a/', categories: ['AI'], title: 'A post', summary: 'What it says.' };
+const ctx = { postUrl: 'https://www.lobocv.com/posts/a/', categories: ['AI'], title: 'A post', summary: 'What it says.', figures: [{ key: 'preview', label: 'Preview card', figure: { kind: 'preview' as const } }] };
 const figures = [
   { key: 'preview', label: 'Preview card', figure: { kind: 'preview' as const } },
   { key: 'component:src/components/post/Tree.astro', label: 'Tree', figure: { kind: 'component' as const, source: 'src/components/post/Tree.astro' } },
@@ -57,6 +57,7 @@ describe('sharePrompt', () => {
     const p = sharePrompt(turn({ first: false, messages: [{ author: 'calvin', text: 'Shorter.' }, { author: 'claude', text: 'Done.' }, { author: 'calvin', text: 'Again.' }] }));
     expect(p).toContain('## LinkedIn\nText on screen:\n"""\nHook.\n"""');
     expect(p).toContain('Hashtags: #AI #AIAgents #SoftwareEngineering');
+    expect(p).toContain('Link: https://www.lobocv.com/posts/a/?utm_source=linkedin&utm_medium=social');
     expect(p).toContain('Image: Preview card (day), alt text "A post. What it says."');
     expect(p.endsWith('Calvin: Shorter.\n\nYou: Done.\n\nCalvin: Again.')).toBe(true);
   });

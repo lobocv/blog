@@ -1,7 +1,7 @@
 // What the share page shares: a published blog post, or a standalone post made from one of
 // Calvin's thoughts. The share page's code works on a subject and never asks which kind it is;
-// the differences are data (a standalone post has no URL, image or figures) and what Claude is
-// told to write from.
+// the differences are data (a standalone post has no figures, and a URL only when it links to a
+// page) and what Claude is told to write from.
 import type { FigureOption } from './figures.ts';
 import type { ShareContext } from './resolve.ts';
 
@@ -11,7 +11,7 @@ export type ShareSource = { kind: 'post'; postPath: string; briefPath: string } 
 export type ShareSubject = ShareContext & {
   /** The blog post's slug, or the standalone post's id. */
   key: string;
-  /** The preview card, for a blog post. */
+  /** The link card's image: a blog post's preview card, or the linked page's og:image. */
   image?: string;
   /** What an image can show. None for a standalone post. */
   figures: FigureOption[];

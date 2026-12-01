@@ -19,7 +19,7 @@ import type { copiedSocialPost, restoreSocialPost, saveSocialPost } from '../app
 import type { renderShareImage, shareImage } from '../app/render-share-image.ts';
 import type { chooseLink } from '../app/choose-link.ts';
 import type { ShareConversation } from '../app/share-conversation.ts';
-import type { listStandalones, startStandalone } from '../app/standalone.ts';
+import type { listStandalones, setStandaloneLink, startStandalone } from '../app/standalone.ts';
 import {
   ChooseLink,
   Copied,
@@ -30,6 +30,7 @@ import {
   NewIdea,
   Thoughts,
   Standalones,
+  StandaloneLink,
   StartStandalone,
   CreatedStandalone,
   PostEvent,
@@ -83,6 +84,7 @@ export type UseCases = {
   standalone: ShareUseCases;
   listStandalones: ReturnType<typeof listStandalones>;
   startStandalone: ReturnType<typeof startStandalone>;
+  setStandaloneLink: ReturnType<typeof setStandaloneLink>;
 };
 
 /** One share page's use cases. Wired once for blog posts and once for standalone posts. */
@@ -255,6 +257,12 @@ export function createApi(uc: UseCases) {
     const { id, threadId } = await uc.startStandalone(body.data.thought);
     void uc.standalone.conversation.ask(id, threadId);
     return c.json(CreatedStandalone.parse({ id }), 201);
+  });
+  api.post('/api/standalone/:id/link', async (c) => {
+    const body = StandaloneLink.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: 'expected { url } with an http(s) link, or null' }, 400);
+    await uc.setStandaloneLink(c.req.param('id'), body.data.url ?? undefined);
+    return c.body(null, 204);
   });
 
   api.get('/api/preview', async (c) => c.json(PreviewInfo.parse({ origin: await uc.previewOrigin() })));

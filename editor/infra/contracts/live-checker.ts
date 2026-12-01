@@ -23,6 +23,12 @@ export function liveCheckerContract(
       for (const r of results) expect(typeof r.message).toBe('string');
     });
 
+    it("reads a page's link card, and gives an empty one for a page that doesn't load", async () => {
+      const { checker, good, bad } = await make();
+      expect((await checker.card(good)).title).toBeTruthy();
+      expect(await checker.card(bad)).toEqual({});
+    });
+
     it('passes a short link that goes where it should, and fails one that goes elsewhere or is missing', async () => {
       const { checker, bad, redirect } = await make();
       expect((await checker.redirects(redirect.url, redirect.to)).ok).toBe(true);

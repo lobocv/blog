@@ -5,7 +5,7 @@ import type { Size } from '../domain/social/network.ts';
 import type { ShareState, Theme } from '../domain/social/social-post.ts';
 import type { ShortLink } from '../domain/social/links.ts';
 import type { Thread } from '../domain/thread.ts';
-import type { Standalone } from '../domain/social/standalone.ts';
+import type { LinkCard, Standalone } from '../domain/social/standalone.ts';
 import type { ShareSubject } from '../domain/social/subject.ts';
 import type { Feedback } from '../domain/voice/feedback.ts';
 
@@ -123,7 +123,8 @@ export interface SocialStore {
   standalones(): Promise<Standalone[]>;
   /** Undefined when there's no such post. */
   standalone(id: string): Promise<Standalone | undefined>;
-  addStandalone(s: Standalone): Promise<void>;
+  /** Adds the post, or replaces the one with its id. */
+  saveStandalone(s: Standalone): Promise<void>;
 }
 
 export interface ShareStore {
@@ -161,10 +162,12 @@ export interface ImageRenderer {
 /** One pre-flight result, eg { ok: true, message: 'og:title: ...' }. `code` marks a short link's check, so the page can show it by that link. */
 export type LiveCheck = { ok: boolean; message: string; code?: string };
 
-/** Pre-flight against the deployed site. For information only: it never blocks anything. */
+/** Pre-flight against the deployed site (or the page a post links to). For information only: it never blocks anything. */
 export interface LiveChecker {
   /** Never rejects: a page that doesn't load is a failed check. */
   check(url: string): Promise<LiveCheck[]>;
+  /** What a link card shows for the page, from its OG tags. Never rejects: a page that doesn't load has an empty card. */
+  card(url: string): Promise<LinkCard>;
   /** Whether a short link's page is live and sends the browser to `to` (a site path with its query). Never rejects. */
   redirects(url: string, to: string): Promise<LiveCheck>;
   /** Whether an image loads at `url`, as an image. Never rejects. */
