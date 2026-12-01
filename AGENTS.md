@@ -24,7 +24,9 @@ matches the task before starting, and both when a task spans two.
   never writes or rewrites it as a side effect (eg use existing text for test
   fixtures)
 - No em-dashes in anything that ships: posts, pages, UI copy, docs
-- Run `make verify` before pushing
+- Run `make verify` before pushing. Pull requests into `master` must pass the
+  `verify` check (`.github/workflows/checks.yml`), which runs
+  `make verify verify-editor`
 
 ## Commands
 
