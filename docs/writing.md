@@ -133,7 +133,7 @@ Calvin leaves notes for you directly in the post while drafting:
 - `this sentence @@ think of a better word @@ continues` inline
 
 A note starts with `@@` and ends at the next `@@` or the end of the line. In
-`make dev` they show as highlighted notes on the page; the production build fails
+`just dev` they show as highlighted notes on the page; the production build fails
 if one is left. `/notes` actions them all in one pass, at the edit level each
 one needs.
 
@@ -279,4 +279,4 @@ reviews them. Over time, match the tone of his published posts more closely.
 - New project pages start as `draft: true` until Calvin has read them
 - Pages are layered for skimmers: impact strip and summary cards, then the
   system diagram, then `Detail` blocks with a one-line `gist` each
-- "Sounding human, not AI" applies here too (`make lint POST=projects/<slug>`)
+- "Sounding human, not AI" applies here too (`just lint projects/<slug>`)

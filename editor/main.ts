@@ -1,4 +1,4 @@
-// Starts the writing editor: `make write` or `node editor/main.ts [--post <slug|path>]`.
+// Starts the writing editor: `just write` or `node editor/main.ts [--post <slug|path>]`.
 // Wires adapters into use cases and starts the servers. No logic of its own.
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';

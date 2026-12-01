@@ -51,12 +51,12 @@ split into projects: `blog`, `editor-node` and `editor-dom`.
 |---|---|
 | `domain` | Unit tests, table-driven. Most of the tests live here, because this is where the hard logic is |
 | `app` | Each use case against the fakes in `app/testing/fakes.ts`. No disk, no network, no Claude |
-| `infra` | The contract suite for each port runs against both the fake and the real adapter (the filesystem one in a temp dir), so the fakes can't drift from reality. The Claude adapter is tested with recorded stream files. One live test runs only with `EDITOR_LIVE=1`. The figure renderer's tests run only when Playwright's Chromium is installed (`make verify-editor` installs it; the deploy's CI doesn't) |
+| `infra` | The contract suite for each port runs against both the fake and the real adapter (the filesystem one in a temp dir), so the fakes can't drift from reality. The Claude adapter is tested with recorded stream files. One live test runs only with `EDITOR_LIVE=1`. The figure renderer's tests run only when Playwright's Chromium is installed (`just verify-editor` installs it; the deploy's CI doesn't) |
 | `ui` | Components with Testing Library in happy-dom: the margin, thread cards, the keymap |
 | End to end | One Playwright test with a scripted fake agent: type, receive a suggestion, accept it, check the file on disk. Deterministic and free |
 
-- `make verify` runs every Vitest project. The Playwright test runs in
-  `make verify-editor`, so the blog's deploy doesn't depend on it
+- `just verify` runs every Vitest project. The Playwright test runs in
+  `just verify-editor`, so the blog's deploy doesn't depend on it
 - A bug fix starts with a failing test in the lowest layer that can show it
 
 ## Making a change
@@ -102,7 +102,7 @@ split into projects: `blog`, `editor-node` and `editor-dom`.
 - Server: Hono on Node (server-sent events, since only the server pushes), zod (why TypeScript: the Trellis decision record 2026-11-25-write-the-editor-backend-in-typescript.md)
 - Tests: Vitest (with happy-dom and Testing Library), Playwright for the one
   end-to-end test
-- `make write` starts `astro dev` and the editor server and opens the editor in
+- `just write` starts `astro dev` and the editor server and opens the editor in
   its own browser window
 
 ## Decided against, for now

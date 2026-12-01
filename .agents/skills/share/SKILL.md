@@ -8,7 +8,7 @@ description: Share a published post. LinkedIn, X and Bluesky go through the edit
 Runs after `/ship` and the deploy. Uses the post Calvin names, otherwise the
 newest published post.
 
-1. Open the post's share page: `make write`, pick the post and press S, or go
+1. Open the post's share page: `just write`, pick the post and press S, or go
    straight to `/?share=<slug>`. Pre-flight runs there (the live page, its OG
    tags and the preview image). If it fails because the deploy hasn't finished,
    say so and check again later. Any other failure (eg missing `og:image`) is a
