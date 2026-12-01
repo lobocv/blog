@@ -113,7 +113,7 @@ describe('editor architecture', () => {
   });
 });
 
-// The no-branching rule in docs/editor/sharing-design.md ("Networks"): shared code never asks
+// The no-branching rule in docs/editor/architecture.md: shared code never asks
 // which network it has. Only the registry (and a network's own preview) imports network modules,
 // and outside the network folders, the registry and the preview components, no code names a network.
 const networksDir = 'editor/domain/social/networks/';

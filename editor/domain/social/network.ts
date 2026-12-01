@@ -1,6 +1,6 @@
 // What a social network is to the share page. Each network implements this in its own folder
 // under networks/, and shared code only ever talks to this interface (see the no-branching rule
-// in docs/editor/sharing-design.md). When a network needs to behave differently, the difference
+// in docs/editor/architecture.md). When a network needs to behave differently, the difference
 // becomes a field or method here, and every network implements it.
 
 export type MediaKind = 'image' | 'link-card' | 'text-only';

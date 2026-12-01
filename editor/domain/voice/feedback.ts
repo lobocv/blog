@@ -1,5 +1,4 @@
-// Feedback on Calvin's voice, from his conversations with Claude in the editor
-// (docs/editor/social-posts-design.md, "Learning Calvin's voice"). Two kinds:
+// Feedback on Calvin's voice, from his conversations with Claude in the editor. Two kinds:
 // - a proposal: what Calvin asked for, what Claude wrote in answer (a social post version or a
 //   suggested edit), and how it turned out
 // - a remark: something Calvin said about how he wants to sound, in his exact words
