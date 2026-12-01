@@ -56,7 +56,7 @@ export class AstroPreview implements Preview {
 
   async #start(root: string, port: number): Promise<string> {
     const origin = `http://127.0.0.1:${port}`;
-    // --ignore-lock: runs beside `make dev` instead of refusing to start.
+    // --ignore-lock: runs beside `just dev` instead of refusing to start.
     const args = [join(root, 'node_modules/astro/bin/astro.mjs'), 'dev', '--ignore-lock', '--host', '127.0.0.1', '--port', String(port)];
     const child = spawn(process.execPath, args, { cwd: root, env: { ...process.env, EDITOR_PREVIEW: '1' }, stdio: 'pipe' });
     this.#child = child;

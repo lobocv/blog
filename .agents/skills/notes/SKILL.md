@@ -29,8 +29,10 @@ Decide the edit level for each one (see "Three levels of edit" in `docs/writing.
   `@@ claude: <answer in one line> @@`, so he reads it in context in the preview.
   Don't build the figure or make the change unless the note asks for it
 - **Substance** (eg "need a better ending", "this argument feels weak"):
-  replace the note with a reply giving a direction and, at most, one labelled
-  example line. He writes it
+  when the note asks you to write it (eg "draft an ending"), draft it in the
+  editor as "Agents draft, Calvin publishes" in `docs/writing.md` describes,
+  and outside the editor reply that he should ask there. Otherwise replace the
+  note with a reply giving a direction
 
 Never leave a note half-handled. Each one ends up deleted (done) or turned into
 a `claude:` reply (waiting on him).

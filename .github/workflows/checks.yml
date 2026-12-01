@@ -1,4 +1,4 @@
-# Runs every gate in the Makefile on each pull request into master, so a broken
+# Runs every gate in the justfile on each pull request into master, so a broken
 # change shows red before it merges. The deploy (gh-pages.yml) runs the site checks again.
 name: Checks
 
@@ -23,10 +23,12 @@ jobs:
           # scripts/check-urls.mjs imports TypeScript directly, which needs Node 23 or later
           node-version: lts/*
           cache: npm
+      - name: Install just
+        run: brew install just
       - name: Install dependencies
-        run: make install
+        run: just install
       # Before the unit tests, so the figure renderer's tests run instead of skipping
       - name: Install Chromium
         run: npx playwright install chromium
       - name: Site checks and the editor's browser test
-        run: make verify verify-editor
+        run: just verify verify-editor

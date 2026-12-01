@@ -28,4 +28,4 @@ comment under each, so they don't render if forgotten:
 <!-- grep finds files, not relationships; agent re-reads the same 20 files -->
 ```
 
-Then step back. Drafting is Calvin's.
+Then ask whether Calvin wants to write the draft himself or have you draft it in the editor from the outline and his notes (see "Agents draft, Calvin publishes" in `docs/writing.md`).

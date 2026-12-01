@@ -21,6 +21,7 @@ Find the active post and read its brief (see "Where things live" in `docs/writin
 3. Report a short pass/fail list. Apply mechanical fixes directly; anything bigger follows the edit levels in `docs/writing.md`
 
 When everything passes, tell Calvin the remaining steps: set `draft: false`,
-update the date, commit and push. Don't flip `draft` yourself unless he asks.
+update the date, commit and push. Never do these yourself (see "Publishing is
+Calvin's" in `docs/writing.md`).
 
 Afterwards, ask whether anything from this post belongs in `writing/feedback.md`.

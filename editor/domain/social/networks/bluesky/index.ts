@@ -3,8 +3,9 @@
 // it against the text after shortenLinks (src/view/com/composer/state/composer.ts), which shows
 // each link as its host plus at most 13 characters of path and "..." (toShortUrl in
 // src/lib/strings/url-helpers.ts). Alt text is MAX_ALT_TEXT in the same constants file. Bluesky
-// documents no hashtag advice or image shape, so those are judgment calls: hashtags are rare there,
-// and its feed shows 16:9 and 4:5 images uncropped.
+// documents no hashtag advice or image shape, so those are judgment calls: 1 to 2 hashtags keeps
+// posts findable without crowding the text, and its feed shows
+// 16:9 and 4:5 images uncropped.
 import type { Network, Parts } from '../../network.ts';
 
 const url = /https?:\/\/\S+/gu;
@@ -43,7 +44,7 @@ export const bluesky: Network = {
     return { text: blocks.filter(Boolean).join('\n\n'), shift: -(text.length - text.trimStart().length) };
   },
 
-  hashtags: { min: 0, max: 2, placement: 'end' },
+  hashtags: { min: 1, max: 2, placement: 'end' },
 
   // The link card shows the post's preview image and opens the post, so it's the default.
   media: ['link-card', 'image', 'text-only'],
@@ -62,7 +63,7 @@ export const bluesky: Network = {
   guide: [
     'Plain text, no Markdown. 300 characters in all; the link shows (and counts) as its domain and',
     'the start of its path. The whole post shows in the feed, so there is no fold, but the first line',
-    'is still what makes people stop. The editor adds the link and any hashtags after the text, so',
-    'leave them out.',
+    'is still what makes people stop. The editor adds the link and one or two hashtags after the',
+    'text, so leave them out.',
   ].join(' '),
 };

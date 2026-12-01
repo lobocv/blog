@@ -9,7 +9,7 @@ import { imageRendererContract, pngSize } from './contracts/image-renderer.ts';
 import { PlaywrightRenderer } from './figure-renderer.ts';
 
 // The real renderer needs Playwright's Chromium (`npx playwright install chromium`, which
-// `make verify-editor` runs). Without it, as on the deploy's CI, only the fake's contract runs.
+// `just verify-editor` runs). Without it, as on the deploy's CI, only the fake's contract runs.
 const hasChromium = existsSync(chromium.executablePath());
 
 const image = readFileSync(join(import.meta.dirname, '../../public/posts/elasticsearch_slots/img.png'));

@@ -8,7 +8,7 @@ description: Share a published post. LinkedIn, X and Bluesky go through the edit
 Runs after `/ship` and the deploy. Uses the post Calvin names, otherwise the
 newest published post.
 
-1. Open the post's share page: `make write`, pick the post and press S, or go
+1. Open the post's share page: `just write`, pick the post and press S, or go
    straight to `/?share=<slug>`. Pre-flight runs there (the live page, its OG
    tags and the preview image). If it fails because the deploy hasn't finished,
    say so and check again later. Any other failure (eg missing `og:image`) is a
@@ -27,7 +27,7 @@ newest published post.
      subreddit's self-promotion rules before posting
    - Changelog News: https://changelog.com/news/submit with the clean URL (needs a
      Changelog account)
-3. Social posts: unlike blog posts, you may write these. Calvin decided this
+3. Social posts: you may write these, as with articles. Calvin decided this
    on 2026-11-27, because working critique into a short post by hand was slower
    than reviewing a rewrite
    - If Calvin has a draft, critique it (length against the limits, AI tells,
@@ -35,7 +35,12 @@ newest published post.
      with the feedback applied. Keep his phrasing wherever it already works
    - With no draft, write one from the post itself
    - Write in his voice (`docs/voice.md`), state only what the post or Calvin
-     says (no invented numbers or experiences), and no pitching Trellis
+     says (no invented numbers or experiences)
+   - Trellis can be shown off as Calvin's work (named, described, linked to
+     https://trellis.technology), but never sold: no calls to action, sign-ups
+     or access, and nothing implying others can use it
+   - A link Calvin gives (in the thought, his draft or the thread) can go in the
+     post's text
    - Calvin reviews and edits before posting. Never post for him
 
 ## Subreddits by category

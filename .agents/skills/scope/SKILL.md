@@ -23,7 +23,7 @@ you don't answer for him.
 6. Out of scope: what is tempting to include but doesn't serve the thesis?
    Offer to park those in `writing/ideas.md`
 
-Stop when all five are answered. Don't draft any prose for the post.
+Stop when all five are answered. Drafting comes after `/outline`, so don't draft the article here.
 
 ## Create the files
 
