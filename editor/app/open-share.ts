@@ -15,9 +15,9 @@ export const openShare = (deps: { subjects: ShareSubjects; share: ShareStore }) 
 };
 
 /**
- * Pre-flight: the live page, its OG tags and preview image, and each short link's page. Separate
- * from opening, so the page doesn't wait on the network. `origin` is where to check (the deployed
- * site, or a test server). A subject without a link (a standalone post) has nothing live to check.
+ * Pre-flight: the live page, its OG tags and preview image, each short link's page, and each
+ * rendered share image at its link on the site. Separate from opening, so the page doesn't wait on
+ * the network. `origin` is where to check (the deployed site, or a test server). A subject without a link (a standalone post) has nothing live to check.
  */
 export const preflight =
   (deps: { subjects: ShareSubjects; checker: LiveChecker; share: ShareStore; links: ShortLinks; origin?: string }) =>

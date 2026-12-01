@@ -3,8 +3,11 @@
 import { describe, expect, it } from 'vitest';
 import type { LiveChecker } from '../../app/ports.ts';
 
-/** `redirect` is a live short link page and where it goes; `bad` doesn't load. */
-export function liveCheckerContract(name: string, make: () => Promise<{ checker: LiveChecker; good: string; bad: string; redirect: { url: string; to: string } }>) {
+/** `redirect` is a live short link page and where it goes; `image` serves an image; `bad` doesn't load. */
+export function liveCheckerContract(
+  name: string,
+  make: () => Promise<{ checker: LiveChecker; good: string; bad: string; image: string; redirect: { url: string; to: string } }>,
+) {
   describe(`LiveChecker contract: ${name}`, () => {
     it('passes every check for a page with a complete preview card', async () => {
       const { checker, good } = await make();
@@ -25,6 +28,12 @@ export function liveCheckerContract(name: string, make: () => Promise<{ checker:
       expect((await checker.redirects(redirect.url, redirect.to)).ok).toBe(true);
       expect((await checker.redirects(redirect.url, '/posts/other/')).ok).toBe(false);
       expect((await checker.redirects(bad, redirect.to)).ok).toBe(false);
+    });
+
+    it('passes an image that loads, and fails a page that is not an image', async () => {
+      const { checker, good, image } = await make();
+      expect((await checker.imageLoads(image)).ok).toBe(true);
+      expect((await checker.imageLoads(good)).ok).toBe(false);
     });
   });
 }

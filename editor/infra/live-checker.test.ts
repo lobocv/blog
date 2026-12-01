@@ -45,9 +45,10 @@ const to = '/posts/a/?utm_source=bluesky&utm_medium=social';
 liveCheckerContract('fake', async () => {
   const checker = new FakeLiveChecker({ 'https://site/good/': [{ ok: true, message: 'page loads (200)' }] });
   checker.live['https://site/s/k3x9q2/'] = to;
-  return { checker, good: 'https://site/good/', bad: 'https://site/bad/', redirect: { url: 'https://site/s/k3x9q2/', to } };
+  checker.images['https://site/og/good.png'] = true;
+  return { checker, good: 'https://site/good/', bad: 'https://site/bad/', image: 'https://site/og/good.png', redirect: { url: 'https://site/s/k3x9q2/', to } };
 });
-liveCheckerContract('http', async () => ({ checker: new HttpLiveChecker(2000), good: `${origin}/good/`, bad: 'http://127.0.0.1:9/', redirect: { url: `${origin}/s/k3x9q2/`, to } }));
+liveCheckerContract('http', async () => ({ checker: new HttpLiveChecker(2000), good: `${origin}/good/`, bad: 'http://127.0.0.1:9/', image: `${origin}/og/good.png`, redirect: { url: `${origin}/s/k3x9q2/`, to } }));
 
 describe('HttpLiveChecker redirects', () => {
   const checker = () => new HttpLiveChecker(2000);
