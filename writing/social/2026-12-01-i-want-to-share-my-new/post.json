@@ -1,0 +1,17 @@
+{
+  "id": "2026-12-01-i-want-to-share-my-new",
+  "source": {
+    "kind": "thought",
+    "thought": {
+      "date": "2026-12-01",
+      "text": "I want to share my new webpage for trellis, my agenting harness. https://trellis.technology/"
+    }
+  },
+  "created": "2026-12-01T14:42:54.543Z",
+  "link": {
+    "url": "https://trellis.technology/",
+    "title": "Trellis: structure for code that grows",
+    "summary": "You bring the vision. Trellis brings the engineering expertise to make it real, so agents build fast while you keep the map of your codebase.",
+    "image": "https://trellis.technology/trellis-icon-512.png"
+  }
+}

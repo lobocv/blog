@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "networks": {
+    "linkedin": {
+      "text": "Trellis, my agent harness, now has its own webpage where you can see its engineering process. Check it out!",
+      "hashtags": [
+        "SoftwareDevelopment",
+        "AgenticHarness",
+        "ProductDevelopment"
+      ],
+      "status": "posted",
+      "versions": [
+        {
+          "text": "Trellis, my agent harness, has its own webpage now.\n\nhttps://trellis.technology/",
+          "hashtags": [
+            "SoftwareDevelopment",
+            "AI",
+            "DeveloperTools"
+          ],
+          "author": "claude",
+          "at": "2026-12-01T14:54:37.619Z",
+          "noted": true
+        },
+        {
+          "text": "Trellis, my agent harness, now has its own webpage where you can see its engineering process.\n\nhttps://trellis.technology/",
+          "hashtags": [
+            "SoftwareDevelopment",
+            "AI",
+            "DeveloperTools"
+          ],
+          "author": "claude",
+          "at": "2026-12-01T14:59:10.472Z"
+        },
+        {
+          "text": "Trellis, my agent harness, now has its own webpage where you can see its engineering process. Check it out!\n\nhttps://trellis.technology/",
+          "hashtags": [
+            "SoftwareDevelopment",
+            "AI",
+            "DeveloperTools"
+          ],
+          "author": "calvin",
+          "at": "2026-12-01T15:00:46.401Z"
+        },
+        {
+          "text": "Trellis, my agent harness, now has its own webpage where you can see its engineering process. Check it out!",
+          "hashtags": [
+            "SoftwareDevelopment",
+            "AI",
+            "DeveloperTools"
+          ],
+          "author": "calvin",
+          "at": "2026-12-01T15:23:30.511Z"
+        },
+        {
+          "text": "Trellis, my agent harness, now has its own webpage where you can see its engineering process. Check it out!",
+          "hashtags": [
+            "SoftwareDevelopment",
+            "AgenticHarness",
+            "ProductDevelopment"
+          ],
+          "author": "calvin",
+          "at": "2026-12-01T15:24:27.421Z"
+        }
+      ],
+      "posted": {
+        "url": "https://lnkd.in/p/gM_ikp53",
+        "at": "2026-12-01T17:52:45.525Z",
+        "text": "Trellis, my agent harness, now has its own webpage where you can see its engineering process. Check it out!\n\nhttps://trellis.technology/?utm_source=linkedin&utm_medium=social\n\n#SoftwareDevelopment #AgenticHarness #ProductDevelopment"
+      }
+    },
+    "x": {
+      "text": "Trellis, my agent harness, has its own webpage now: https://trellis.technology/",
+      "hashtags": [
+        "AgentHarness",
+        "ProductDevelopment"
+      ],
+      "status": "posted",
+      "versions": [
+        {
+          "text": "Trellis, my agent harness, has its own webpage now: https://trellis.technology/",
+          "hashtags": [],
+          "author": "claude",
+          "at": "2026-12-01T14:54:38.355Z"
+        },
+        {
+          "text": "Trellis, my agent harness, has its own webpage now: https://trellis.technology/",
+          "hashtags": [
+            "AgentHarness",
+            "ProductDevelopment"
+          ],
+          "author": "calvin",
+          "at": "2026-12-01T15:27:02.010Z"
+        }
+      ],
+      "posted": {
+        "url": "https://x.com/calvinlobo/status/2127786604257579389?a=ecJCElbxBtm8GRNdR28&s=20",
+        "at": "2026-12-01T17:54:04.297Z",
+        "text": "Trellis, my agent harness, has its own webpage now: https://trellis.technology/\n\nhttps://trellis.technology/?utm_source=x&utm_medium=social\n\n#AgentHarness #ProductDevelopment"
+      }
+    },
+    "bluesky": {
+      "text": "Trellis, my agent harness, has its own webpage now: https://trellis.technology/",
+      "hashtags": [
+        "AgentHarness",
+        "ProductDevelopment"
+      ],
+      "status": "posted",
+      "versions": [
+        {
+          "text": "Trellis, my agent harness, has its own webpage now: https://trellis.technology/",
+          "hashtags": [],
+          "author": "claude",
+          "at": "2026-12-01T14:54:39.072Z"
+        },
+        {
+          "text": "Trellis, my agent harness, has its own webpage now: https://trellis.technology/",
+          "hashtags": [
+            "AgentHarness",
+            "ProductDevelopment"
+          ],
+          "author": "calvin",
+          "at": "2026-12-01T15:28:09.039Z"
+        }
+      ],
+      "posted": {
+        "url": "https://bsky.app/profile/lobocv.bsky.social/post/3n3mkqi73lc2y",
+        "at": "2026-12-01T17:53:25.238Z",
+        "text": "Trellis, my agent harness, has its own webpage now: https://trellis.technology/\n\nhttps://trellis.technology/?utm_source=bluesky&utm_medium=social\n\n#AgentHarness #ProductDevelopment"
+      }
+    }
+  }
+}
