@@ -16,7 +16,7 @@ matches the task before starting, and both when a task spans two.
 | Figures and diagrams, for posts or project pages | `docs/figures.md` |
 | The Astro site: `src/` outside content, `astro.config.mjs`, `scripts/` | `docs/site.md` |
 | The writing editor: `editor/`, `shared/` | `docs/editor/architecture.md` |
-| Why an architecture choice was made | `docs/decisions/` (one record per decision, named by date) |
+| Architecture, why a choice was made, and how each part works | Trellis: the `trellis-context` skill, or the synced copies in `.trellis/architecture/`, `.trellis/decisions/` and `.trellis/explanations/` |
 
 ## Rules for every task
 

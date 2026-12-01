@@ -1,6 +1,6 @@
 // First-party short links (https://www.lobocv.com/s/<code>/), kept in src/data/short-links.json.
 // The blog builds a page per code that redirects to `to`; the share page in the editor adds codes.
-// See docs/decisions/2026-11-27-first-party-short-links.md.
+// See the Trellis decision record 2026-11-27-first-party-short-links.md.
 import { SITE } from './site.ts';
 
 /** Where a code goes: `to` is a path on the site with its query (eg /posts/a/?utm_source=net&utm_medium=social), for `post`. */
