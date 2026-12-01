@@ -9,8 +9,8 @@ Static Astro site deployed to GitHub Pages (www.lobocv.com). The old
 path to the same path here. Pushing to `master` runs
 `.github/workflows/gh-pages.yml`, which gates the deploy on the same checks as
 `make verify`. Every pull request into `master` runs
-`.github/workflows/checks.yml`, which runs `make verify verify-editor` with
-Chromium installed, so the editor's browser test runs there too.
+`.github/workflows/checks.yml` on macOS, which runs `make verify verify-editor`
+with Chromium installed, so the editor's browser test runs there too.
 
 ## Content
 
