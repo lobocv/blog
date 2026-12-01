@@ -8,7 +8,10 @@ Static Astro site deployed to GitHub Pages (www.lobocv.com). The old
 `blog.lobocv.com` is served by the `lobocv/blog-redirect` repo, which sends every
 path to the same path here. Pushing to `master` runs
 `.github/workflows/gh-pages.yml`, which gates the deploy on the same checks as
-`just verify`.
+`just verify`. Every pull request into `master` runs
+`.github/workflows/checks.yml`, which runs `just verify verify-editor` on a
+macOS runner with Chromium installed, so the editor's browser test runs there
+too. macOS because the editor's shortcuts use the Command key.
 
 ## Content
 

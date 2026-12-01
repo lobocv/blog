@@ -384,6 +384,8 @@ test('starts a new draft from the + button and opens it', async ({ page }) => {
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('A Fresh Idea');
   expect(await readFile(postPath('fresh_idea'), 'utf8')).toMatch(/^---\ntitle: "A Fresh Idea"\ndraft: true\ndate: \d{4}-\d{2}-\d{2}\n---\n\n$/);
   // Typing goes straight into the body.
+  const source = page.getByLabel('Post source');
+  await expect(source).toBeFocused();
   await page.keyboard.type('First words.');
   await expect.poll(() => readFile(postPath('fresh_idea'), 'utf8')).toMatch(/\n---\nFirst words\.\n$/);
 });
