@@ -4,6 +4,7 @@
 // 280 weighted characters, most Latin text weighs 1, emoji and everything else 2, any URL 23,
 // after NFC normalization. The 1,000 character alt text limit is from the media metadata API.
 // "No more than 2 hashtags per post" is X's own advice (help page "How to use hashtags").
+// The minimum of 1 is a judgment call, so posts can be found by topic.
 // X documents no image shape for posts, so 16:9 and 4:5 are judgment calls: both show uncropped
 // in the phone feed.
 import type { Network, Parts } from '../../network.ts';
@@ -61,7 +62,7 @@ export const x: Network = {
     return { text: blocks.filter(Boolean).join('\n\n'), shift: -(text.length - text.trimStart().length) };
   },
 
-  hashtags: { min: 0, max: 2, placement: 'end' },
+  hashtags: { min: 1, max: 2, placement: 'end' },
 
   // The link card shows the post's preview image and opens the post, so it's the default.
   media: ['link-card', 'image', 'text-only'],
@@ -81,6 +82,6 @@ export const x: Network = {
     'Plain text, no Markdown. 280 characters in all, where the link counts as 23 whatever its length',
     'and an emoji counts as 2. The whole post shows in the feed, so there is no fold, but the first',
     'line is still what makes people stop. One or two short sentences usually beats a paragraph.',
-    'The editor adds the link and at most two hashtags after the text, so leave them out.',
+    'The editor adds the link and one or two hashtags after the text, so leave them out.',
   ].join(' '),
 };
