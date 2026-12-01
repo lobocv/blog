@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { bluesky } from './networks/bluesky/index.ts';
 import { linkedin } from './networks/linkedin/index.ts';
+import { x } from './networks/x/index.ts';
 import { describeNetwork, draftRequest, SHARE_SYSTEM_PROMPT, sharePrompt, STANDALONE_SYSTEM_PROMPT, type ShareTurn } from './share-prompt.ts';
 import { resolvePost } from './resolve.ts';
 import { emptyPost } from './social-post.ts';
@@ -20,6 +22,14 @@ const turn = (over: Partial<ShareTurn> = {}): ShareTurn => ({
 });
 
 describe('sharePrompt', () => {
+  it('tells Claude X and Bluesky want one or two hashtags', () => {
+    for (const network of [x, bluesky]) {
+      const description = describeNetwork(network);
+      expect(description).toContain('1 to 2 hashtags');
+      expect(description).toContain('one or two hashtags');
+    }
+  });
+
   it('says what to read and the rules on the first turn only', () => {
     const first = sharePrompt(turn());
     expect(first).toContain('read the post, its brief (writing/briefs/a.md, if it exists) and docs/voice.md');

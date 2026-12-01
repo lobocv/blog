@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { checkPost } from '../../checks.ts';
 import { bluesky, shownLength, shownUrl } from './index.ts';
 
 describe('bluesky', () => {
@@ -17,6 +18,13 @@ describe('bluesky', () => {
 
   it('defaults to a short link, which shows whole', () => {
     expect(bluesky.defaultLink).toBe('short');
+  });
+
+  it('asks for one or two hashtags', () => {
+    expect(checkPost(bluesky, { text: 'Hook.', link: '', hashtags: [] }).filter((failure) => failure.check === 'hashtags')).toEqual([
+      { check: 'hashtags', message: '0 hashtags; 1 to 2 works best', ranges: [] },
+    ]);
+    expect(checkPost(bluesky, { text: 'Hook.', link: '', hashtags: ['AI'] }).filter((failure) => failure.check === 'hashtags')).toEqual([]);
   });
 
   it('offers only media it supports, with its default among them', () => {
