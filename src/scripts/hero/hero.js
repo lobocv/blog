@@ -192,7 +192,6 @@ export function initHero() {
   layer(0.18, `<path d="${r1.d}" fill="#2b3866"/>`);
   layer(0.26, `<path d="${r2.d}" fill="#212c55"/>`);
 
-  // Low-frequency noise for terrain tone variation
   // River centreline: Catmull-Rom through hand-placed points (emerges from a notch, meanders, exits bottom right)
   const RP = [[905,474],[930,500],[880,540],[930,590],[1060,640],[1100,700],[1040,770],[1120,850],[1290,940],[1380,1060],[1420,1500]];
   function cr(t) {
