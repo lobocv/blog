@@ -253,8 +253,7 @@ Guardrails:
 ## Project pages
 
 `src/content/projects/<slug>/` holds project pages (`/projects/<slug>/`), kept
-separate from the blog. Design:
-`docs/superpowers/specs/2026-11-20-projects-section-design.md`.
+separate from the blog.
 
 The one rule above is for posts. Project pages are different: Claude writes
 them, in Calvin's voice (`docs/voice.md`), and Calvin reviews them. Over time, match the tone of
