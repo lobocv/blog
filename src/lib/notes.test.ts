@@ -26,7 +26,7 @@ describe('rehypeNotes', () => {
   });
 
   it('marks replies from Claude', () => {
-    expect(run('<p>@@ claude: yes, after this paragraph</p>', true)).toContain('class="deliberately-wrong post-note reply"');
+    expect(run('<p>@@ claude: yes, after this paragraph</p>', true)).toContain('class="post-note reply"');
   });
 
   it('leaves code alone', () => {
