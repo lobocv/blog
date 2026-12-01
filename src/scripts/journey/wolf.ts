@@ -113,7 +113,7 @@ function shapes(p: Pose, gait: number): Record<string, Pt[]> {
   // The mane: a thick ruff from behind the ears over the shoulders and down the chest, in ragged tufts
   const r = b.ruff, start = T(10, 4.5);
   const crest1 = lift(q.withers, nape, 0.15, 3 + 5 * r), crest2 = lift(q.withers, nape, 0.6, 4 + 7 * r);
-  const bib1 = lift(throat, q.chestFront, 0.35, 3 + 6 * r), bib2 = lift(throat, q.chestFront, 0.8, 3 + 7 * r), mane = crest2;
+  const bib1 = lift(throat, q.chestFront, 0.35, 3 + 6 * r), bib2 = lift(throat, q.chestFront, 0.8, 3 + 7 * r);
   /** A point on the neck: `along` runs head to body, `across` runs top to underside */
   const on = (along: number, across: number) => mix(mix(nape, q.withers, along), mix(throat, q.chestFront, along), across);
   out.neck = [start, crest1, crest2, nape, cheek, throat, bib1, bib2, T(54, -27), q.brisket, T(38, -14)];

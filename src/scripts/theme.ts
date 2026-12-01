@@ -9,7 +9,7 @@ export function applyTheme(t: Time): void {
 }
 
 export function saveTheme(t: Time): void {
-  try { localStorage.setItem('time', t); } catch {}
+  try { localStorage.setItem('time', t); } catch { /* storage blocked (eg private mode): the choice lasts this page only */ }
 }
 
 let handler: (next: Time) => void = t => { applyTheme(t); saveTheme(t); };

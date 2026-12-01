@@ -58,6 +58,7 @@ export function reanchor(threads: Thread[], text: string): Thread[] {
     const at = locate(text, t.anchor);
     if (!at) return { ...t, lost: true };
     const { lost: _, ...rest } = t;
+    void _;
     return { ...rest, anchor: { quote: t.anchor.quote, line: lineOf(text, at.from) } };
   });
 }

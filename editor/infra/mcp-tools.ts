@@ -24,7 +24,7 @@ const NOTE_VOICE = {
   },
 } as const;
 
-async function noteVoice(note: NoteVoice, slug: string, a: Record<string, any>) {
+async function noteVoice(note: NoteVoice, slug: string, a: Record<string, unknown>) {
   if (typeof a.quote !== 'string' || typeof a.about !== 'string') return { text: 'quote and about are required strings.', isError: true };
   await note(slug, { quote: a.quote, about: a.about });
   return { text: 'Noted. It goes into future prompts on every surface.' };
@@ -45,7 +45,7 @@ type Handlers = {
   noteVoice: NoteVoice;
 };
 
-type Rpc = { jsonrpc: '2.0'; id?: string | number; method: string; params?: Record<string, any> };
+type Rpc = { jsonrpc: '2.0'; id?: string | number; method: string; params?: Record<string, unknown> };
 
 const TOOLS = [
   {
@@ -109,7 +109,7 @@ type Tool = (typeof TOOLS)[number] | (typeof SHARE_TOOLS)[number] | typeof NOTE_
 type ToolResult = { text: string; isError?: boolean };
 
 /** A tiny MCP server over HTTP: `call` runs a tool and returns its text, or undefined for an unknown tool. */
-function serveTools(tools: readonly Tool[], call: (slug: string, name: string, args: Record<string, any>) => Promise<ToolResult | undefined>) {
+function serveTools(tools: readonly Tool[], call: (slug: string, name: string, args: Record<string, unknown>) => Promise<ToolResult | undefined>) {
   async function answer(slug: string, msg: Rpc): Promise<object | undefined> {
     const ok = (result: object) => ({ jsonrpc: '2.0', id: msg.id, result });
     const fail = (code: number, message: string) => ({ jsonrpc: '2.0', id: msg.id, error: { code, message } });
@@ -118,7 +118,7 @@ function serveTools(tools: readonly Tool[], call: (slug: string, name: string, a
     switch (msg.method) {
       case 'initialize':
         return ok({
-          protocolVersion: msg.params?.protocolVersion ?? '2025-06-18',
+          protocolVersion: (msg.params?.protocolVersion as string | undefined) ?? '2025-06-18',
           capabilities: { tools: {} },
           serverInfo: { name: 'writing-editor', version: '1' },
         });
@@ -127,7 +127,7 @@ function serveTools(tools: readonly Tool[], call: (slug: string, name: string, a
       case 'tools/list':
         return ok({ tools });
       case 'tools/call': {
-        const { name, arguments: a = {} } = msg.params ?? {};
+        const { name, arguments: a = {} } = (msg.params ?? {}) as { name: string; arguments?: Record<string, unknown> };
         const result = await call(slug, name, a).catch((err: Error) => ({ text: err.message, isError: true }));
         if (!result) return fail(-32602, `Unknown tool "${name}".`);
         return ok({ content: [{ type: 'text', text: result.text }], isError: result.isError ?? false });
@@ -163,7 +163,13 @@ export function createMcpHandler({ suggestEdit, reportReview, writeFirstDraft, c
       if (![a.thread_id, a.find, a.replace, a.reason].every((v) => typeof v === 'string')) {
         return { text: 'thread_id, find, replace and reason are all required strings.', isError: true };
       }
-      const s = { threadId: a.thread_id, find: a.find, replace: a.replace, reason: a.reason, mechanical: a.mechanical === true };
+      const s = {
+        threadId: a.thread_id as string,
+        find: a.find as string,
+        replace: a.replace as string,
+        reason: a.reason as string,
+        mechanical: a.mechanical === true,
+      };
       return run(() => suggestEdit(slug, s), 'Suggested. Calvin will accept, tweak or reject it.');
     }
     if (name === 'write_first_draft') {
@@ -175,7 +181,7 @@ export function createMcpHandler({ suggestEdit, reportReview, writeFirstDraft, c
       if (typeof a.title !== 'string' || typeof a.done !== 'number' || typeof a.total !== 'number') {
         return { text: 'title (string), done and total (numbers) are required.', isError: true };
       }
-      return run(() => reportReview(slug, { title: a.title, done: a.done, total: a.total }), 'Noted.');
+      return run(() => reportReview(slug, { title: a.title as string, done: a.done as number, total: a.total as number }), 'Noted.');
     }
     if (name === NOTE_VOICE.name) return noteVoice(note, slug, a);
     return undefined;

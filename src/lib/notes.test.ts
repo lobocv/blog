@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import type { Root } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
 import { toHtml } from 'hast-util-to-html';
 import { rehypeNotes } from './notes.mjs';
 
 const run = (html: string, dev: boolean, draft = true) => {
   const tree = fromHtml(html, { fragment: true });
-  rehypeNotes({ dev })(tree as any, { path: 'post.mdx', data: { astro: { frontmatter: { draft } } } });
+  rehypeNotes({ dev })(tree as Root, { path: 'post.mdx', data: { astro: { frontmatter: { draft } } } } as Parameters<ReturnType<typeof rehypeNotes>>[1]);
   return toHtml(tree);
 };
 

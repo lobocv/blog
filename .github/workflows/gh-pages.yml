@@ -33,18 +33,15 @@ jobs:
           # scripts/check-urls.mjs imports TypeScript directly, which needs Node 23 or later
           node-version: lts/*
           cache: npm
+      - name: Install just
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just
       - name: Install dependencies
         run: npm ci
-      - name: Unit tests
-        run: npm test
-      - name: Type check
-        run: npm run check
-      - name: Build
-        run: npm run build
-      - name: Check old URLs still exist
-        run: npm run check:urls
-      - name: Check internal links
-        run: npm run check:links
+      # The one list of gates, shared with the pull request check (.github/workflows/checks.yml)
+      - name: Checks
+        run: just verify
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

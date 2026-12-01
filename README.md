@@ -13,8 +13,9 @@ just               # lists every command
 just dev           # serves on http://localhost:4321, drafts included (installs dependencies first)
 just build         # clean production build into dist/, drafts left out
 just preview       # builds, then serves the production build
-just verify        # everything the deploy checks: tests, type check, build, old URLs, links
+just verify        # everything the deploy checks: tests, type check, lint, build, old URLs, links
 just lint          # lints the active draft (or just lint <slug>)
+just lint-code     # lints the site, editor and shared code (ESLint)
 just deploy        # verify, then push master
 ```
 
