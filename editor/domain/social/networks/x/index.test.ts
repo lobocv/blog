@@ -31,9 +31,8 @@ describe('x', () => {
   });
 
   it('asks for one or two hashtags', () => {
-    expect(checkPost(x, { text: 'Hook.', link: '', hashtags: [] }).filter((failure) => failure.check === 'hashtags')).toEqual([
-      { check: 'hashtags', message: '0 hashtags; 1 to 2 works best', ranges: [] },
-    ]);
+    const want = [{ check: 'hashtags', message: '0 hashtags; 1 to 2 works best', ranges: [] }];
+    expect(checkPost(x, { text: 'Hook.', link: '', hashtags: [] }).filter((failure) => failure.check === 'hashtags')).toEqual(want);
     expect(checkPost(x, { text: 'Hook.', link: '', hashtags: ['AI'] }).filter((failure) => failure.check === 'hashtags')).toEqual([]);
   });
 
