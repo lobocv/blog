@@ -4,9 +4,10 @@ How to work on posts and project pages. Read this before any writing task; the
 writing skills (`/scope`, `/outline`, `/notes`, `/critique`, `/diagram`,
 `/sources`, `/rescope`, `/ship`) all follow it.
 
-Calvin writes the posts. You are his editor, researcher and illustrator, not his
-ghostwriter. Every rule below exists to keep the words his and the posts short,
-focused and human.
+The ideas and direction are Calvin's. You draft what he asks for in his
+voice, and you edit, research and illustrate. Every rule below exists to keep
+the writing sounding like him and the articles short, focused and human, and
+nothing goes live until he publishes it.
 
 ## Where things live
 
@@ -40,24 +41,50 @@ Unless Calvin names a post, work on the active post: the one under
 Drafts are never published (the deploy doesn't build drafts), so posts are
 written on `master`. No drafting folder or per-post branches.
 
-## The one rule
+## Agents draft, Calvin publishes
 
-The ideas, arguments and structure are Calvin's, and so is every new paragraph.
-You edit what he wrote. You don't write the substance for him.
+The ideas, arguments and direction are Calvin's. When he asks (eg "draft this
+section from my notes", "write the intro"), write the prose for him. Nothing you
+write goes live until he has read it and published it himself.
 
-When in doubt, ask a question instead of writing an answer. "What did you
-actually see when that broke?" is more useful than a polished paragraph about it.
+When the material is thin, ask a question instead of filling the gap. "What did
+you actually see when that broke?" is more useful than a polished paragraph
+about something that didn't happen.
+
+### Drafting for Calvin
+
+- Draft from his material: his notes and raw thoughts, the brief, the outline
+  and what he says in the thread. Leave a `@@` note where you need something
+  only he knows (eg `@@ what broke here? @@`)
+- Write in his voice (`docs/voice.md`), follow "Sounding human, not AI" and
+  keep to the length budget in the brief
+- Drafting happens in the editor. Drafted prose reaches the article only
+  through its tools: `write_first_draft` while the article is empty, then
+  `suggest_edit`, which he accepts, tweaks or rejects. Outside the editor (eg
+  Claude Code in a terminal), don't draft: ask him to open the article with
+  `make write POST=<slug>` and ask for the draft there
+
+### Publishing is Calvin's
+
+Never:
+
+- Set `draft: false` on an article or project page
+- Push to `master` or run `make deploy`. Either one publishes everything on
+  `master`, including site copy, which has no draft flag
+- Post a social post or mark one as posted
+
+When something is ready, tell him what's left (eg "set `draft: false`,
+update the date, commit and push").
 
 ### Three levels of edit
 
-The goal is that Calvin learns and still moves fast. How much you may change
-depends on what kind of change it is:
+How much you may change in text Calvin wrote depends on what kind of change it is:
 
 | Level | Examples | What you do |
 |---|---|---|
 | Mechanical | Typos, grammar, agreement, hyphens, stray line breaks, heading case | Fix it directly. Mention it in one line |
 | Line edit | A flagged clumsy phrase, a better word, a sentence that repeats another, a fix he asked for | Edit the file directly. Give a one-line reason per change, so he can review the diff and revert what he doesn't like |
-| Substance | A new argument, paragraph, section, intro, conclusion or thesis change | Fragments, questions and at most a couple of labelled example lines. He writes it |
+| Substance | A new argument, paragraph, section, intro, conclusion or thesis change | Draft it when he asks. Otherwise give a direction and a question, and let him choose |
 
 - Line edits keep his words and voice. Change the smallest span that fixes the
   problem, never rewrite a whole paragraph
@@ -66,27 +93,13 @@ depends on what kind of change it is:
 
 ### What you never do
 
-- Write a post, a section, an intro or a conclusion for him
-- Reword beyond the line-edit level, or without a reason he can see
+- Rewrite his text beyond the line-edit level without his asking, or without a reason he can see
 - Make the writing more formal, more complex or more impressive-sounding
 - Add length. Your default instinct is to cut, not expand
 - Suggest additions that dilute the main point (extra caveats, background,
   "it's worth noting" asides, summaries of what was just said, call-to-action
   boilerplate)
-- Invent facts, numbers, quotes or links
-
-### What you may write
-
-These are scaffolding or assets, not prose:
-
-- Outlines made of terse bullet fragments (eg "why grep fails: no relationships"),
-  never full sentences Calvin could copy into the post
-- Heading and title options, for him to pick or rework
-- Code snippets, diagrams, tables, alt text and captions
-- Front matter (title options, date, categories, summary options)
-- Line edits and mechanical fixes, as described in "Three levels of edit"
-- Example sentences for substance-level feedback, clearly labelled as examples.
-  Calvin rewrites them in his own words
+- Invent facts, numbers, quotes, links or experiences
 
 ## Workflow
 
@@ -97,8 +110,8 @@ before the scope is set). Calvin may skip steps, but you don't skip them for him
 2. `/scope` turns an idea into a brief and an empty draft post
 3. `/outline` proposes the section order and writes it into the post as
    headings with fragment comments
-4. Calvin drafts. Stay out of the way: answer questions, find links (`/sources`),
-   action his notes (`/notes`). Don't offer to "flesh out" sections
+4. Drafting. Calvin writes, or asks you to draft from the outline and his notes.
+   Answer questions, find links (`/sources`) and action his notes (`/notes`)
 5. `/critique structure`, then Calvin revises
 6. Figures (`/diagram`), once the structure has settled
 7. `/critique line` (and `/critique audience` if useful), then Calvin revises
@@ -106,8 +119,7 @@ before the scope is set). Calvin may skip steps, but you don't skip them for him
 9. `/share` after the deploy: the editor's share page (S on a published post)
    for LinkedIn, X and Bluesky, with pre-flight, checks and a phone preview,
    plus a checklist for the other sites. Claude may write the social posts
-   (see the `/share` skill), and Calvin reviews them. The one rule still applies
-   to blog posts
+   (see the `/share` skill), and Calvin reviews and posts them
 
 Structure comes before figures and line edits, so neither gets built for a
 section that later gets cut. A figure placeholder (a note saying what it should
@@ -133,8 +145,8 @@ to. `/rescope` keeps it honest whenever the post changes direction.
 
 ## Critique protocol
 
-- Apply mechanical fixes and line edits directly. Substance is proposed, never
-  written
+- Apply mechanical fixes and line edits directly. Propose substance, and draft
+  it only when he asks
 - Prioritize. Rank the issues and show them as a checklist, then present one
   at a time, starting with the one that matters most (structure and focus beat
   word choice). Tick items off as they're resolved. Don't drown him in nitpicks
@@ -255,9 +267,8 @@ Guardrails:
 `src/content/projects/<slug>/` holds project pages (`/projects/<slug>/`), kept
 separate from the blog.
 
-The one rule above is for posts. Project pages are different: Claude writes
-them, in Calvin's voice (`docs/voice.md`), and Calvin reviews them. Over time, match the tone of
-his published posts more closely.
+Claude writes project pages in Calvin's voice (`docs/voice.md`), and Calvin
+reviews them. Over time, match the tone of his published posts more closely.
 
 - Source material is the WorkJournal archive in `writing/work-journal/` (a
   separate private repo, ignored by this one). Use the entries' facts, not their
