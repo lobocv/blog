@@ -173,7 +173,7 @@ test('Source shows figures under the lines that place them, without reloading th
 const pngSize = (png: Buffer) => ({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) });
 
 test('renders a figure as the share image, in the shape and theme chosen', async ({ page }) => {
-  const png = join(root, 'writing/share/pub/linkedin.png');
+  const png = join(root, 'public/share/pub/linkedin.png');
   await page.goto(`http://127.0.0.1:${port}/?share=pub`);
   // The preview card is the image until another is picked.
   await expect(page.getByRole('button', { name: 'Preview card' })).toHaveAttribute('aria-pressed', 'true');
