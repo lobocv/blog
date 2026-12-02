@@ -40,4 +40,14 @@ describe('standaloneSubject', () => {
     });
     expect(subject.postUrl).toBeUndefined();
   });
+
+  it("takes the linked page's URL and card, when it links to one", () => {
+    const subject = standaloneSubject({
+      id: '2026-12-01-trellis',
+      created: '2026-12-01T00:00:00.000Z',
+      source: { kind: 'thought', thought: { text: 'Trellis has a site' } },
+      link: { url: 'https://trellis.technology/', title: 'Trellis', summary: 'A harness.', image: 'https://trellis.technology/og.png' },
+    });
+    expect(subject).toMatchObject({ postUrl: 'https://trellis.technology/', title: 'Trellis', summary: 'A harness.', image: 'https://trellis.technology/og.png' });
+  });
 });

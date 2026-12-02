@@ -1,6 +1,6 @@
 // Tagged or short link for a network's post. A short link gets a code the first time, added to
 // src/data/short-links.json so the next build makes its page; switching back and forth reuses it.
-import { codeFrom, sitePath } from '../domain/social/links.ts';
+import { codeFrom, onSite, sitePath } from '../domain/social/links.ts';
 import { networkById } from '../domain/social/networks/registry.ts';
 import { resolvePost } from '../domain/social/resolve.ts';
 import { edit } from '../domain/social/social-post.ts';
@@ -13,6 +13,7 @@ type LinkDeps = Deps & { links: ShortLinks; /** Random bytes for new codes. */ r
 export const chooseLink = (deps: LinkDeps) => async (slug: string, networkId: string, kind: 'tagged' | 'short') => {
   const post = await deps.subjects.get(slug);
   if (!post.postUrl) throw new Refused('This post has no link.');
+  if (kind === 'short' && !onSite(post.postUrl)) throw new Refused('Short links only go to pages on the site.');
   const network = networkById(networkId);
   if (!network) throw new NotFound(`No network named "${networkId}".`);
   const current = fill(await deps.share.load(slug)).networks[network.id];

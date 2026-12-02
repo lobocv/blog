@@ -46,6 +46,7 @@ liveCheckerContract('fake', async () => {
   const checker = new FakeLiveChecker({ 'https://site/good/': [{ ok: true, message: 'page loads (200)' }] });
   checker.live['https://site/s/k3x9q2/'] = to;
   checker.images['https://site/og/good.png'] = true;
+  checker.cards['https://site/good/'] = { title: 'Title' };
   return { checker, good: 'https://site/good/', bad: 'https://site/bad/', image: 'https://site/og/good.png', redirect: { url: 'https://site/s/k3x9q2/', to } };
 });
 liveCheckerContract('http', async () => ({ checker: new HttpLiveChecker(2000), good: `${origin}/good/`, bad: 'http://127.0.0.1:9/', image: `${origin}/og/good.png`, redirect: { url: `${origin}/s/k3x9q2/`, to } }));
@@ -74,6 +75,10 @@ describe('HttpLiveChecker', () => {
     expect(await new HttpLiveChecker(2000).imageLoads(`${origin}/og/good.png`)).toEqual({ ok: true, message: '/og/good.png loads (200, image/png)' });
     expect(await new HttpLiveChecker(2000).imageLoads(`${origin}/html-image/`)).toEqual({ ok: false, message: '/html-image/ loads (200, no type)' });
     expect(await new HttpLiveChecker(2000).imageLoads('not a URL')).toEqual({ ok: false, message: 'image loads: Invalid URL' });
+  });
+
+  it("reads the card's title, description and og:image, resolved against the page", async () => {
+    expect(await new HttpLiveChecker(2000).card(`${origin}/good/`)).toEqual({ title: 'Title', summary: 'Desc', image: `${origin}/og/good.png` });
   });
 
   it('follows redirects and says where it ended up', async () => {

@@ -12,7 +12,7 @@ socialStoreContract('files', async () => new FsSocialStore(await mkdtemp(join(tm
 it('writes writing/social/<id>/post.json, and skips folders it cannot read', async () => {
   const root = await mkdtemp(join(tmpdir(), 'social-'));
   const store = new FsSocialStore(root);
-  await store.addStandalone({ id: '2026-11-28-a', source: { kind: 'thought', thought: { text: 'A' } }, created: 'x' });
+  await store.saveStandalone({ id: '2026-11-28-a', source: { kind: 'thought', thought: { text: 'A' } }, created: 'x' });
   expect(JSON.parse(await readFile(join(root, 'writing/social/2026-11-28-a/post.json'), 'utf8')).id).toBe('2026-11-28-a');
   await mkdir(join(root, 'writing/social/2026-11-28-broken'), { recursive: true });
   await writeFile(join(root, 'writing/social/2026-11-28-broken/post.json'), '{"id": 1}');

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { PAGE } from '../domain/thread.ts';
 import { Refused } from './errors.ts';
-import { FIRST_ASK, listStandalones, startStandalone } from './standalone.ts';
-import { FakeClock, MemoryIdeasFile, MemoryShareStore, MemorySocialStore, MemoryThreadStore } from './testing/fakes.ts';
+import { chooseLink } from './choose-link.ts';
+import { preflight } from './open-share.ts';
+import { standaloneSubjects } from './share-post.ts';
+import { FIRST_ASK, listStandalones, setStandaloneLink, startStandalone } from './standalone.ts';
+import { FakeClock, FakeLiveChecker, MemoryIdeasFile, MemoryShareStore, MemoryShortLinks, MemorySocialStore, MemoryThreadStore } from './testing/fakes.ts';
 
 const thoughtsMd = '## Thoughts\n\n- 2026-11-24: [trellis] Graphs beat grep\n- 2026-11-23: Reviews are a symptom\n';
 
@@ -54,5 +57,41 @@ describe('listStandalones', () => {
       texts: {},
     }));
     expect(await listStandalones(deps)()).toEqual([{ id, title: 'Graphs beat grep', series: 'trellis', written: 2, posted: 1 }]);
+  });
+});
+
+describe('setStandaloneLink', () => {
+  const page = 'https://trellis.technology/';
+  async function linked() {
+    const deps = { ...setup(), checker: new FakeLiveChecker({ [page]: [{ ok: true, message: 'page loads (200)' }] }) };
+    deps.checker.cards[page] = { title: 'Trellis', summary: 'A harness.' };
+    const { id } = await startStandalone(deps)({ date: '2026-11-24', text: 'Graphs beat grep', series: 'trellis' });
+    await deps.share.update(id, () => ({ state: { schemaVersion: 1, networks: { linkedin: { text: 'Have a look.', status: 'draft', versions: [] } } }, texts: {} }));
+    await setStandaloneLink(deps)(id, page);
+    return { ...deps, id };
+  }
+
+  it("saves the page with its card, and puts the link in the ready-to-paste text", async () => {
+    const { social, share, id } = await linked();
+    expect((await social.standalone(id))?.link).toEqual({ url: page, title: 'Trellis', summary: 'A harness.' });
+    expect(share.texts.get(id)?.linkedin).toContain('https://trellis.technology/?utm_source=linkedin&utm_medium=social');
+  });
+
+  it('clears the link, so the post is text only again', async () => {
+    const deps = await linked();
+    await setStandaloneLink(deps)(deps.id, undefined);
+    expect((await deps.social.standalone(deps.id))?.link).toBeUndefined();
+    expect(deps.share.texts.get(deps.id)?.linkedin).not.toContain('trellis.technology');
+  });
+
+  it('checks the page where it is, and refuses a short link to another site', async () => {
+    const deps = await linked();
+    const subjects = standaloneSubjects(deps.social);
+    const links = new MemoryShortLinks();
+    // origin points pages on the site at a test server; this page isn't on the site.
+    expect(await preflight({ ...deps, subjects, links, origin: 'http://127.0.0.1:9' })(deps.id)).toEqual([{ ok: true, message: 'page loads (200)' }]);
+    const choose = chooseLink({ ...deps, subjects, links, randomBytes: (n) => new Uint8Array(n) });
+    await expect(choose(deps.id, 'bluesky', 'short')).rejects.toThrow(Refused);
+    expect(links.links).toEqual({});
   });
 });

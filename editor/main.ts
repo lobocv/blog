@@ -37,7 +37,7 @@ import { createVoicePrompt, noteVoiceRemark } from './app/voice.ts';
 import { SHARE_SYSTEM_PROMPT, STANDALONE_SYSTEM_PROMPT } from './domain/social/share-prompt.ts';
 import type { SocialSurface } from './domain/voice/feedback.ts';
 import { blogSubjects, standaloneSubjects } from './app/share-post.ts';
-import { listStandalones, startStandalone } from './app/standalone.ts';
+import { listStandalones, setStandaloneLink, startStandalone } from './app/standalone.ts';
 import type { ShareSubjects } from './app/ports.ts';
 import { FsSocialStore } from './infra/fs-social-store.ts';
 import { AstroPreview } from './infra/astro-preview.ts';
@@ -181,6 +181,7 @@ const api = createApi({
   standalone: standaloneShare.useCases,
   listStandalones: listStandalones({ social, share: standaloneShares }),
   startStandalone: startStandalone({ thoughts: thoughtsFile, social, threads: standaloneShare.threads, clock }),
+  setStandaloneLink: setStandaloneLink({ social, share: standaloneShares, checker: new HttpLiveChecker() }),
 });
 
 // Claude reaches the MCP tools on the API port directly, not through the UI's proxy.

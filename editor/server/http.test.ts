@@ -1,5 +1,5 @@
 import { blogSubjects, standaloneSubjects } from '../app/share-post.ts';
-import { listStandalones, startStandalone } from '../app/standalone.ts';
+import { listStandalones, setStandaloneLink, startStandalone } from '../app/standalone.ts';
 import { describe, expect, it } from 'vitest';
 import { deleteDraft } from '../app/delete-draft.ts';
 import { createDraft } from '../app/create-draft.ts';
@@ -81,6 +81,7 @@ function setup() {
     standalone: sharePage(standaloneDeps),
     listStandalones: listStandalones(standaloneDeps),
     startStandalone: startStandalone({ ...standaloneDeps, thoughts: thoughtsFile }),
+    setStandaloneLink: setStandaloneLink({ ...standaloneDeps, checker }),
   };
   return { lib, uc, asked, listeners, share: deps.share, standaloneDeps, thoughtsFile, api: createApi(uc) };
 }
@@ -256,6 +257,13 @@ describe('editor API', () => {
       expect(standaloneDeps.share.texts.get(id)?.linkedin).toBe('Thought, posted.');
       expect((await api.request(`/api/standalone/${id}/linkedin/link`, send('POST', { kind: 'short' }))).status).toBe(409);
       expect((await api.request('/api/standalone/nope')).status).toBe(404);
+      // Linking it to a page makes it a link post; null makes it text only again.
+      expect((await api.request(`/api/standalone/${id}/link`, send('POST', { url: 'ftp://x' }))).status).toBe(400);
+      expect((await api.request(`/api/standalone/${id}/link`, send('POST', { url: 'https://trellis.technology/' }))).status).toBe(204);
+      expect((await (await api.request(`/api/standalone/${id}`)).json()).post.postUrl).toBe('https://trellis.technology/');
+      expect(standaloneDeps.share.texts.get(id)?.linkedin).toContain('https://trellis.technology/?utm_source=linkedin');
+      expect((await api.request(`/api/standalone/${id}/link`, send('POST', { url: null }))).status).toBe(204);
+      expect((await (await api.request(`/api/standalone/${id}`)).json()).post.postUrl).toBeUndefined();
       expect((await api.request('/api/standalone', send('POST', { thought: { text: 'Gone' } }))).status).toBe(409);
     });
 

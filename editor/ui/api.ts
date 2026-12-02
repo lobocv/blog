@@ -19,6 +19,7 @@ import {
   type ShareKind,
   shareRoutes,
   Standalones,
+  type StandaloneLink,
   type StartStandalone,
   CreatedStandalone,
   type SavePost,
@@ -212,4 +213,10 @@ export async function startStandalone(thought: Thoughts['thoughts'][number]): Pr
   const res = await postJson(routes.standalones, { thought } satisfies StartStandalone);
   if (!res.ok) throw await failure(res, "Couldn't start a post from the thought");
   return CreatedStandalone.parse(await res.json()).id;
+}
+
+/** Sets the page a standalone post links to, or clears it (null) so the post is text only. */
+export async function setStandaloneLink(id: string, url: StandaloneLink['url']) {
+  const res = await postJson(routes.standaloneLink(id), { url } satisfies StandaloneLink);
+  if (!res.ok) throw await failure(res, "Couldn't change the link");
 }

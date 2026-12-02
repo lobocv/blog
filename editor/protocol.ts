@@ -17,6 +17,8 @@ export const routes = {
   thread: (slug: string, id: string) => `/api/posts/${encodeURIComponent(slug)}/threads/${encodeURIComponent(id)}`,
   /** GET lists the standalone posts, POST starts one from a thought. */
   standalones: '/api/standalone',
+  /** POST sets or clears the page a standalone post links to. */
+  standaloneLink: (id: string) => `/api/standalone/${encodeURIComponent(id)}/link`,
 } as const;
 
 /** Which share page: a published blog post's (by slug), or a standalone post's (by id). */
@@ -182,8 +184,8 @@ export type ShareState = z.infer<typeof ShareState>;
 
 /**
  * GET /api/share/:slug or /api/standalone/:id: what's being shared and its share state. A blog
- * post has a URL, a preview card and figures an image can show; a standalone post has none of
- * them, and its source is the thought. Drafts answer 409.
+ * post has a URL, a preview card and figures an image can show. A standalone post's source is the
+ * thought, and it has a URL and card only when it links to a page. Drafts answer 409.
  */
 export const Share = ShareState.extend({
   post: z.object({
@@ -230,6 +232,10 @@ export type Restore = z.infer<typeof Restore>;
 /** POST .../posted records the post's URL; DELETE takes it back off. */
 export const Posted = z.object({ url: z.url({ protocol: /^https?$/ }) });
 export type Posted = z.infer<typeof Posted>;
+
+/** POST /api/standalone/:id/link: the page the post links to, or null for text only. Answers 204. */
+export const StandaloneLink = z.object({ url: Posted.shape.url.nullable() });
+export type StandaloneLink = z.infer<typeof StandaloneLink>;
 
 /** POST /api/share/:slug/thread: Calvin's message to Claude. Answers with the share thread (as Threads). */
 export const NewShareMessage = z.object({ text: z.string().min(1) });

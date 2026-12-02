@@ -40,7 +40,7 @@ export class FsSocialStore implements SocialStore {
     return parsed.success && parsed.data.id === id ? (parsed.data as Standalone) : undefined;
   }
 
-  async addStandalone(s: Standalone) {
+  async saveStandalone(s: Standalone) {
     if (!isSlug(s.id)) throw new Error(`"${s.id}" can't be a folder name.`);
     const dir = join(this.#dir, s.id);
     await mkdir(dir, { recursive: true });

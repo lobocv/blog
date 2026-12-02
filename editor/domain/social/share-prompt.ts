@@ -42,8 +42,8 @@ export const SHARE_SYSTEM_PROMPT = [
 /** Appended to Claude's system prompt for every share page turn on a standalone post (one of Calvin's thoughts). */
 export const STANDALONE_SYSTEM_PROMPT = [
   "You are on the share page of Calvin's writing editor, turning one of his thoughts into a social post for each",
-  'network. There is no blog post behind it, so the editor adds no link and the posts are text only. A URL that',
-  'the thought or Calvin gives can go in the text, written out in full where it reads naturally; add no URL of your own.',
+  'network. There is no blog post behind it. When it links to a page (shown as Link under each network), the editor',
+  'adds the link to the text, so leave it out; without one the posts are text only. Add no URL of your own.',
   ...COMMON,
   "Write in Calvin's voice, following docs/voice.md. The thought and what Calvin says in the thread are the only",
   'source: add no arguments, experiences, numbers or examples that aren\'t there. If a claim you want to make isn\'t',
@@ -59,7 +59,7 @@ export const STANDALONE_SYSTEM_PROMPT = [
   'phrasing wherever it already works.',
 ].join(' ');
 
-/** A network's rules, as Claude needs them to write for it. `media` is what this post can carry (only text without a link). */
+/** A network's rules, as Claude needs them to write for it. `media` is what this post can carry (eg only text without a link). */
 export function describeNetwork(n: Network, allowed: MediaKind[] = n.media): string {
   const fold = n.fold.kind === 'lines' ? ` The feed cuts posts after about ${n.fold.lines} lines on a ${n.fold.viewport}.` : '';
   const media = allowed.length > 1 ? ` It can carry: ${allowed.join(', ')}.` : allowed[0] === 'text-only' ? ' This post is text only.' : '';
@@ -67,8 +67,8 @@ export function describeNetwork(n: Network, allowed: MediaKind[] = n.media): str
 }
 
 /**
- * One network's post as it stands. `media` is what it can carry (the network's media, or only text
- * without a link). `rewrite` is Claude's last version when Calvin has since rewritten it.
+ * One network's post as it stands. `media` is what it can carry (the network's media, less what the
+ * subject can't show, eg only text without a link). `rewrite` is Claude's last version when Calvin has since rewritten it.
  */
 export type NetworkNow = { network: Network; resolved: Resolved; failures: Failure[]; media?: MediaKind[]; rewrite?: Version };
 
@@ -90,6 +90,7 @@ const quoted = (text: string) => (text.trim() ? `"""\n${text.trim()}\n"""` : '(e
 function now({ network, resolved, failures, rewrite }: NetworkNow, figures: FigureOption[]): string {
   const lines = [`## ${network.label}`, `Text on screen:\n${quoted(resolved.parts.text)}`];
   lines.push(`Hashtags: ${resolved.parts.hashtags.map((t) => `#${t}`).join(' ') || '(none)'}`);
+  if (resolved.link) lines.push(`Link: ${resolved.link.url}`);
   if (resolved.image) {
     const label = figures.find((f) => f.key === figureKey(resolved.image!.figure))?.label ?? figureKey(resolved.image.figure);
     lines.push(`Image: ${label} (${resolved.image.theme}), alt text ${resolved.image.alt ? `"${resolved.image.alt}"` : '(none)'}`);

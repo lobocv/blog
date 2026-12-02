@@ -11,7 +11,8 @@ const net = {
   imageShapes: [{ id: 'wide', label: 'Wide', width: 2, height: 1 }],
   assemble: (p) => ({ text: [p.text, p.link, ...p.hashtags].join('|'), shift: 0 }),
 } as Network;
-const ctx = { postUrl: 'https://www.lobocv.com/posts/a/', categories: ['AI', 'Architecture'], title: 'Title', summary: 'What it says.' };
+const figures = [{ key: 'preview', label: 'Preview card', figure: { kind: 'preview' as const } }];
+const ctx = { postUrl: 'https://www.lobocv.com/posts/a/', categories: ['AI', 'Architecture'], title: 'Title', summary: 'What it says.', figures };
 
 describe('resolvePost', () => {
   it('fills in the tagged link, hashtags from the categories and the default media', () => {
@@ -60,6 +61,10 @@ describe('resolvePost without a link', () => {
     expect(r.image).toBeUndefined();
     expect(mediaFor(net, noLink)).toEqual(['text-only']);
     expect(mediaFor(net, ctx)).toEqual(net.media);
+  });
+
+  it('offers no image when there are no figures to show, but keeps the link card', () => {
+    expect(mediaFor(net, { ...ctx, figures: [] })).toEqual(['link-card', 'text-only']);
   });
 });
 
