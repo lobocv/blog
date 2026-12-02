@@ -48,6 +48,8 @@ test.afterAll(async () => {
 });
 
 const frame = (page: Page) => page.frameLocator('iframe[title="Post preview"]');
+// The page shows before Astro's injected bridge runs, and clicks and keys sent before then are lost.
+const bridgeReady = (page: Page) => expect(frame(page).locator('html[data-editor-bridge="ready"]')).toBeAttached({ timeout: 60_000 });
 const inView = async (page: Page, text: string) =>
   page.getByText(text, { exact: true }).evaluate((el) => {
     const r = el.getBoundingClientRect();
@@ -70,12 +72,16 @@ test('⌘\\ swaps to the real page and back, keeping the same paragraph in view'
   await page.keyboard.press('ControlOrMeta+Backslash');
   const shown = frame(page).getByText(top, { exact: true });
   await expect(shown).toBeVisible({ timeout: 60_000 });
+  await bridgeReady(page);
   await expect.poll(() => shown.evaluate((el) => el.getBoundingClientRect().top), { timeout: 10_000 }).toBeLessThan(200);
   await expect(frame(page).getByText('Paragraph 1.', { exact: true })).not.toBeInViewport();
 
   // Scroll the page back to the top, then return to the source with the key pressed inside the page.
-  await shown.evaluate(() => scrollTo(0, 0));
-  await page.waitForTimeout(200);
+  // Instantly, since the site scrolls smoothly, and two frames on so the page has reported where it is.
+  await shown.evaluate(async () => {
+    scrollTo({ top: 0, behavior: 'instant' });
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  });
   await frame(page).locator('body').press('ControlOrMeta+Backslash');
   await expect(page.getByLabel('Post source')).toBeVisible();
   await expect.poll(() => inView(page, 'Paragraph 1.')).toBe(true);
@@ -88,6 +94,7 @@ test('comments on text selected in the preview, and the thread floats beside it'
 
   const p3 = frame(page).getByText('Paragraph 3.', { exact: true });
   await expect(p3).toBeVisible({ timeout: 60_000 });
+  await bridgeReady(page);
   await p3.click();
   await p3.selectText();
   await p3.press('ControlOrMeta+k');
@@ -121,6 +128,7 @@ test('clicking a figure or an image in the preview picks it for ⌘K', async ({ 
   // The thread quotes the line that places the figure.
   const figure = frame(page).locator('[data-figure="ContextStack"]');
   await expect(figure).toBeVisible({ timeout: 60_000 });
+  await bridgeReady(page);
   await figure.click({ position: { x: 5, y: 5 } });
   await expect(figure).toHaveAttribute('data-editor-pick', '');
   await figure.press('ControlOrMeta+k');

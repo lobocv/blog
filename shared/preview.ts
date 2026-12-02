@@ -151,6 +151,8 @@ export function startBridge(win: Window) {
     return el ? { line: dataLine(el), text } : undefined;
   }
 
+  // Marks the page once its listeners are in place, for the editor's browser tests to wait on.
+  doc.documentElement.dataset.editorBridge = 'ready';
   send({ type: 'ready' });
   queueReport();
 }
