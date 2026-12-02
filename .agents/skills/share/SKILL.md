@@ -17,8 +17,9 @@ newest published post.
    - LinkedIn, X and Bluesky: the share page, one tab each (1, 2, 3). Each tab
      has its link (tagged, or short on Bluesky), hashtags, the checks and the
      phone preview; C copies the text, P opens the network, and the posted URL
-     goes in the field below. Everything is saved in `writing/share/<slug>/`
-     (`<network>.txt` is always ready to paste). X and Bluesky default to the
+     goes in the field below. Text and share state are saved in
+     `writing/share/<slug>/` (`<network>.txt` is always ready to paste), and
+     rendered images in `public/share/<slug>/`. X and Bluesky default to the
      link card, which comes from the post's OG tags, so no image upload is needed
    - Hacker News: `https://news.ycombinator.com/submitlink?u=<post URL>&t=<title>`,
      both URL-encoded, with the post's real title. No "Show HN" (that is for

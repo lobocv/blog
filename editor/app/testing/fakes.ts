@@ -206,6 +206,7 @@ export class MemoryShareStore implements ShareStore {
 export class FakeLiveChecker implements LiveChecker {
   urls: string[] = [];
   results: Record<string, LiveCheck[]>;
+  images: Record<string, boolean> = {};
 
   constructor(results: Record<string, LiveCheck[]> = {}) {
     this.results = results;
@@ -224,6 +225,13 @@ export class FakeLiveChecker implements LiveChecker {
     const goes = this.live[url];
     if (goes === undefined) return { ok: false, message: `${path} isn't live yet (404). It works once the site is deployed` };
     return goes === to ? { ok: true, message: `${path} goes to ${to}` } : { ok: false, message: `${path} goes to ${goes}, not ${to}` };
+  }
+
+  async imageLoads(url: string) {
+    this.urls.push(url);
+    const path = new URL(url).pathname;
+    const ok = this.images[url] ?? false;
+    return { ok, message: `${path} loads (${ok ? '200, image/png' : '404, no type'})` };
   }
 }
 

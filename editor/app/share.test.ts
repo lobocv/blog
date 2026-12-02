@@ -66,6 +66,29 @@ describe('preflight', () => {
     expect(checker.urls).toEqual(['http://127.0.0.1:9/posts/live/']);
     await expect(preflight(deps)('draft')).rejects.toBeInstanceOf(Refused);
   });
+
+  it('checks each rendered share image and skips link cards', async () => {
+    const { deps, share, checker } = setup();
+    await share.update('live', () => ({
+      state: {
+        schemaVersion: 1,
+        networks: {
+          linkedin: { text: 'Image post', status: 'ready', versions: [], rendered: { key: 'image', shape: 'wide', width: 1200, height: 627, at: '2026-11-27T10:00:00.000Z' } },
+          x: { text: 'Link post', status: 'ready', versions: [], media: { kind: 'link-card' } },
+          bluesky: { text: 'Not rendered', status: 'draft', versions: [], media: { kind: 'image' } },
+        },
+      },
+      texts: {},
+    }));
+    const url = 'http://127.0.0.1:9/share/live/linkedin.png';
+    checker.images[url] = false;
+
+    expect(await preflight({ ...deps, origin: 'http://127.0.0.1:9' })('live')).toEqual([
+      { ok: true, message: 'page loads (200)' },
+      { ok: false, message: '/share/live/linkedin.png loads (404, no type)' },
+    ]);
+    expect(checker.urls).toEqual(['http://127.0.0.1:9/posts/live/', url]);
+  });
 });
 
 describe('saveSocialPost', () => {

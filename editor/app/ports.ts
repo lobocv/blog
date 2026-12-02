@@ -137,7 +137,7 @@ export interface ShareStore {
    * a time, each seeing the last one's result, so none is lost.
    */
   update(slug: string, change: (current: ShareState | undefined) => ShareUpdate): Promise<ShareState>;
-  /** Writes a network's rendered image, <network>.png. */
+  /** Writes a network's rendered image where the site serves it. */
   writeImage(slug: string, network: string, png: Uint8Array): Promise<void>;
   /** Undefined when the network has no rendered image yet. */
   readImage(slug: string, network: string): Promise<Uint8Array | undefined>;
@@ -167,6 +167,8 @@ export interface LiveChecker {
   check(url: string): Promise<LiveCheck[]>;
   /** Whether a short link's page is live and sends the browser to `to` (a site path with its query). Never rejects. */
   redirects(url: string, to: string): Promise<LiveCheck>;
+  /** Whether an image loads at `url`, as an image. Never rejects. */
+  imageLoads(url: string): Promise<LiveCheck>;
 }
 
 /** The short link codes, in src/data/short-links.json, which the blog builds a page for each of. */
