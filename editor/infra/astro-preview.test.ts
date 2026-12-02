@@ -1,8 +1,8 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AstroPreview } from './astro-preview.ts';
+import { testTempDir } from './test-temp.ts';
 
 // A stand-in for astro: fails while the file `broken` exists (like a post with bad front
 // matter), otherwise serves on the port it's given.
@@ -23,7 +23,7 @@ afterEach(() => preview?.stop());
 
 describe('AstroPreview', () => {
   it('says why astro stopped, and starts it again when asked after the problem is fixed', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'astro-preview-'));
+    const root = await testTempDir('astro-preview-');
     await mkdir(join(root, 'node_modules/astro/bin'), { recursive: true });
     await writeFile(join(root, 'node_modules/astro/bin/astro.mjs'), FAKE_ASTRO);
     await writeFile(join(root, 'broken'), '');

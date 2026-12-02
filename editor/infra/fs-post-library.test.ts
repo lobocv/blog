@@ -1,15 +1,15 @@
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MemoryPostLibrary } from '../app/testing/fakes.ts';
 import { postLibraryContract } from './contracts/post-library.ts';
 import { FsPostLibrary } from './fs-post-library.ts';
+import { testTempDir } from './test-temp.ts';
 
 /** A temporary repo with the given files. */
 async function repo(files: Record<string, string>) {
-  const root = await mkdtemp(join(tmpdir(), 'editor-repo-'));
+  const root = await testTempDir('editor-repo-');
   await mkdir(join(root, 'src/content/posts'), { recursive: true });
   for (const [path, text] of Object.entries(files)) {
     await mkdir(join(root, path, '..'), { recursive: true });

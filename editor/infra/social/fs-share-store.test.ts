@@ -1,16 +1,16 @@
-import { cp, mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Refused } from '../../app/errors.ts';
 import { MemoryShareStore } from '../../app/testing/fakes.ts';
 import { shareStoreContract } from '../contracts/share-store.ts';
 import { FsShareStore } from './fs-share-store.ts';
+import { testTempDir } from '../test-temp.ts';
 
 shareStoreContract('memory', async () => new MemoryShareStore());
-shareStoreContract('files', async () => new FsShareStore(await mkdtemp(join(tmpdir(), 'share-'))));
+shareStoreContract('files', async () => new FsShareStore(await testTempDir('share-')));
 
-const repo = () => mkdtemp(join(tmpdir(), 'share-'));
+const repo = () => testTempDir('share-');
 const dir = (root: string) => join(root, 'writing/share/a');
 const put = async (root: string, text: string) => {
   await mkdir(dir(root), { recursive: true });

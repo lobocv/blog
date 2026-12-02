@@ -1,17 +1,17 @@
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { Refused } from '../../app/errors.ts';
 import { MemoryShortLinks } from '../../app/testing/fakes.ts';
 import { shortLinksContract } from '../contracts/short-links.ts';
 import { FsShortLinks } from './fs-short-links.ts';
+import { testTempDir } from '../test-temp.ts';
 
 shortLinksContract('memory', async () => new MemoryShortLinks());
-shortLinksContract('data file', async () => new FsShortLinks(await mkdtemp(join(tmpdir(), 'links-'))));
+shortLinksContract('data file', async () => new FsShortLinks(await testTempDir('links-')));
 
 it('writes src/data/short-links.json sorted by code, one link per entry', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'links-'));
+  const root = await testTempDir('links-');
   const links = new FsShortLinks(root);
   await links.add('zzzzzz', { post: 'b', to: '/posts/b/' });
   await links.add('aaaaaa', { post: 'a', to: '/posts/a/' });
@@ -21,7 +21,7 @@ it('writes src/data/short-links.json sorted by code, one link per entry', async 
 });
 
 it("refuses to add to a file it can't read, leaving it alone", async () => {
-  const root = await mkdtemp(join(tmpdir(), 'links-'));
+  const root = await testTempDir('links-');
   await mkdir(join(root, 'src/data'), { recursive: true });
   await writeFile(join(root, 'src/data/short-links.json'), '{ broken');
   await expect(new FsShortLinks(root).add('aaaaaa', { post: 'a', to: '/posts/a/' })).rejects.toBeInstanceOf(Refused);
