@@ -2,8 +2,8 @@ import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { MemorySocialStore } from '../app/testing/fakes.ts';
-import { socialStoreContract } from './contracts/social-store.ts';
+import { MemorySocialStore } from '../../app/testing/fakes.ts';
+import { socialStoreContract } from '../contracts/social-store.ts';
 import { FsSocialStore } from './fs-social-store.ts';
 
 socialStoreContract('memory', async () => new MemorySocialStore());

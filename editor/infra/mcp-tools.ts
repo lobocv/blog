@@ -1,7 +1,7 @@
 // The tools Claude calls during a turn, as a small MCP server over HTTP (JSON-RPC, JSON
 // responses, no sessions). Served by the editor itself, so a tool call lands in the process that
 // owns the threads. See the Trellis decision record 2026-11-25-serve-the-editors-mcp-tools-over-http.md.
-import type { Written } from '../app/write-social-post.ts';
+import type { Written } from '../app/social/write-social-post.ts';
 import type { ShareState } from '../domain/social/social-post.ts';
 import type { Thread } from '../domain/thread.ts';
 

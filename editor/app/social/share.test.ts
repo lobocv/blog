@@ -1,12 +1,12 @@
 import { blogSubjects } from './share-post.ts';
 import { describe, expect, it } from 'vitest';
-import { NotFound, Refused } from './errors.ts';
+import { NotFound, Refused } from '../errors.ts';
 import { markPosted, unmarkPosted } from './mark-posted.ts';
 import { openShare, preflight } from './open-share.ts';
 import { copiedSocialPost, restoreSocialPost, saveSocialPost } from './save-social-post.ts';
 import { renderShareImage, shareImage } from './render-share-image.ts';
 import { chooseLink } from './choose-link.ts';
-import { FakeClock, FakeLiveChecker, FakeRenderer, MemoryPostLibrary, MemoryShareStore, MemoryShortLinks, MemoryVoiceLog } from './testing/fakes.ts';
+import { FakeClock, FakeLiveChecker, FakeRenderer, MemoryPostLibrary, MemoryShareStore, MemoryShortLinks, MemoryVoiceLog } from '../testing/fakes.ts';
 
 const live = '---\ntitle: "Live post"\nsummary: "What it says."\ndraft: false\ndate: 2026-11-24\ncategories: ["AI", "Architecture"]\n---\nBody.';
 const draft = '---\ntitle: Draft\ndraft: true\n---\n';

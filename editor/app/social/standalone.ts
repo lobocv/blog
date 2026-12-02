@@ -1,12 +1,12 @@
 // Standalone posts: social posts made from one of Calvin's thoughts rather than a blog post. Each
 // opens on the share page (wired a second time for them), where Claude drafts one per network.
-import { networks } from '../domain/social/networks/registry.ts';
-import { dayOf } from '../domain/post.ts';
-import { type Standalone, standaloneId, standaloneSubject, standaloneTitle } from '../domain/social/standalone.ts';
-import { removeThought, type Thought } from '../domain/social/thoughts.ts';
-import { comment, PAGE } from '../domain/thread.ts';
-import { NotFound, Refused } from './errors.ts';
-import type { Clock, LiveChecker, ShareStore, SocialStore, ThoughtsFile, ThreadStore } from './ports.ts';
+import { networks } from '../../domain/social/networks/registry.ts';
+import { dayOf } from '../../domain/post.ts';
+import { type Standalone, standaloneId, standaloneSubject, standaloneTitle } from '../../domain/social/standalone.ts';
+import { removeThought, type Thought } from '../../domain/social/thoughts.ts';
+import { comment, PAGE } from '../../domain/thread.ts';
+import { NotFound, Refused } from '../errors.ts';
+import type { Clock, LiveChecker, ShareStore, SocialStore, ThoughtsFile, ThreadStore } from '../ports.ts';
 import { fill, texts } from './share-post.ts';
 
 /** What Calvin asks for when a thought becomes a post, so Claude drafts straight away. */

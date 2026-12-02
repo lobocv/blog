@@ -28,10 +28,10 @@ test.beforeEach(async () => {
   }
   // No Astro in this repo, so no preview. Claude is a fake replaying a recorded reply, slowly
   // enough to stop it part way.
-  process.env.FAKE_CLAUDE_STREAM = join(import.meta.dirname, '../editor/infra/testdata/reply.jsonl');
+  process.env.FAKE_CLAUDE_STREAM = join(import.meta.dirname, '../infra/testdata/reply.jsonl');
   process.env.FAKE_CLAUDE_DELAY = '150';
   process.env.FAKE_CLAUDE_TOOLS = join(root, 'tools.json');
-  editor = await startEditor(root, port, '--no-preview', '--claude', join(import.meta.dirname, '../editor/infra/testdata/fake-claude.mjs'));
+  editor = await startEditor(root, port, '--no-preview', '--claude', join(import.meta.dirname, '../infra/testdata/fake-claude.mjs'));
 });
 
 test.afterEach(() => {

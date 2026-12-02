@@ -140,7 +140,7 @@ export function branching(files: { path: string; source: string }[], ids: string
   const out: string[] = [];
   for (const { path, source } of files) {
     const p = path.split(sep).join('/');
-    if (!/^(editor|shared)\//.test(p) || /\.test\.tsx?$/.test(p)) continue;
+    if (!/^(editor|shared)\//.test(p) || /\.(test|spec)\.tsx?$/.test(p)) continue;
     const own = networkOf(p) ?? previewOf(p);
     const exempt = own !== undefined || p === registry || p.startsWith(previewsDir);
     const file = ts.createSourceFile(p, source, ts.ScriptTarget.Latest, true, p.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
@@ -222,6 +222,7 @@ describe('no branching on networks', () => {
           { path: 'editor/ui/share/previews/index.ts', source: "export const previews = { linkedin: LinkedIn, x: X };" },
           { path: 'editor/ui/share/previews/linkedin.tsx', source: "import { a } from '../../../domain/social/networks/linkedin/index.ts';" },
           { path: 'editor/app/open-share.test.ts', source: "expect(files['linkedin.txt']).toBe('');" },
+          { path: 'editor/e2e/share.spec.ts', source: "expect(files['linkedin.txt']).toBe('');" },
           { path: 'editor/ui/keymap.ts', source: "const s = { action: 'Reject suggestion', keys: 'X' }; const r = rect.x;" },
           { path: 'src/lib/share.ts', source: "export type ShareNetwork = 'linkedin' | 'x';" },
         ],

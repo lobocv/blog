@@ -1,15 +1,15 @@
-import { blogSubjects } from './share-post.ts';
+import { blogSubjects } from './social/share-post.ts';
 import { describe, expect, it, vi } from 'vitest';
 import { comment } from '../domain/thread.ts';
 import type { Proposal, Remark } from '../domain/voice/feedback.ts';
 import { createConversation } from './conversation.ts';
 import { Refused } from './errors.ts';
-import { copiedSocialPost } from './save-social-post.ts';
-import { createShareConversation } from './share-conversation.ts';
+import { copiedSocialPost } from './social/save-social-post.ts';
+import { createShareConversation } from './social/share-conversation.ts';
 import { settleSuggestion, suggestEdit } from './suggestions.ts';
 import { FakeAgent, FakeClock, MemoryPostLibrary, MemoryShareStore, MemoryThreadStore, MemoryVoiceLog } from './testing/fakes.ts';
 import { createVoicePrompt, noteVoiceRemark } from './voice.ts';
-import { writeSocialPost } from './write-social-post.ts';
+import { writeSocialPost } from './social/write-social-post.ts';
 
 const live = '---\ntitle: "Live post"\nsummary: "What it says."\ndraft: false\ncategories: ["AI"]\n---\nIt was incredible amounts of work.\n';
 const draft = '---\ndraft: true\n---\nIt was incredible amounts of work.\n';

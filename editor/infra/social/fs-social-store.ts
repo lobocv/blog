@@ -5,9 +5,9 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
-import type { SocialStore } from '../app/ports.ts';
-import { isSlug } from '../domain/post.ts';
-import type { Standalone } from '../domain/social/standalone.ts';
+import type { SocialStore } from '../../app/ports.ts';
+import { isSlug } from '../../domain/post.ts';
+import type { Standalone } from '../../domain/social/standalone.ts';
 
 const Thought = z.object({ date: z.string().optional(), text: z.string(), series: z.string().optional() });
 const Post = z.looseObject({ id: z.string(), source: z.looseObject({ kind: z.literal('thought'), thought: Thought }), created: z.string() });

@@ -1,10 +1,10 @@
 import { blogSubjects } from './share-post.ts';
 import { describe, expect, it } from 'vitest';
-import { NotFound, Refused } from './errors.ts';
+import { NotFound, Refused } from '../errors.ts';
 import { openShare } from './open-share.ts';
 import { saveSocialPost } from './save-social-post.ts';
 import { createShareConversation } from './share-conversation.ts';
-import { FakeAgent, FakeClock, MemoryPostLibrary, MemoryShareStore, MemoryThreadStore, MemoryVoiceLog } from './testing/fakes.ts';
+import { FakeAgent, FakeClock, MemoryPostLibrary, MemoryShareStore, MemoryThreadStore, MemoryVoiceLog } from '../testing/fakes.ts';
 import { writeSocialPost } from './write-social-post.ts';
 
 const live = "---\ntitle: \"Live post\"\nsummary: \"What it says.\"\ndraft: false\ncategories: [\"AI\"]\n---\nimport Tree from '../../../components/post/Tree.astro';\n\n<Tree />\n";

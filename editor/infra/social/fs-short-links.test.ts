@@ -2,9 +2,9 @@ import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { Refused } from '../app/errors.ts';
-import { MemoryShortLinks } from '../app/testing/fakes.ts';
-import { shortLinksContract } from './contracts/short-links.ts';
+import { Refused } from '../../app/errors.ts';
+import { MemoryShortLinks } from '../../app/testing/fakes.ts';
+import { shortLinksContract } from '../contracts/short-links.ts';
 import { FsShortLinks } from './fs-short-links.ts';
 
 shortLinksContract('memory', async () => new MemoryShortLinks());

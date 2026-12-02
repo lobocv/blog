@@ -6,9 +6,9 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { Refused } from '../app/errors.ts';
-import type { ShareStore, ShareUpdate } from '../app/ports.ts';
-import { SCHEMA_VERSION, type ShareState } from '../domain/social/social-post.ts';
+import { Refused } from '../../app/errors.ts';
+import type { ShareStore, ShareUpdate } from '../../app/ports.ts';
+import { SCHEMA_VERSION, type ShareState } from '../../domain/social/social-post.ts';
 
 // The file's shape. Loose objects keep fields this version doesn't know (eg ones a later milestone
 // adds), and defaults fill in fields older files lack.

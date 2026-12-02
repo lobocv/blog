@@ -1,9 +1,9 @@
 // The social page's thoughts: writing/thoughts.md, jotted down to turn into social posts later.
-import { addIdea as addToIdeas, textOf } from '../domain/ideas.ts';
-import { dayOf } from '../domain/post.ts';
-import { addThought as add, removeThought as remove, type Thought, thoughts } from '../domain/social/thoughts.ts';
-import { Refused } from './errors.ts';
-import type { Clock, IdeasFile, ThoughtsFile } from './ports.ts';
+import { addIdea as addToIdeas, textOf } from '../../domain/ideas.ts';
+import { dayOf } from '../../domain/post.ts';
+import { addThought as add, removeThought as remove, type Thought, thoughts } from '../../domain/social/thoughts.ts';
+import { Refused } from '../errors.ts';
+import type { Clock, IdeasFile, ThoughtsFile } from '../ports.ts';
 
 export const listThoughts = (file: ThoughtsFile) => async (): Promise<Thought[]> => thoughts(await file.read());
 
