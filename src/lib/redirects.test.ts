@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -6,6 +6,7 @@ import { legacyRedirects } from './redirects.mjs';
 
 const site = (posts: Record<string, string>) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'posts-'));
+  onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
   for (const [slug, fm] of Object.entries(posts)) { fs.mkdirSync(path.join(dir, slug)); fs.writeFileSync(path.join(dir, slug, 'index.md'), `---\n${fm}\n---\nbody`); }
   return dir;
 };

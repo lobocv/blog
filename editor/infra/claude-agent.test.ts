@@ -1,10 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AgentEvent } from '../app/ports.ts';
 import { ClaudeAgent, StreamReader } from './claude-agent.ts';
+import { testTempDir } from './test-temp.ts';
 
 const data = join(import.meta.dirname, 'testdata');
 const fake = join(data, 'fake-claude.mjs');
@@ -41,7 +42,7 @@ describe('ClaudeAgent, with a fake claude', () => {
   });
 
   async function ask(opts: { stream: string; delay?: number; session?: string; newSession?: string; tools?: string; system?: string; allow?: string[]; failResume?: boolean; stopOnText?: boolean }) {
-    const argsFile = join(await mkdtemp(join(tmpdir(), 'claude-')), 'args');
+    const argsFile = join(await testTempDir('claude-'), 'args');
     Object.assign(process.env, {
       FAKE_CLAUDE_STREAM: join(data, opts.stream),
       FAKE_CLAUDE_DELAY: String(opts.delay ?? 0),
@@ -117,7 +118,7 @@ describe('ClaudeAgent, with a fake claude', () => {
 const live = process.env.EDITOR_LIVE === '1' && spawnSync('claude', ['--version']).status === 0;
 describe.runIf(live)('ClaudeAgent, live', () => {
   it('gets a reply and a session, then resumes it', async () => {
-    const agent = new ClaudeAgent(await mkdtemp(join(tmpdir(), 'live-')));
+    const agent = new ClaudeAgent(await testTempDir('live-'));
     const signal = new AbortController().signal;
     const first = await agent.ask({ prompt: 'Remember the word "lantern". Reply with just: ok' }, () => {}, signal);
     expect(first.session).toBeTruthy();

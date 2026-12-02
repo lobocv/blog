@@ -1,5 +1,5 @@
 import type { ChildProcess } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -25,7 +25,10 @@ test.beforeEach(async ({ context }) => {
   editor = await startEditor(root, port, '--no-preview', '--claude', join(import.meta.dirname, '../infra/testdata/fake-claude.mjs'));
 });
 
-test.afterEach(() => editor?.kill());
+test.afterEach(async () => {
+  editor?.kill();
+  if (root) await rm(root, { recursive: true, force: true });
+});
 
 test('a thought becomes a text-only post that Claude drafts, and shows on the thoughts page', async ({ page }) => {
   await writeFile(

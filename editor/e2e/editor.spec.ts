@@ -1,6 +1,6 @@
 import type { ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -34,8 +34,9 @@ test.beforeEach(async () => {
   editor = await startEditor(root, port, '--no-preview', '--claude', join(import.meta.dirname, '../infra/testdata/fake-claude.mjs'));
 });
 
-test.afterEach(() => {
+test.afterEach(async () => {
   editor?.kill();
+  if (root) await rm(root, { recursive: true, force: true });
 });
 
 test('opens a draft from the posts page, and typing saves it', async ({ page }) => {

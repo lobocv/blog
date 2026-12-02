@@ -1,5 +1,5 @@
-// Candidate hashtags from a post's categories. A hand-kept map for now; Claude picks hashtags
-// once it drafts the post (milestone 3).
+// Starting hashtags from a post's categories, from a hand-kept map. When Claude drafts the
+// post, its own hashtags replace these.
 
 const byCategory: Record<string, string[]> = {
   AI: ['AI', 'AIAgents', 'SoftwareEngineering'],
