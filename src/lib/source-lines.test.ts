@@ -1,12 +1,17 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Element, Root } from 'hast';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { linesBefore, rehypeSourceLines } from './source-lines.mjs';
 
 const file = '---\ntitle: T\ndraft: true\n---\n\nFirst paragraph.\n\n## Heading\n';
 const body = 'First paragraph.\n\n## Heading\n';
+const tempFile = (name: string) => {
+  const root = mkdtempSync(join(tmpdir(), 'lines-'));
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+  return join(root, name);
+};
 
 describe('linesBefore', () => {
   it('counts the front matter and blank lines above the body', () => expect(linesBefore(body, file)).toBe(5));
@@ -16,7 +21,7 @@ describe('linesBefore', () => {
 
 describe('rehypeSourceLines', () => {
   it('tags blocks with their line in the file', () => {
-    const path = join(mkdtempSync(join(tmpdir(), 'lines-')), 'index.md');
+    const path = tempFile('index.md');
     writeFileSync(path, file);
     const el = (tagName: string, line: number, children: object[] = []) => ({
       type: 'element',
@@ -35,7 +40,7 @@ describe('rehypeSourceLines', () => {
   });
 
   it('wraps MDX components in a tagged div, and marks images, so they can be picked as figures', () => {
-    const path = join(mkdtempSync(join(tmpdir(), 'lines-')), 'index.mdx');
+    const path = tempFile('index.mdx');
     writeFileSync(path, file);
     const jsx = (name: string, line: number) => ({ type: 'mdxJsxFlowElement', name, attributes: [], position: { start: { line } }, children: [] });
     const img = { type: 'element', tagName: 'img', properties: {}, position: { start: { line: 1 } }, children: [] };

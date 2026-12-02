@@ -1,6 +1,6 @@
 import type { ChildProcess } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -60,10 +60,11 @@ test.beforeEach(async ({ context }) => {
   editor = await startEditor(root, port, '--no-preview', '--check-origin', origin, '--claude', join(import.meta.dirname, '../infra/testdata/fake-claude.mjs'));
 });
 
-test.afterEach(() => {
+test.afterEach(async () => {
   editor?.kill();
   site?.closeAllConnections();
-  site?.close();
+  if (site?.listening) await new Promise<void>((resolve) => site!.close(() => resolve()));
+  if (root) await rm(root, { recursive: true, force: true });
 });
 
 test('shares a published post: type, check, copy and record the posted URL', async ({ page }) => {

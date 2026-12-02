@@ -43,7 +43,8 @@ describe('checkPost', () => {
   it('counts the assembled text, link and hashtags included', () => {
     const text = 'x'.repeat(30);
     expect(names(text, ['A'])).toEqual([]);
-    expect(checkPost(net, { text, link: 'https://example.com/a', hashtags: ['A'] }).map((f) => f.check)).toEqual(['length']);
+    const lengthNet = { ...net, limit: 40 };
+    expect(checkPost(lengthNet, { text, link: 'https://example.com/a', hashtags: ['A'] }).map((f) => f.check)).toEqual(['length']);
   });
 
   it('flags a hook that runs past the fold, from the fold to the end of the hook', () => {
@@ -70,10 +71,11 @@ describe('checkPost', () => {
   });
 
   it('counts hashtag chips and hashtags in the text', () => {
-    expect(names('Plain.', [])).toEqual(['hashtags']);
-    expect(names('About #Go, #AI and #DB.', [])).toEqual(['hashtags']);
-    expect(names('About #Go.', ['A'])).toEqual([]);
-    expect(names('Issue#3 is not a tag.', ['A'])).toEqual([]);
+    const hashtagNet = { ...net, hashtags: { ...net.hashtags, min: 1, max: 2 } };
+    expect(checkPost(hashtagNet, parts('Plain.', [])).map((f) => f.check)).toEqual(['hashtags']);
+    expect(checkPost(hashtagNet, parts('About #Go, #AI and #DB.', [])).map((f) => f.check)).toEqual(['hashtags']);
+    expect(checkPost(hashtagNet, parts('About #Go.', ['A'])).map((f) => f.check)).toEqual([]);
+    expect(checkPost(hashtagNet, parts('Issue#3 is not a tag.', ['A'])).map((f) => f.check)).toEqual([]);
   });
 
   it('highlights banned words and em-dashes in his text', () => {
@@ -85,8 +87,9 @@ describe('checkPost', () => {
   });
 
   it('asks for alt text on an image, when the network takes it', () => {
-    expect(checkPost(net, parts('Fine.'), undefined, { alt: ' ' }).map((f) => f.check)).toEqual(['alt']);
-    expect(checkPost(net, parts('Fine.'), undefined, { alt: 'A tree of topics.' })).toEqual([]);
+    const altTextNet = { ...net, altText: true };
+    expect(checkPost(altTextNet, parts('Fine.'), undefined, { alt: ' ' }).map((f) => f.check)).toEqual(['alt']);
+    expect(checkPost(altTextNet, parts('Fine.'), undefined, { alt: 'A tree of topics.' })).toEqual([]);
     expect(checkPost({ ...net, altText: false }, parts('Fine.'), undefined, { alt: '' })).toEqual([]);
   });
 
