@@ -7,7 +7,7 @@ import RssLine from '../components/RssLine.astro';
 import { social } from '../data/social';
 import Footer from '../components/Footer.astro';
 import { codeToHtml } from 'shiki';
-import { shikiTheme, trimCode } from '../lib/shiki.mjs';
+import { shikiTheme, trimCode } from '../lib/markdown/shiki.mjs';
 import { getPosts, categoryCounts, formatDate, readingMinutes } from '../lib/posts';
 
 const posts = await getPosts();

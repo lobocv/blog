@@ -19,6 +19,7 @@ function select(filters: HTMLElement, b: HTMLElement): void {
   });
 }
 
+/** Sets the initial category from the URL and wires category buttons to filter post rows. */
 export function initFilter(filters: HTMLElement): void {
   const chips = [...filters.querySelectorAll<HTMLElement>('.chip')];
   const start = initialCategory(location.search, chips.map(c => c.dataset.cat!));

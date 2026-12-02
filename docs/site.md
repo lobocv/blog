@@ -34,7 +34,7 @@ Configured in `astro.config.mjs` via `unified()` from `@astrojs/markdown-remark`
 `@astrojs/mdx` picks up the same plugins:
 
 - `remark-math` + `rehype-katex` for maths
-- `rehypeNotes` (`src/lib/notes.mjs`) shows `@@` drafting notes in `astro dev`,
+- `rehypeNotes` (`src/lib/markdown/notes.mjs`) shows `@@` drafting notes in `astro dev`,
   drops them from drafts in a build, and fails the build if a published post
   still has one
 - `rehypeHeadingIds` then `rehypeHeadingAnchors` (adds the hover `#` links; must
@@ -51,8 +51,8 @@ Configured in `astro.config.mjs` via `unified()` from `@astrojs/markdown-remark`
   generated `footnote-label` heading
 
 Astro caches rendered Markdown in `node_modules/.astro`. After changing the
-pipeline (`astro.config.mjs`, `src/lib/rehype.mjs`, `src/lib/notes.mjs`,
-`src/lib/shiki.mjs`), a plain `npm run build` serves stale post HTML. `just build`
+pipeline (`astro.config.mjs`, `src/lib/markdown/rehype.mjs`, `src/lib/markdown/notes.mjs`,
+`src/lib/markdown/shiki.mjs`), a plain `npm run build` serves stale post HTML. `just build`
 clears the cache first.
 
 ## Theming and art

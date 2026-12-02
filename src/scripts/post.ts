@@ -1,7 +1,9 @@
 // Post page behaviour: code block headers and copy buttons, footnote popovers, the image lightbox,
 // the current-section highlight in the table of contents, and the reading progress bar.
 
+/** Adds language or filename headers and copy buttons to code blocks in a post body. */
 export function initCode(body: HTMLElement): void {
+  const COPY_STATUS_MS = 1500;
   body.querySelectorAll<HTMLPreElement>('pre[data-language]').forEach(pre => {
     const code = pre.querySelector('code');
     if (!code) return;
@@ -20,7 +22,7 @@ export function initCode(body: HTMLElement): void {
       const b = e.currentTarget as HTMLButtonElement;
       try { await navigator.clipboard.writeText(code.textContent ?? ''); b.textContent = 'Copied'; }
       catch { b.textContent = 'Copy failed'; }
-      setTimeout(() => (b.textContent = 'Copy'), 1500);
+      setTimeout(() => (b.textContent = 'Copy'), COPY_STATUS_MS);
     });
     const fade = () => box.classList.toggle('more', pre.scrollLeft + pre.clientWidth < pre.scrollWidth - 2);
     pre.addEventListener('scroll', fade, { passive: true });
@@ -30,6 +32,10 @@ export function initCode(body: HTMLElement): void {
 
 // On devices with a mouse, hovering or focusing a footnote marker shows the note beside it
 export function initFootnotes(body: HTMLElement): void {
+  const HIDE_DELAY_MS = 150;
+  const POPOVER_EDGE_PX = 12;
+  const POPOVER_GAP_PX = 10;
+  const POPOVER_MIN_TOP_PX = 60;
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   const refs = body.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref]');
   if (!refs.length) return;
@@ -39,7 +45,7 @@ export function initFootnotes(body: HTMLElement): void {
   pop.setAttribute('role', 'tooltip');
   document.body.append(pop);
   let hideTimer = 0;
-  const hide = () => { hideTimer = window.setTimeout(() => pop.classList.remove('on'), 150); };
+  const hide = () => { hideTimer = window.setTimeout(() => pop.classList.remove('on'), HIDE_DELAY_MS); };
   const show = (a: HTMLAnchorElement) => {
     clearTimeout(hideTimer);
     const note = document.getElementById(decodeURIComponent(a.hash.slice(1)));
@@ -49,10 +55,10 @@ export function initFootnotes(body: HTMLElement): void {
     pop.classList.add('on');
     const r = a.getBoundingClientRect();
     const w = pop.offsetWidth, h = pop.offsetHeight;
-    const left = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), innerWidth - w - 12);
-    const above = r.top - h - 10 > 60;
+    const left = Math.min(Math.max(POPOVER_EDGE_PX, r.left + r.width / 2 - w / 2), innerWidth - w - POPOVER_EDGE_PX);
+    const above = r.top - h - POPOVER_GAP_PX > POPOVER_MIN_TOP_PX;
     pop.style.left = `${left + scrollX}px`;
-    pop.style.top = `${(above ? r.top - h - 10 : r.bottom + 10) + scrollY}px`;
+    pop.style.top = `${(above ? r.top - h - POPOVER_GAP_PX : r.bottom + POPOVER_GAP_PX) + scrollY}px`;
   };
   refs.forEach(a => {
     a.setAttribute('aria-describedby', 'fn-pop');
@@ -91,18 +97,21 @@ export function initLightbox(body: HTMLElement): void {
   });
 }
 
+/** Updates the table-of-contents highlight and reading progress as the post body scrolls. */
 export function initReading(body: HTMLElement): void {
+  const CURRENT_HEADING_PX = 140;
+  const PROGRESS_LEAD = 0.3;
   const toc = document.getElementById('toc');
   const links = toc ? [...toc.querySelectorAll<HTMLAnchorElement>('a')] : [];
   const heads = links.map(a => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean) as HTMLElement[];
   const progress = document.getElementById('progress');
   const onScroll = () => {
     let cur = 0;
-    heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 140) cur = i; });
+    heads.forEach((h, i) => { if (h.getBoundingClientRect().top < CURRENT_HEADING_PX) cur = i; });
     links.forEach((a, i) => a.classList.toggle('on', i === cur));
     if (progress) {
       const r = body.getBoundingClientRect();
-      progress.style.width = Math.min(100, Math.max(0, (-r.top + innerHeight * .3) / r.height * 100)) + '%';
+      progress.style.width = Math.min(100, Math.max(0, (-r.top + innerHeight * PROGRESS_LEAD) / r.height * 100)) + '%';
     }
   };
   addEventListener('scroll', onScroll, { passive: true });

@@ -1,6 +1,6 @@
 // The writing editor shows the real `astro dev` page in an iframe. Astro injects startBridge into
 // that page (see astro.config.mjs), and the two sides talk with these messages. Lines count from
-// the top of the post file, front matter included, as in `src/lib/source-lines.mjs`.
+// the top of the post file, front matter included, as in `src/lib/markdown/source-lines.mjs`.
 
 /** Where a post is served on the site. */
 export const postPath = (slug: string) => `/posts/${encodeURIComponent(slug)}/`;

@@ -55,6 +55,9 @@ const steps = [
 </Figure>
 
 <script>
+  const GONE_MS = 900;
+  const GRAPH_MS = 800;
+  const EXPLANATIONS_MS = 1600;
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = (ms: number) => new Promise(r => setTimeout(r, reduce() ? 0 : ms));
   // the loop runs through the box centres; step i travels from corner i to corner i + 1
@@ -98,11 +101,11 @@ const steps = [
     fig.querySelector('.fig-replay')!.addEventListener('click', async () => {
       if (fig.dataset.phase) return;
       fig.dataset.phase = 'gone'; rbText.textContent = 'The graph and explanations are deleted. Only the source is left.';
-      await wait(900);
+      await wait(GONE_MS);
       fig.dataset.phase = 'graph'; rbText.textContent = 'Agents rebuild the graph from the source alone…';
-      await wait(800);
+      await wait(GRAPH_MS);
       fig.dataset.phase = 'explain'; rbText.textContent = '…and the explanations are generated again. Nothing is lost.';
-      await wait(1600);
+      await wait(EXPLANATIONS_MS);
       delete fig.dataset.phase;
     });
   });
