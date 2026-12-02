@@ -44,7 +44,8 @@ export const setStandaloneLink =
   async (id: string, url: string | undefined): Promise<void> => {
     const current = await deps.social.standalone(id);
     if (!current) throw new NotFound(`No standalone post "${id}".`);
-    const { link: _old, ...post } = current;
+    const post: Standalone = { ...current };
+    delete post.link;
     const next: Standalone = url ? { ...post, link: { url, ...(await deps.checker.card(url)) } } : post;
     await deps.social.saveStandalone(next);
     const subject = standaloneSubject(next);
