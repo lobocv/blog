@@ -42,8 +42,8 @@ describe('checkPost', () => {
 
   it('counts the assembled text, link and hashtags included', () => {
     const text = 'x'.repeat(30);
-    expect(names(text, ['A'])).toEqual([]);
     const lengthNet = { ...net, limit: 40 };
+    expect(checkPost(lengthNet, parts(text, ['A'])).map((f) => f.check)).toEqual([]);
     expect(checkPost(lengthNet, { text, link: 'https://example.com/a', hashtags: ['A'] }).map((f) => f.check)).toEqual(['length']);
   });
 
