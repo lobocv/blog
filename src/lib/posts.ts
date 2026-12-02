@@ -1,6 +1,8 @@
 import type { CollectionEntry } from 'astro:content';
 
+/** A post collection entry used by the site's listing and article pages. */
 export type Post = CollectionEntry<'posts'>;
+/** A heading's level, URL fragment and displayed text for article navigation. */
 export type Heading = { depth: number; slug: string; text: string };
 
 const time = (p: Post) => (p.data.date ?? new Date()).getTime();
@@ -21,10 +23,13 @@ export async function getPosts(): Promise<Post[]> {
 export { readingMinutes } from '../../shared/reading.ts';
 
 const fmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+/** Formats a date for display using the site's English UTC date format. */
 export const formatDate = (d: Date): string => fmt.format(d);
 
+/** Converts a category name to the lowercase URL form used by category links. */
 export const categorySlug = (name: string): string => name.toLowerCase().replace(/\s+/g, '-');
 
+/** Counts category membership across posts, ordered by count and then name. */
 export function categoryCounts(posts: Post[]): [string, number][] {
   const counts = new Map<string, number>();
   for (const p of posts) for (const c of p.data.categories) counts.set(c, (counts.get(c) ?? 0) + 1);

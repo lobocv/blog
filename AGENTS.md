@@ -46,7 +46,7 @@ Run `just` to list the commands. The common ones:
 - `just sync`: refresh the Trellis skills and guidance copies from the blog's
   Trellis server. `just claude` syncs, then starts Claude Code with any arguments
 - `just lint-code`: ESLint on the site, editor and shared code (`eslint.config.js`)
-- Single test file: `npx vitest run src/lib/rehype.test.ts`; single test: add
+- Single test file: `npx vitest run src/lib/markdown/rehype.test.ts`; single test: add
   `-t "<test name>"`
 
 Node 23 or later is required: `scripts/check-urls.mjs` imports `src/lib/urls.ts`

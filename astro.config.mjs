@@ -5,11 +5,11 @@ import fs from 'node:fs';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { unified, rehypeHeadingIds } from '@astrojs/markdown-remark';
-import { rehypeCaptions, rehypeHeadingAnchors } from './src/lib/rehype.mjs';
-import { shikiConfig } from './src/lib/shiki.mjs';
+import { rehypeCaptions, rehypeHeadingAnchors } from './src/lib/markdown/rehype.mjs';
+import { shikiConfig } from './src/lib/markdown/shiki.mjs';
 import { legacyRedirects } from './src/lib/redirects.mjs';
-import { rehypeNotes } from './src/lib/notes.mjs';
-import { rehypeSourceLines } from './src/lib/source-lines.mjs';
+import { rehypeNotes } from './src/lib/markdown/notes.mjs';
+import { rehypeSourceLines } from './src/lib/markdown/source-lines.mjs';
 import { SITE } from './shared/site.ts';
 
 // `astro dev` shows drafting notes (@@ ...) on the page; a build drops or rejects them

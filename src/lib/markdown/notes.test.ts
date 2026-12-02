@@ -35,7 +35,7 @@ describe('rehypeNotes', () => {
   });
 
   it('drops notes from drafts in a build', () => {
-    expect(run('<p>Text @@ note @@ more</p>', false)).toBe('<p>Text more</p>');
+    expect(run('<p>Text @@ note @@ more</p>', false, true)).toBe('<p>Text more</p>');
   });
 
   it('fails the build for a published post with a note', () => {

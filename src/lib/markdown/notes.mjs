@@ -2,7 +2,7 @@
 // In `astro dev` notes show as highlighted spans; in a build they're dropped from drafts and fail the
 // build in a published post, so one can never ship. See "Notes in the post" in docs/writing.md.
 
-import { NOTE } from '../../shared/notes.ts';
+import { NOTE } from '../../../shared/notes.ts';
 
 export { NOTE };
 
@@ -38,7 +38,10 @@ export function findNotes(tree) {
   return found;
 }
 
-/** @param {{ dev: boolean }} opts */
+/**
+ * Shows drafting notes in development, drops them from draft builds, and fails a published build that still has notes.
+ * @param {{ dev: boolean }} opts
+ */
 export function rehypeNotes({ dev }) {
   return (tree, file) => {
     const notes = findNotes(tree);

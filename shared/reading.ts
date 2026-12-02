@@ -4,6 +4,7 @@
 
 const WORDS_PER_MINUTE = 213; // Hugo's reading-time rate
 
+/** Counts readable words in a Markdown body, including code but excluding markup and punctuation-only tokens. */
 export function countWords(markdown: string): number {
   // Like Hugo, code counts as reading; fence markers, tags and punctuation-only tokens don't.
   // MDX import lines and {/* comments */} aren't reading either.
@@ -15,6 +16,7 @@ export function countWords(markdown: string): number {
   return text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 }
 
+/** Estimates reading time in minutes at the site's reading rate, with a minimum of one minute. */
 export function readingMinutes(markdown: string): number {
   return Math.max(1, Math.ceil(countWords(markdown) / WORDS_PER_MINUTE));
 }

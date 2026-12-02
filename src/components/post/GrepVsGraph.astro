@@ -154,11 +154,14 @@ const found = rows.filter(r => r.hit && r.topics).length;
     // loop while visible: file search, then the graph, hold, clear, repeat
     fig.classList.remove('fs-on', 'graph-on');
     let visible = false, timer = 0;
+    const GRAPH_APPEARS_MS = 1800;
+    const SEARCH_CLEAR_MS = 9000;
+    const CYCLE_END_MS = 11000;
     const steps: [number, () => void][] = [
       [0, () => fig.classList.add('drawn', 'fs-on')],
-      [1800, () => fig.classList.add('graph-on')],
-      [9000, () => fig.classList.remove('drawn', 'fs-on', 'graph-on')],
-      [11000, () => {}],
+      [GRAPH_APPEARS_MS, () => fig.classList.add('graph-on')],
+      [SEARCH_CLEAR_MS, () => fig.classList.remove('drawn', 'fs-on', 'graph-on')],
+      [CYCLE_END_MS, () => {}],
     ];
     const cycle = (k = 0) => {
       steps[k][1]();

@@ -42,6 +42,7 @@ const tips = [
   function setup(fig: HTMLElement) {
     const names = JSON.parse(fig.dataset.layers!) as string[];
     const tips = JSON.parse(fig.dataset.tips!) as string[];
+    const TIP_DURATION_MS = 3000;
     const tip = fig.querySelector<HTMLElement>('.cs-tip')!;
     let tipTimer = 0;
     const n = names.length;
@@ -266,7 +267,7 @@ const tips = [
       if (e.pointerType === 'mouse') return;
       showTip(colAt(e));
       clearTimeout(tipTimer);
-      tipTimer = window.setTimeout(() => showTip(-1), 3000);
+      tipTimer = window.setTimeout(() => showTip(-1), TIP_DURATION_MS);
     });
 
     update();
