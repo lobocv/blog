@@ -4,9 +4,9 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
-import { Refused } from '../app/errors.ts';
-import type { ShortLinks } from '../app/ports.ts';
-import type { ShortLink } from '../domain/social/links.ts';
+import { Refused } from '../../app/errors.ts';
+import type { ShortLinks } from '../../app/ports.ts';
+import type { ShortLink } from '../../domain/social/links.ts';
 
 const File = z.record(z.string(), z.looseObject({ post: z.string(), to: z.string() }));
 

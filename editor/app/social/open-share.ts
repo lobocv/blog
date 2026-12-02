@@ -1,10 +1,10 @@
 import { fill } from './share-post.ts';
-import { networks } from '../domain/social/networks/registry.ts';
-import { resolvePost } from '../domain/social/resolve.ts';
-import type { LiveCheck, LiveChecker, ShareStore, ShareSubjects, ShortLinks } from './ports.ts';
-import type { ShareState } from '../domain/social/social-post.ts';
-import type { ShareSubject } from '../domain/social/subject.ts';
-import { onSite, shareImageUrl, shortPath, shortUrl } from '../domain/social/links.ts';
+import { networks } from '../../domain/social/networks/registry.ts';
+import { resolvePost } from '../../domain/social/resolve.ts';
+import type { LiveCheck, LiveChecker, ShareStore, ShareSubjects, ShortLinks } from '../ports.ts';
+import type { ShareState } from '../../domain/social/social-post.ts';
+import type { ShareSubject } from '../../domain/social/subject.ts';
+import { onSite, shareImageUrl, shortPath, shortUrl } from '../../domain/social/links.ts';
 
 export type OpenedShare = { post: ShareSubject; state: ShareState };
 

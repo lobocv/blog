@@ -4,15 +4,15 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { FakeRenderer } from '../app/testing/fakes.ts';
-import { imageRendererContract, pngSize } from './contracts/image-renderer.ts';
+import { FakeRenderer } from '../../app/testing/fakes.ts';
+import { imageRendererContract, pngSize } from '../contracts/image-renderer.ts';
 import { PlaywrightRenderer } from './figure-renderer.ts';
 
 // The real renderer needs Playwright's Chromium (`npx playwright install chromium`, which
 // `just verify-editor` runs). Without it, as on the deploy's CI, only the fake's contract runs.
 const hasChromium = existsSync(chromium.executablePath());
 
-const image = readFileSync(join(import.meta.dirname, '../../public/posts/elasticsearch_slots/img.png'));
+const image = readFileSync(join(import.meta.dirname, '../../../public/posts/elasticsearch_slots/img.png'));
 const page = (body: string) => `<!doctype html><html><head><style>
   :root { --sheet: #101010; } :root[data-time="day"] { --sheet: #fafafa; }
   .box { height: 300px; background: teal; }

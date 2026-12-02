@@ -1,7 +1,7 @@
-import { resolvePost } from '../domain/social/resolve.ts';
-import { clearPosted, markPosted as posted } from '../domain/social/social-post.ts';
-import { Refused } from './errors.ts';
-import type { Clock } from './ports.ts';
+import { resolvePost } from '../../domain/social/resolve.ts';
+import { clearPosted, markPosted as posted } from '../../domain/social/social-post.ts';
+import { Refused } from '../errors.ts';
+import type { Clock } from '../ports.ts';
 import { changePost, type Deps } from './share-post.ts';
 
 /** Records the URL of the post Calvin made, the time, and the text as it went out. */

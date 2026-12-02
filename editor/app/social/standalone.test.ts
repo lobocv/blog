@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { PAGE } from '../domain/thread.ts';
-import { Refused } from './errors.ts';
+import { PAGE } from '../../domain/thread.ts';
+import { Refused } from '../errors.ts';
 import { chooseLink } from './choose-link.ts';
 import { preflight } from './open-share.ts';
 import { standaloneSubjects } from './share-post.ts';
 import { FIRST_ASK, listStandalones, setStandaloneLink, startStandalone } from './standalone.ts';
-import { FakeClock, FakeLiveChecker, MemoryIdeasFile, MemoryShareStore, MemoryShortLinks, MemorySocialStore, MemoryThreadStore } from './testing/fakes.ts';
+import { FakeClock, FakeLiveChecker, MemoryIdeasFile, MemoryShareStore, MemoryShortLinks, MemorySocialStore, MemoryThreadStore } from '../testing/fakes.ts';
 
 const thoughtsMd = '## Thoughts\n\n- 2026-11-24: [trellis] Graphs beat grep\n- 2026-11-23: Reviews are a symptom\n';
 

@@ -1,16 +1,16 @@
 // Claude on the share page: its own thread and session per post, separate from the post's
 // writing threads, so share talk doesn't fill up the writing conversation. Wired once for blog
 // posts and once for standalone posts, each with its own subjects, store and threads.
-import { checkPost } from '../domain/social/checks.ts';
-import { networks } from '../domain/social/networks/registry.ts';
-import { mediaFor, resolvePost } from '../domain/social/resolve.ts';
-import { sharePrompt } from '../domain/social/share-prompt.ts';
-import { markNoted, type ShareState, unnotedRewrite, type Version } from '../domain/social/social-post.ts';
-import { comment, PAGE, type Thread } from '../domain/thread.ts';
-import { createConversation } from './conversation.ts';
-import type { Agent, AgentTurn, Clock, ShareStore, ShareSubjects, ThreadStore } from './ports.ts';
+import { checkPost } from '../../domain/social/checks.ts';
+import { networks } from '../../domain/social/networks/registry.ts';
+import { mediaFor, resolvePost } from '../../domain/social/resolve.ts';
+import { sharePrompt } from '../../domain/social/share-prompt.ts';
+import { markNoted, type ShareState, unnotedRewrite, type Version } from '../../domain/social/social-post.ts';
+import { comment, PAGE, type Thread } from '../../domain/thread.ts';
+import { createConversation } from '../conversation.ts';
+import type { Agent, AgentTurn, Clock, ShareStore, ShareSubjects, ThreadStore } from '../ports.ts';
 import { fill, texts } from './share-post.ts';
-import type { SurfaceDeps, VoicePrompt } from './voice.ts';
+import type { SurfaceDeps, VoicePrompt } from '../voice.ts';
 
 type Deps = SurfaceDeps & {
   subjects: ShareSubjects;

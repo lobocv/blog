@@ -1,11 +1,11 @@
 // Claude's write_social_post tool: it saves a version straight away (social posts are Claude's to
 // write), and puts it on screen unless Calvin has typed since Claude's turn started.
-import { claudeWrote, type ImageChoice, type ShareState } from '../domain/social/social-post.ts';
-import { Refused } from './errors.ts';
-import type { Clock } from './ports.ts';
+import { claudeWrote, type ImageChoice, type ShareState } from '../../domain/social/social-post.ts';
+import { Refused } from '../errors.ts';
+import type { Clock } from '../ports.ts';
 import { clean } from './save-social-post.ts';
 import { changePost, type Deps } from './share-post.ts';
-import { type FeedbackDeps, logSocialProposal, type SurfaceDeps } from './voice.ts';
+import { type FeedbackDeps, logSocialProposal, type SurfaceDeps } from '../voice.ts';
 
 export type Written = { network: string; text: string; hashtags: string[]; figure?: string; alt?: string; claims?: string[] };
 

@@ -6,7 +6,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { startEditor } from './start-editor.ts';
 
 const port = 4440;
-const repo = resolve(import.meta.dirname, '..');
+const repo = resolve(import.meta.dirname, '../..');
 let editor: ChildProcess;
 let root: string;
 

@@ -53,11 +53,11 @@ test.beforeEach(async ({ context }) => {
   await new Promise<void>((r) => site.listen(0, '127.0.0.1', r));
   const origin = `http://127.0.0.1:${(site.address() as AddressInfo).port}`;
   // Claude is a fake that makes the tool calls in tools.json, then replays a recorded reply.
-  process.env.FAKE_CLAUDE_STREAM = join(import.meta.dirname, '../editor/infra/testdata/reply.jsonl');
+  process.env.FAKE_CLAUDE_STREAM = join(import.meta.dirname, '../infra/testdata/reply.jsonl');
   process.env.FAKE_CLAUDE_DELAY = '0';
   process.env.FAKE_CLAUDE_TOOLS = join(root, 'tools.json');
   process.env.FAKE_CLAUDE_ARGS = join(root, 'claude-args');
-  editor = await startEditor(root, port, '--no-preview', '--check-origin', origin, '--claude', join(import.meta.dirname, '../editor/infra/testdata/fake-claude.mjs'));
+  editor = await startEditor(root, port, '--no-preview', '--check-origin', origin, '--claude', join(import.meta.dirname, '../infra/testdata/fake-claude.mjs'));
 });
 
 test.afterEach(() => {

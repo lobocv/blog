@@ -1,10 +1,10 @@
 // Calvin's edits to a network's post, and its versions.
-import { cleanHashtag } from '../domain/social/hashtags.ts';
-import { resolvePost } from '../domain/social/resolve.ts';
-import { type Change, edit, markCopied, restore, type Version } from '../domain/social/social-post.ts';
-import type { Clock, VoiceLog } from './ports.ts';
+import { cleanHashtag } from '../../domain/social/hashtags.ts';
+import { resolvePost } from '../../domain/social/resolve.ts';
+import { type Change, edit, markCopied, restore, type Version } from '../../domain/social/social-post.ts';
+import type { Clock, VoiceLog } from '../ports.ts';
 import { changePost, type Deps } from './share-post.ts';
-import { logCopy, type SurfaceDeps } from './voice.ts';
+import { logCopy, type SurfaceDeps } from '../voice.ts';
 
 /** Hashtags as typed, cleaned, without blanks or repeats. */
 export const clean = (tags: string[]) => [...new Map(tags.map(cleanHashtag).filter(Boolean).map((t) => [t.toLowerCase(), t])).values()];

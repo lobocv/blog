@@ -1,11 +1,11 @@
 // Renders a network's image (its chosen figure, theme and shape) and writes it next to the text.
-import { figureUrl } from '../domain/figure-line.ts';
-import type { Shape } from '../domain/social/network.ts';
-import { networkById } from '../domain/social/networks/registry.ts';
-import { imageKey, resolvePost } from '../domain/social/resolve.ts';
-import type { FigureRef } from '../domain/social/social-post.ts';
-import { NotFound, Refused } from './errors.ts';
-import type { Clock, ImageRenderer, RenderTarget } from './ports.ts';
+import { figureUrl } from '../../domain/figure-line.ts';
+import type { Shape } from '../../domain/social/network.ts';
+import { networkById } from '../../domain/social/networks/registry.ts';
+import { imageKey, resolvePost } from '../../domain/social/resolve.ts';
+import type { FigureRef } from '../../domain/social/social-post.ts';
+import { NotFound, Refused } from '../errors.ts';
+import type { Clock, ImageRenderer, RenderTarget } from '../ports.ts';
 import { changePost, type Deps, fill } from './share-post.ts';
 
 /** Where the preview server shows a figure: the editor's one-figure page, showing an image when it is one. */

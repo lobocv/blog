@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Refused } from './errors.ts';
+import { Refused } from '../errors.ts';
 import { addThought, listThoughts, moveThoughtToIdeas, removeThought } from './thoughts.ts';
-import { FakeClock, MemoryIdeasFile } from './testing/fakes.ts';
+import { FakeClock, MemoryIdeasFile } from '../testing/fakes.ts';
 
 const md = '# Thoughts\n\n## Thoughts\n\n- 2026-11-21: [trellis] Graphs beat grep\n';
 

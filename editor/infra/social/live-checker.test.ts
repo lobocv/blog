@@ -1,8 +1,8 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { FakeLiveChecker } from '../app/testing/fakes.ts';
-import { liveCheckerContract } from './contracts/live-checker.ts';
+import { FakeLiveChecker } from '../../app/testing/fakes.ts';
+import { liveCheckerContract } from '../contracts/live-checker.ts';
 import { decodeEntities, HttpLiveChecker, metaTags } from './live-checker.ts';
 
 const card = (image: string) =>

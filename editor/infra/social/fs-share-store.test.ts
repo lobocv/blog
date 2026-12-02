@@ -2,9 +2,9 @@ import { cp, mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { Refused } from '../app/errors.ts';
-import { MemoryShareStore } from '../app/testing/fakes.ts';
-import { shareStoreContract } from './contracts/share-store.ts';
+import { Refused } from '../../app/errors.ts';
+import { MemoryShareStore } from '../../app/testing/fakes.ts';
+import { shareStoreContract } from '../contracts/share-store.ts';
 import { FsShareStore } from './fs-share-store.ts';
 
 shareStoreContract('memory', async () => new MemoryShareStore());

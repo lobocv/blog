@@ -5,7 +5,7 @@ import { NotFound, Refused } from '../app/errors.ts';
 import type { deleteDraft } from '../app/delete-draft.ts';
 import type { createDraft } from '../app/create-draft.ts';
 import type { addIdea, listIdeas, removeIdea } from '../app/ideas.ts';
-import type { addThought, listThoughts, moveThoughtToIdeas, removeThought } from '../app/thoughts.ts';
+import type { addThought, listThoughts, moveThoughtToIdeas, removeThought } from '../app/social/thoughts.ts';
 import type { listPosts } from '../app/list-posts.ts';
 import type { openPost } from '../app/open-post.ts';
 import type { savePost } from '../app/save-post.ts';
@@ -13,13 +13,13 @@ import type { scopeIdea } from '../app/scope-idea.ts';
 import type { settleSuggestion } from '../app/suggestions.ts';
 import type { watchPost } from '../app/watch-post.ts';
 import type { addComment, listThreads, replyToThread, resolveThread } from '../app/threads.ts';
-import type { markPosted, unmarkPosted } from '../app/mark-posted.ts';
-import type { openShare, preflight } from '../app/open-share.ts';
-import type { copiedSocialPost, restoreSocialPost, saveSocialPost } from '../app/save-social-post.ts';
-import type { renderShareImage, shareImage } from '../app/render-share-image.ts';
-import type { chooseLink } from '../app/choose-link.ts';
-import type { ShareConversation } from '../app/share-conversation.ts';
-import type { listStandalones, setStandaloneLink, startStandalone } from '../app/standalone.ts';
+import type { markPosted, unmarkPosted } from '../app/social/mark-posted.ts';
+import type { openShare, preflight } from '../app/social/open-share.ts';
+import type { copiedSocialPost, restoreSocialPost, saveSocialPost } from '../app/social/save-social-post.ts';
+import type { renderShareImage, shareImage } from '../app/social/render-share-image.ts';
+import type { chooseLink } from '../app/social/choose-link.ts';
+import type { ShareConversation } from '../app/social/share-conversation.ts';
+import type { listStandalones, setStandaloneLink, startStandalone } from '../app/social/standalone.ts';
 import {
   ChooseLink,
   Copied,

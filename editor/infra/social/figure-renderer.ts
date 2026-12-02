@@ -3,9 +3,9 @@
 // The figure is laid out at the post's column width in the chosen theme, with its info buttons
 // and side foliage hidden, then zoomed and padded in the page's background to the exact size.
 import { type Browser, chromium, type Page } from '@playwright/test';
-import type { ImageRenderer, RenderTarget } from '../app/ports.ts';
-import type { Size } from '../domain/social/network.ts';
-import type { Theme } from '../domain/social/social-post.ts';
+import type { ImageRenderer, RenderTarget } from '../../app/ports.ts';
+import type { Size } from '../../domain/social/network.ts';
+import type { Theme } from '../../domain/social/social-post.ts';
 
 /** The post's text column on the site, so a figure lays out as readers see it. */
 const COLUMN = 680;
