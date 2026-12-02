@@ -17,7 +17,11 @@ just verify        # everything the deploy checks: tests, type check, lint, buil
 just lint          # lints the active draft (or just lint <slug>)
 just lint-code     # lints the site, editor and shared code (ESLint)
 just deploy        # verify, then push master
+just sync          # refreshes the Trellis skills and guidance from the blog's Trellis server
+just claude        # syncs, then starts Claude Code
 ```
+
+Syncing needs the `trellis` command on `PATH`. If the sync fails, `just claude` still starts Claude Code.
 
 ## Publishing
 

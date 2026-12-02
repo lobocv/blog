@@ -22,7 +22,7 @@ matches the task before starting, and both when a task spans two.
 
 - Agents draft content when Calvin asks, and only he publishes it (see "Agents
   draft, Calvin publishes" in `docs/writing.md`): never set `draft: false`, push
-  to `master`, run `make deploy`, or post a social post
+  to `master`, run `just deploy`, or post a social post
 - Code work never writes or rewrites content as a side effect (eg use existing
   text for test fixtures)
 - No em-dashes in anything that ships: posts, pages, UI copy, docs
@@ -43,6 +43,8 @@ Run `just` to list the commands. The common ones:
   page, or straight on a post. `just verify-editor` runs its tests, including the browser test
 - `just lint` / `just lint <slug>`: mechanical checks on a post
   (`scripts/lint_post.py`)
+- `just sync`: refresh the Trellis skills and guidance copies from the blog's
+  Trellis server. `just claude` syncs, then starts Claude Code with any arguments
 - `just lint-code`: ESLint on the site, editor and shared code (`eslint.config.js`)
 - Single test file: `npx vitest run src/lib/rehype.test.ts`; single test: add
   `-t "<test name>"`

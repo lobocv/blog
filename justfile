@@ -75,3 +75,16 @@ deploy:
     git diff --quiet && git diff --cached --quiet || { echo "Uncommitted changes; commit first"; exit 1; }
     just verify
     git push origin master
+
+# The blog's Trellis server. Set TRELLIS_ENDPOINT to sync from another one.
+trellis_endpoint := env("TRELLIS_ENDPOINT", "http://127.0.0.1:5125/mcp")
+
+# Refresh this repo's Trellis skills, vision, rules, explanations and architecture from the blog's Trellis server.
+sync:
+    trellis sync --project . --endpoint {{ quote(trellis_endpoint) }}
+
+# Sync Trellis, then start Claude Code with any arguments. A failed sync (eg the Trellis server is down) doesn't stop the session.
+[positional-arguments]
+claude *args:
+    -@just sync
+    @claude "$@"

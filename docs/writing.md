@@ -62,14 +62,14 @@ about something that didn't happen.
   through its tools: `write_first_draft` while the article is empty, then
   `suggest_edit`, which he accepts, tweaks or rejects. Outside the editor (eg
   Claude Code in a terminal), don't draft: ask him to open the article with
-  `make write POST=<slug>` and ask for the draft there
+  `just write <slug>` and ask for the draft there
 
 ### Publishing is Calvin's
 
 Never:
 
 - Set `draft: false` on an article or project page
-- Push to `master` or run `make deploy`. Either one publishes everything on
+- Push to `master` or run `just deploy`. Either one publishes everything on
   `master`, including site copy, which has no draft flag
 - Post a social post or mark one as posted
 
