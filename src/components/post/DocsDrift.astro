@@ -70,8 +70,8 @@ const lanes = [
 
 <script>
   type Commit = { hash: string; msg: string; files: string[]; topics: string[]; breaks: string[]; found: string[] };
-  const LANE_CATCHUP_MS = 1000;
-  const COMMIT_CADENCE_MS = 1700;
+  const MID_LANE_CATCHUP_MS = 1000;
+  const GRAPH_LANE_CATCHUP_MS = 1700;
   const PLAYBACK_STEP_MS = 2600;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -129,8 +129,8 @@ const lanes = [
       // the commit lands: its parts go wrong everywhere, then each lane catches up (or doesn't)
       traces.forEach(t => { void t.offsetWidth; t.classList.add('run'); });
       paint(c, false, false, true);
-      timers.push(window.setTimeout(() => paint(c, true, false, true), LANE_CATCHUP_MS));
-      timers.push(window.setTimeout(() => paint(c, true, true, true), COMMIT_CADENCE_MS));
+      timers.push(window.setTimeout(() => paint(c, true, false, true), MID_LANE_CATCHUP_MS));
+      timers.push(window.setTimeout(() => paint(c, true, true, true), GRAPH_LANE_CATCHUP_MS));
     };
 
     const play = () => {
