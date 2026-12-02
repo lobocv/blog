@@ -32,7 +32,7 @@ function gen(seed) {
     for (let i = 0; i <= n; i++) { const t = i / n, a = ang + curl * t * t; const p = i ? pts[i - 1] : [x, y, ang]; pts.push(i ? [p[0] + Math.cos(a) * len / n, p[1] + Math.sin(a) * len / n, a] : [x, y, ang]); }
     let d = `M${f(x)},${f(y)}` + pts.map(p => `L${f(p[0])},${f(p[1])}`).join('') + pts.slice().reverse().map(p => `L${f(p[0] + 1)},${f(p[1] + 1)}`).join('') + 'Z';
     for (let i = 1; i < n; i++) {
-      const [px, py, a] = pts[i], t = i / n, L2 = len * .2 * Math.pow(1 - t, .7) + 2, w = L2 * .22;
+      const [px, py, a] = pts[i], t = i / n, L2 = len * .2 * Math.pow(1 - t, .7) + 2;
       for (const sgn of [-1, 1]) {
         d += leaf(px, py, L2 * 1.15, a + sgn * 1.0, .38);
       }

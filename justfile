@@ -43,8 +43,12 @@ check-urls:
 check-links:
     npm run check:links
 
+# Lint the site, editor and shared code (ESLint)
+lint-code: deps
+    npm run lint:code
+
 # Everything the deploy checks, plus the type check
-verify: test typecheck build check-urls check-links
+verify: test typecheck lint-code build check-urls check-links
 
 # The editor's unit tests and its end-to-end test
 verify-editor: test typecheck

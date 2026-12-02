@@ -10,7 +10,7 @@ describe('blockAt', () => {
     [7, 6],
     [10, 9],
     [40, 12],
-  ])('line %i is in the block starting on %i', (line, want) => expect((blockAt(blocks, line) as any).line).toBe(want));
+  ])('line %i is in the block starting on %i', (line, want) => expect(blockAt(blocks, line)?.getAttribute('data-line')).toBe(String(want)));
   it('is undefined above the first block', () => expect(blockAt(blocks, 2)).toBeUndefined());
   it('picks the inner block when two start on the same line (eg an image in its paragraph)', () => {
     const [p, img] = [el(6), el(6)];

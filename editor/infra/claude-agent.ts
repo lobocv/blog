@@ -18,23 +18,25 @@ export class StreamReader {
 
   /** The events for one line of output. */
   read(line: string): AgentEvent[] {
-    let msg: Record<string, any>;
+    let msg: Record<string, unknown>;
     try {
-      msg = JSON.parse(line);
+      msg = JSON.parse(line) as Record<string, unknown>;
     } catch {
       return [];
     }
-    if (msg.session_id) this.session = msg.session_id;
+    if (msg.session_id) this.session = msg.session_id as string;
     if (msg.type === 'result') {
       this.result = { text: typeof msg.result === 'string' ? msg.result : this.#text, error: Boolean(msg.is_error) };
       return [];
     }
     if (msg.type !== 'stream_event' || msg.parent_tool_use_id) return [];
-    const e = msg.event ?? {};
+    const e = (msg.event ?? {}) as Record<string, unknown>;
     if (e.type === 'message_start') this.#text = '';
-    if (e.type === 'content_block_start' && e.content_block?.type === 'tool_use') return [{ type: 'tool', name: e.content_block.name }];
-    if (e.type === 'content_block_delta' && e.delta?.type === 'text_delta') {
-      this.#text += e.delta.text;
+    const contentBlock = e.content_block as Record<string, unknown> | undefined;
+    if (e.type === 'content_block_start' && contentBlock?.type === 'tool_use') return [{ type: 'tool', name: contentBlock.name as string }];
+    const delta = e.delta as Record<string, unknown> | undefined;
+    if (e.type === 'content_block_delta' && delta?.type === 'text_delta') {
+      this.#text += delta.text as string;
       return [{ type: 'text', text: this.#text }];
     }
     return [];
@@ -92,6 +94,7 @@ export class ClaudeAgent implements Agent {
     ];
     // Started from inside a Claude Code session (eg while testing), the CLI would think it's nested.
     const { CLAUDECODE: _, ...env } = process.env;
+    void _;
     const child = spawn(this.#command, args, { cwd: this.#root, env, stdio: ['ignore', 'pipe', 'pipe'] });
     const stop = () => child.kill('SIGINT');
     signal.addEventListener('abort', stop);

@@ -90,6 +90,7 @@ export function markPosted(post: SocialPost, posted: { url: string; at: string; 
 
 export function clearPosted(post: SocialPost): SocialPost {
   const { posted: _, ...rest } = post;
+  void _;
   return { ...rest, status: 'ready' };
 }
 

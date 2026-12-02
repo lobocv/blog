@@ -76,6 +76,7 @@ export function settle(threads: Thread[], id: string, status: 'accepted' | 'reje
     const messages = t.messages.map((m) => (m.suggestion?.id === id ? { ...m, suggestion: settled } : m));
     if (status !== 'accepted' || !t.anchor) return { ...t, messages };
     const { lost: _, ...rest } = t;
+    void _;
     return { ...rest, messages, anchor: { ...t.anchor, quote: followEdit(t.anchor.quote, s.find, settled.replace) } };
   });
   return found ? next : undefined;

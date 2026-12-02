@@ -35,14 +35,15 @@ matches the task before starting, and both when a task spans two.
 Run `just` to list the commands. The common ones:
 
 - `just dev`: local server on http://localhost:4321, drafts included
-- `just verify`: everything the deploy checks (unit tests, `astro check`, clean
-  build, old-URL check, link check)
+- `just verify`: everything the deploy checks (unit tests, `astro check`, ESLint,
+  clean build, old-URL check, link check)
 - `just deploy`: refuses off `master` or with uncommitted changes, runs `verify`,
   then pushes
 - `just write` / `just write <slug>`: open the writing editor on the posts
   page, or straight on a post. `just verify-editor` runs its tests, including the browser test
 - `just lint` / `just lint <slug>`: mechanical checks on a post
   (`scripts/lint_post.py`)
+- `just lint-code`: ESLint on the site, editor and shared code (`eslint.config.js`)
 - Single test file: `npx vitest run src/lib/rehype.test.ts`; single test: add
   `-t "<test name>"`
 

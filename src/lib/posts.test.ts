@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import type { CollectionEntry } from 'astro:content';
 import { formatDate, readingMinutes, categorySlug, categoryCounts, neighbours, pickTocHeadings, sortPosts } from './posts';
 
 const post = (id: string, categories: string[] = [], date?: string) =>
-  ({ id, data: { title: id, draft: false, categories, date: date ? new Date(date) : undefined } }) as any;
+  ({ id, data: { title: id, draft: false, categories, date: date ? new Date(date) : undefined } }) as unknown as CollectionEntry<'posts'>;
 
 describe('formatDate', () => {
   it('formats in UTC so western time zones do not show the previous day', () => {

@@ -146,7 +146,10 @@ function sourceHandle(view: EditorView): SourceHandle {
       return view.state.doc.toString() === before.slice(0, from) + insert + before.slice(to);
     },
     reloadFigures: () => {
-      for (const frame of view.dom.querySelectorAll<HTMLIFrameElement>('.cm-figure iframe')) frame.src = frame.src;
+      for (const frame of view.dom.querySelectorAll<HTMLIFrameElement>('.cm-figure iframe')) {
+        const src = frame.src;
+        frame.src = src;
+      }
     },
     setText: (next) => {
       const c = change(view.state.doc.toString(), next);

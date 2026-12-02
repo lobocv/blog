@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import type { CollectionEntry } from 'astro:content';
 import { buildFeed } from './feed';
 
-const post = (id: string, title: string, date: string, summary: string) => ({ id, data: { title, date: new Date(date), summary, categories: [], draft: false } }) as any;
+const post = (id: string, title: string, date: string, summary: string) => ({ id, data: { title, date: new Date(date), summary, categories: [], draft: false } }) as unknown as CollectionEntry<'posts'>;
 
 describe('buildFeed', () => {
   const xml = buildFeed([post('golang_testing', 'Testing & Go', '2022-10-01', 'A <b>summary</b>')], 'https://blog.lobocv.com');

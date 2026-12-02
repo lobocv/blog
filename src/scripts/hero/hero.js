@@ -6,7 +6,6 @@ import { saveTheme, setThemeHandler } from '../theme';
 export function initHero() {
   const W = 1600, BOTTOM = 1500;
   const scene = document.getElementById('scene');
-  const f = n => Math.round(n * 10) / 10;
 
   // Builds the whole scene for one time of day into its own container
   function buildScene(DAY) {
@@ -193,9 +192,6 @@ export function initHero() {
   layer(0.18, `<path d="${r1.d}" fill="#2b3866"/>`);
   layer(0.26, `<path d="${r2.d}" fill="#212c55"/>`);
 
-  // Low-frequency noise for terrain tone variation
-  const nz = (x, y) => (Math.sin(x / 140 + Math.cos(y / 90)) + Math.sin(y / 60 + x / 310) + Math.cos((x + y) / 210)) / 3;
-
   // River centreline: Catmull-Rom through hand-placed points (emerges from a notch, meanders, exits bottom right)
   const RP = [[905,474],[930,500],[880,540],[930,590],[1060,640],[1100,700],[1040,770],[1120,850],[1290,940],[1380,1060],[1420,1500]];
   function cr(t) {
@@ -205,9 +201,7 @@ export function initHero() {
     return [c(0), c(1)];
   }
   const riverPts = []; for (let i = 0; i <= 400; i++) riverPts.push(cr(i / 400));
-  const V0 = 466, VH = BOTTOM - V0;
-  const hwAt = y => 1.5 + 120 * Math.pow(Math.max(0, (y - V0) / 700), 1.5);
-  const distToRiver = (x, y) => { let m = 1e9; for (let i = 0; i < riverPts.length; i += 2) { const dx = riverPts[i][0] - x, dy = (riverPts[i][1] - y) * 2.2; const d = dx * dx + dy * dy; if (d < m) m = d; } return Math.sqrt(m); };
+  const V0 = 466;
 
   // Forested mid ridge with a notch where the river comes out
   const mid = ridgePath(470, 14, .6, x => -22 * Math.exp(-Math.pow((x - 905) / 70, 2)) * -1 + 10 * Math.sin(x / 300));
@@ -243,7 +237,7 @@ export function initHero() {
   const ROWS = 110, X0 = -300, X1 = 1900, STEP = 10;
   let valley = `<rect x="-300" y="${V0}" width="2200" height="${BOTTOM}" fill="#26335f"/>`;
   let grads = '', fx = '';
-  const glints = [], glintList = [], treeList = [];
+  const glintList = [], treeList = [];
   const riverSeg = r => {
     if (r < 0) return '';
     const z = Math.pow(r / ROWS, .85), z2 = Math.pow((r + 1) / ROWS, .85);
@@ -569,8 +563,6 @@ export function initHero() {
   }
 
   // Day / night: build each scene on first use, crossfade between them
-  const forced = new URLSearchParams(location.search).get('time');
-  const hour = new Date().getHours();
   let isDay = document.documentElement.dataset.time === 'day';
   const toggle = document.getElementById('toggle');
   let current = null, busy = false;

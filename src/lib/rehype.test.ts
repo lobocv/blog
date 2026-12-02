@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { Root } from 'hast';
 import { fromHtml } from 'hast-util-from-html';
 import { toHtml } from 'hast-util-to-html';
 import { rehypeCaptions, rehypeHeadingAnchors } from './rehype.mjs';
 
-const run = (plugin: () => (tree: any) => void, html: string) => {
+const run = (plugin: () => (tree: Root) => void, html: string) => {
   const tree = fromHtml(html, { fragment: true });
   plugin()(tree);
   return toHtml(tree).replace(/\n/g, '');
@@ -16,9 +17,9 @@ describe('rehypeCaptions', () => {
   });
 
   it('handles an image written as raw HTML in the Markdown', () => {
-    const tree: any = { type: 'root', children: [
+    const tree = { type: 'root', children: [
       { type: 'raw', value: '<img alt="A" src="a.svg"/>' }, { type: 'text', value: '\n' },
-      fromHtml('<p><strong>Figure 1: Flow</strong></p>', { fragment: true }).children[0]] };
+      fromHtml('<p><strong>Figure 1: Flow</strong></p>', { fragment: true }).children[0]] } as unknown as Root;
     rehypeCaptions()(tree);
     expect(toHtml(tree, { allowDangerousHtml: true })).toBe('<figure><img alt="A" src="a.svg"/><figcaption><span class="label">Figure 1:</span> Flow</figcaption></figure>');
   });
