@@ -1,0 +1,36 @@
+/* The shared look of the animated topic-graph figures (GraphQueries, RootToExplanation): topics, part-of
+   lines, the line of text that says what each stage shows, and the stage dots. Data and the stage
+   player are in topic-graph.ts. Each figure styles its own stages on top of this. */
+
+.tg-map {
+  --tg-weak: color-mix(in srgb, var(--fig-good) 16%, var(--sheet));
+  --tg-weak-line: color-mix(in srgb, var(--fig-good) 45%, var(--sheet));
+  --tg-mid: color-mix(in srgb, var(--fig-good) 42%, var(--sheet));
+  display: block; width: 100%; height: auto; overflow: hidden; border-radius: 10px;
+}
+.tg-edge { stroke: var(--fig-muted); stroke-opacity: .35; stroke-width: 1.25; transition: stroke-opacity .7s, opacity .7s; }
+.tg-node rect { fill: var(--sheet); stroke: var(--line); stroke-width: 1.25; transition: fill .6s, stroke .6s, stroke-opacity .6s; }
+.tg-node text { font: 13px "JetBrains Mono", monospace; fill: var(--ink-2); text-anchor: middle; transition: fill .6s, fill-opacity .6s; }
+.tg-node { transition: opacity .7s; }
+/* a topic outside the story steps back, but stays solid so lines never show through it */
+.tg-node.dim rect { stroke-opacity: .4; }
+.tg-node.dim text { fill-opacity: .35; }
+/* labels on lines get an outline in the background colour, so lines never cut through them */
+.tg-halo { stroke: var(--raise); stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; }
+@keyframes tg-pulse { 0% { stroke-width: 1.25; } 40% { stroke-width: 4; } 100% { stroke-width: 1.25; } }
+
+/* one sentence per stage, all in one cell so the height never jumps */
+.tg-say { display: grid; margin: 14px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); text-align: center; }
+.tg-say span { grid-area: 1 / 1; opacity: 0; transition: opacity .4s; }
+[data-stage="0"] .tg-say [data-s="0"], [data-stage="1"] .tg-say [data-s="1"], [data-stage="2"] .tg-say [data-s="2"],
+[data-stage="3"] .tg-say [data-s="3"], [data-stage="4"] .tg-say [data-s="4"], [data-stage="5"] .tg-say [data-s="5"] { opacity: 1; transition-delay: .1s; }
+
+.tg-dots { display: flex; justify-content: center; gap: 2px; margin-top: 8px; }
+.tg-dots button { width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+.tg-dots button::before { content: ""; display: block; width: 7px; height: 7px; margin: auto; border-radius: 50%; background: var(--line); transition: background .3s, transform .3s; }
+.tg-dots button[aria-pressed="true"]::before { background: var(--accent); transform: scale(1.3); }
+.tg-dots button:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-radius: 50%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tg-fig *, .tg-fig *::before { transition: none !important; animation: none !important; }
+}

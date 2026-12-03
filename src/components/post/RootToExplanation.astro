@@ -1,84 +1,134 @@
 ---
-// How an explanation is written from one root topic, one step at a time (Steps): the root and its
-// part-of descendants, the files their anchors point to, then the explanation the agent writes, with a
-// section per part listing its code. Used on the from_concept_to_code_with_topic_graphs post.
+// How an explanation is written from one root topic, as one animated journey on the same graph as
+// GraphQueries (topic-graph.ts): the root lights up, part-of lines light up down to each descendant,
+// each topic's anchored files drop into a list one topic at a time, the list becomes the explanation
+// with a section per topic, then each section gets the revision it was checked against. Plays once
+// when scrolled into view; the dots jump to any stage and the replay button starts over. Without JS,
+// or with reduced motion, it shows the end state. Used on the from_concept_to_code_with_topic_graphs post.
 import Figure from '../figure/Figure.astro';
-import Steps from '../figure/Steps.astro';
+import ReplayButton from '../figure/ReplayButton.astro';
+import { nodes, at, partOf, readingTimes, H } from './topic-graph';
+import './topic-graph.css';
 
-const topics = [
-  { id: 'orders', root: true, files: ['orders/order.go'] },
-  { id: 'checkout', files: ['orders/checkout.go', 'orders/checkout_test.go'] },
-  { id: 'payments', files: ['payments/charge.go', 'payments/stripe.go'] },
-  { id: 'refunds', files: ['refunds/refund.go'] },
-];
+const ROOT = 'orders';
+const kids = partOf.filter(([, parent]) => parent === ROOT).map(([child]) => child);
+const tree = new Set([ROOT, ...kids]);
+const edges = partOf.map(([a, b]) => ({ x1: at(a).x, y1: at(a).y, x2: at(b).x, y2: at(b).y, walk: tree.has(a) && tree.has(b) }));
+// the walk down part-of: one child after another, seconds apart
+const WALK = 0.8;
+const walkDelay = (id: string) => 0.3 + kids.indexOf(id) * WALK;
+
+// the explanation: the overview covers the root's own files, then one section per child topic
 const sections = [
-  { heading: 'Checkout', code: 'orders/checkout.go' },
-  { heading: 'Payments', code: 'payments/' },
-  { heading: 'Refunds', code: 'refunds/refund.go' },
+  { topic: 'orders', heading: 'Overview', files: ['orders/order.go'] },
+  { topic: 'checkout', heading: '## Checkout', files: ['orders/checkout.go', 'orders/cart.go', 'orders/checkout_test.go'] },
+  { topic: 'refunds', heading: '## Refunds', files: ['refunds/refund.go'] },
+  { topic: 'shipping', heading: '## Shipping', files: ['shipping/rates.go', 'shipping/labels.go'] },
+];
+const files = sections.flatMap(s => s.files.map(path => ({ path, topic: s.topic })));
+const reading = readingTimes(files);
+const delayOf = (path: string) => reading.delays[files.findIndex(f => f.path === path)];
+// writing: one section after another, seconds apart
+const WRITE = 1.1;
+const writeDelay = (i: number) => 0.5 + i * WRITE;
+const stages = [
+  'Start at a root topic.',
+  'Follow part-of links down to every descendant.',
+  'Their anchors give the list of files to read, and nothing more.',
+  'The agent writes one explanation, with a section per part that lists its code.',
+  'Each section records the commit it was last checked against.',
 ];
 ---
-<Figure class="re" aria-label="The root topic orders has three part-of children: checkout, payments and refunds. Each topic's anchors point to its files, such as orders/checkout.go and payments/stripe.go. The agent reads those files and writes one explanation, orders.md, with an overview and a section each for checkout, payments and refunds. Every section lists its code and the revision it was checked against.">
-  <Steps labels={['root topic', 'anchored files', 'explanation']}>
-    <div class="fig-panels">
-      <div data-s="0" class="on">
-        <p class="fig-say">Start at the root and follow <code>part-of</code> links down to every descendant.</p>
-        <ul class="re-tree">
-          {topics.map(t => <li class:list={{ root: t.root }}><span class:list={['fig-chip', { lit: t.root }]}>{t.id}</span></li>)}
-        </ul>
-      </div>
-      <div data-s="1">
-        <p class="fig-say">Their anchors give the list of files to read, and nothing more.</p>
-        <ul class="re-files">
-          {topics.map(t => (
-            <li>
-              <span class="fig-chip">{t.id}</span>
-              <span class="re-arrow" aria-hidden="true">→</span>
-              <span class="re-list">{t.files.map(f => <span>{f}</span>)}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div data-s="2">
-        <p class="fig-say">The agent writes one explanation, with a section per part that lists its code.</p>
-        <div class="re-doc">
-          <p class="re-docname">orders.md</p>
-          <div class="re-sec"><span class="re-h">Overview</span></div>
-          {sections.map(s => (
-            <div class="re-sec">
-              <span class="re-h">## {s.heading}</span>
-              <span class="re-meta">code: {s.code} · revision: 8e1f0c4</span>
-            </div>
-          ))}
-        </div>
+<Figure class="re tg-fig at-1 at-2 at-3 at-4" data-stage="4" aria-label="The root topic orders lights up, then its part-of children checkout, refunds and shipping. Each topic's anchors give its files, such as orders/checkout.go and shipping/rates.go, which drop into a list one topic at a time. The list becomes one explanation, orders.md: an overview for the root's own file, then a section each for checkout, refunds and shipping listing its code. Each section ends with the revision it was checked against.">
+  <ReplayButton label="Play it again" title="Play again" />
+  <div class="re-grid">
+    <div class="re-side">
+      <p class="re-label"><span class="re-l1">files to read</span><span class="re-l2">orders.md</span></p>
+      <div class="re-doc">
+        {sections.map((s, i) => (
+          <div class="re-sec" style={`--w: ${writeDelay(i)}s; --r: ${0.3 + Math.max(0, i - 1) * 0.4}s`}>
+            <div class="re-fold re-h"><span>{s.heading}</span></div>
+            {s.files.map(f => <p class="re-file" style={`--d: ${delayOf(f)}s`}>{f}</p>)}
+            {i > 0 && <div class="re-fold re-rev"><span>revision: 8e1f0c4</span></div>}
+          </div>
+        ))}
       </div>
     </div>
-  </Steps>
+
+    <div class="re-stage">
+      <svg class="tg-map" viewBox="0 0 480 330" aria-hidden="true">
+        {edges.map(e => <line class="tg-edge" x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} />)}
+        {kids.map(k => <line class="re-walk" x1={at(ROOT).x} y1={at(ROOT).y} x2={at(k).x} y2={at(k).y} pathLength="1" style={`--k: ${walkDelay(k)}s`} />)}
+        {nodes.map(n => {
+          const g = reading.group(n.id);
+          const sec = sections.findIndex(s => s.topic === n.id);
+          return (
+            <g class:list={['tg-node', { root: n.id === ROOT, kid: kids.includes(n.id), dim: !tree.has(n.id) }]}
+              style={tree.has(n.id) ? `--k: ${n.id === ROOT ? 0 : walkDelay(n.id) + 0.4}s; --g: ${g!.start}s; --n: ${g!.n}; --w: ${writeDelay(sec)}s` : undefined}>
+              <rect x={n.x - n.w / 2} y={n.y - H / 2} width={n.w} height={H} rx="7" />
+              <text x={n.x} y={n.y + 4.5}>{n.id}</text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  </div>
+  <p class="tg-say" aria-live="polite">{stages.map((s, i) => <span data-s={i}>{s}</span>)}</p>
+  <div class="tg-dots" role="group" aria-label="Stages">
+    {stages.map((s, i) => <button type="button" data-s={i} aria-label={s} aria-pressed={i === stages.length - 1 ? 'true' : 'false'}></button>)}
+  </div>
 </Figure>
 
+<script>
+  import { playStages } from './topic-graph';
+  document.querySelectorAll<HTMLElement>('.re').forEach(fig => playStages(fig, { holds: [1800, 3200, 8000, 5400] }));
+</script>
+
 <style>
-  .re .fig-say code { font-size: .9em; }
+  .re-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 20px; align-items: start; }
+  .re-stage { min-width: 0; }
+  /* room for the finished document from the start, so the figure never grows */
+  .re-side { min-height: 322px; }
 
-  /* the tree: children indented, with part-of guide lines up to the root */
-  .re-tree { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-  .re .re-tree li { position: relative; margin: 0; padding-left: 26px; }
-  .re .re-tree li.root { padding-left: 0; }
-  .re-tree li:not(.root)::before { content: ""; position: absolute; left: 10px; top: -24px; bottom: 50%; width: 12px; border-left: 1.25px solid var(--fig-muted); border-bottom: 1.25px solid var(--fig-muted); opacity: .6; }
+  /* the label swaps from the list to the document's name once writing starts */
+  .re-label { display: grid; margin: 0 0 8px; font: 600 11px "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--fig-muted); }
+  .re-label span { grid-area: 1 / 1; transition: opacity .5s; }
+  .re-l2 { opacity: 0; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ink); }
+  .re.at-2 .re-l1 { color: var(--fig-good); }
+  .re.at-3 .re-l1 { opacity: 0; }
+  .re.at-3 .re-l2 { opacity: 1; transition-delay: .3s; }
 
-  .re-files { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-  .re .re-files li { display: grid; grid-template-columns: 96px 18px minmax(0, 1fr); align-items: center; margin: 0; }
-  .re-files .fig-chip { justify-self: start; }
-  .re-arrow { font: 12px "JetBrains Mono", monospace; color: var(--fig-muted); }
-  .re-list { display: flex; flex-wrap: wrap; gap: 0 14px; min-width: 0; font: 12px/1.6 "JetBrains Mono", monospace; color: var(--ink-2); }
+  /* the list, then the document: its frame and section headings unfold around the files */
+  .re-doc { padding: 6px 0; border: 1px solid transparent; border-radius: 10px; transition: border-color .6s, background .6s, padding .6s; }
+  .re.at-3 .re-doc { padding: 6px 10px; border-color: var(--fig-good); background: var(--fig-good-soft); }
+  .re-file { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px/1.65 "JetBrains Mono", monospace; color: var(--ink-2); opacity: 0; transform: translateX(16px); transition: opacity .45s, transform .45s, padding .6s, color .6s; }
+  .re.at-2 .re-file { opacity: 1; transform: none; transition-delay: var(--d); }
+  .re.at-3 .re-file { padding-left: 10px; color: var(--fig-muted); transition-delay: var(--w); }
 
-  .re-doc { display: flex; flex-direction: column; gap: 6px; max-width: 460px; padding: 10px 12px; border: 1px solid var(--fig-good); border-radius: 10px; background: var(--fig-good-soft); }
-  .re-docname { margin: 0 0 2px; font: 600 13px "JetBrains Mono", monospace; color: var(--ink); }
-  .re-sec { display: flex; flex-direction: column; min-width: 0; padding: 4px 8px; border-radius: 6px; background: var(--sheet); }
-  .re-h { font: 600 12px/1.5 "JetBrains Mono", monospace; color: var(--ink); }
-  .re-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px/1.45 "JetBrains Mono", monospace; color: var(--fig-muted); }
+  .re-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .6s, opacity .5s; }
+  .re-fold > span { min-height: 0; overflow: hidden; white-space: nowrap; }
+  .re-h > span { font: 600 12.5px/1.8 "JetBrains Mono", monospace; color: var(--ink); }
+  .re.at-3 .re-h { grid-template-rows: 1fr; opacity: 1; transition-delay: var(--w); }
+  .re-rev > span { padding-left: 10px; font: 11px/1.6 "JetBrains Mono", monospace; color: var(--fig-good); }
+  .re.at-4 .re-rev { grid-template-rows: 1fr; opacity: 1; transition-delay: var(--r); }
 
-  @media (max-width: 560px) {
-    .re .re-files li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-    .re-arrow { display: none; }
-    .re-list { padding-left: 8px; }
+  /* the graph: the root, then the walk down part-of to each child */
+  .re .root rect { fill: var(--fig-good); stroke: var(--fig-good); }
+  .re .root text { fill: var(--sheet); font-weight: 600; }
+  .re.at-1 .kid rect { fill: var(--tg-mid); stroke: var(--fig-good); transition-delay: var(--k); }
+  .re.at-1 .kid text { fill: var(--ink); transition-delay: var(--k); }
+  .re-walk { stroke: var(--fig-good); stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .6s ease-out; }
+  .re.at-1 .re-walk { stroke-dashoffset: 0; transition-delay: var(--k); }
+  .re .tg-edge { stroke-opacity: .2; }
+
+  /* each topic pulses once per file while its files drop into the list, then once as its section is written */
+  .re[data-stage="2"] :is(.root, .kid) rect { animation: tg-pulse .5s ease-in-out var(--g) var(--n) both; }
+  .re[data-stage="3"] :is(.root, .kid) rect { animation: re-pulse .7s ease-in-out var(--w) both; }
+  @keyframes re-pulse { 0% { stroke-width: 1.25; } 40% { stroke-width: 4; } 100% { stroke-width: 1.25; } }
+
+  @media (max-width: 640px) {
+    .re-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .re-stage { order: 1; }
+    .re-side { order: 2; min-height: 300px; }
   }
 </style>
