@@ -55,9 +55,9 @@ verify-editor: test typecheck
     npx playwright install chromium
     npx playwright test
 
-# Open the writing editor on the posts page, or on one article: just write <slug>
+# Open the writing editor on the posts page, or on one article: just write <slug>. Runs under Infisical for the Buffer key
 write slug="": deps
-    node editor/main.ts --open {{ if slug == "" { "" } else { "--post " + quote(slug) } }}
+    infisical run -- node editor/main.ts --open {{ if slug == "" { "" } else { "--post " + quote(slug) } }}
 
 # Lint the active draft, or one article or project page: just lint <slug>, just lint projects/<slug>
 lint slug="":

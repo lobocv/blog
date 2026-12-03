@@ -59,6 +59,7 @@ export const bluesky: Network = {
   // The link shows in the post, cut after 13 characters of path; a short link shows whole.
   defaultLink: 'short',
   utmSource: 'bluesky',
+  bufferService: 'bluesky',
 
   guide: [
     'Plain text, no Markdown. 300 characters in all; the link shows (and counts) as its domain and',

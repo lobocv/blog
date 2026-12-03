@@ -6,6 +6,7 @@ import { openShare, preflight } from './open-share.ts';
 import { copiedSocialPost, restoreSocialPost, saveSocialPost } from './save-social-post.ts';
 import { renderShareImage, shareImage } from './render-share-image.ts';
 import { chooseLink } from './choose-link.ts';
+import { writeSocialPost } from './write-social-post.ts';
 import { FakeClock, FakeLiveChecker, FakeRenderer, MemoryPostLibrary, MemoryShareStore, MemoryShortLinks, MemoryVoiceLog } from '../testing/fakes.ts';
 
 const live = '---\ntitle: "Live post"\nsummary: "What it says."\ndraft: false\ndate: 2026-11-24\ncategories: ["AI", "Architecture"]\n---\nBody.';
@@ -101,6 +102,25 @@ describe('saveSocialPost', () => {
     expect(share.texts.get('live')).toEqual({ linkedin: `Hook.\n\n${link}\n\n#AI #SoftwareArchitecture #AIAgents #SystemDesign #SoftwareEngineering` });
   });
 
+  it('refuses edits to a scheduled post without changing share state or creating a short link', async () => {
+    const { deps, share } = setup();
+    await share.update('live', () => ({ state: { schemaVersion: 1, networks: {
+      linkedin: { text: 'Held text', status: 'scheduled', versions: [{ text: 'Earlier', hashtags: [], author: 'calvin', at: '2026-11-25T12:00:00.000Z' }], scheduled: { at: '2026-11-26T09:00:00.000Z', id: 'buffer-1', text: 'Held text' } },
+    } }, texts: { linkedin: 'Held text' } }));
+    const before = structuredClone(await share.load('live'));
+    await expect(saveSocialPost(deps)('live', 'linkedin', { text: 'Changed' })).rejects.toThrow('post is scheduled');
+    await expect(restoreSocialPost({ ...deps, clock: deps.clock })('live', 'linkedin', 0, { text: 'On screen' })).rejects.toThrow('post is scheduled');
+    await expect(writeSocialPost({ ...deps, turnStart: () => ({ linkedin: 'Held text' }), turnOf: () => undefined })('live', { network: 'linkedin', text: 'Claude changed it', hashtags: [] })).rejects.toThrow('post is scheduled');
+    const links = new MemoryShortLinks();
+    const choose = chooseLink({ ...deps, links, randomBytes: () => new Uint8Array(6) });
+    await expect(choose('live', 'linkedin', 'short')).rejects.toThrow('post is scheduled');
+    const renderer = new FakeRenderer();
+    await expect(renderShareImage({ ...deps, renderer, origin: async () => 'http://127.0.0.1:4402' })('live', 'linkedin')).rejects.toThrow('post is scheduled');
+    expect(await share.load('live')).toEqual(before);
+    expect(links.links).toEqual({});
+    expect(renderer.calls).toEqual([]);
+  });
+
   it('cleans hashtags and drops repeats', async () => {
     const { deps } = setup();
     const state = await saveSocialPost(deps)('live', 'linkedin', { hashtags: ['#System Design', 'systemdesign', ' ', 'Go'] });
@@ -155,6 +175,17 @@ describe('markPosted', () => {
 
   it('refuses something that isn\'t a link', async () => {
     await expect(markPosted(setup().deps)('live', 'linkedin', 'not a url')).rejects.toBeInstanceOf(Refused);
+  });
+
+  it('does not let manual posted controls replace a scheduled post', async () => {
+    const { deps, share } = setup();
+    await saveSocialPost(deps)('live', 'linkedin', { text: 'Out.', hashtags: [] });
+    const state = share.states.get('live')!;
+    state.networks.linkedin.status = 'scheduled';
+    state.networks.linkedin.scheduled = { at: '2026-11-26T09:00:00.000Z', id: 'buffer-1', text: 'Out.' };
+    share.states.set('live', state);
+    await expect(markPosted(deps)('live', 'linkedin', 'https://www.linkedin.com/feed/update/urn:li:activity:1/')).rejects.toBeInstanceOf(Refused);
+    await expect(unmarkPosted(deps)('live', 'linkedin')).rejects.toBeInstanceOf(Refused);
   });
 });
 

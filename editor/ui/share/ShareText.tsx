@@ -14,11 +14,12 @@ type Props = {
   onChange: (text: string) => void;
   marks: Mark[];
   label: string;
+  readOnly?: boolean;
   handle?: { current: ShareTextHandle | undefined };
 };
 
 /** Owns its document after mounting; `setText` replaces it (eg on Restore), and ⌘Z undoes that. */
-export function ShareText({ text, onChange, marks, label, handle }: Props) {
+export function ShareText({ text, onChange, marks, label, handle, readOnly = false }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView>(undefined);
   const changed = useRef(onChange);
@@ -33,6 +34,8 @@ export function ShareText({ text, onChange, marks, label, handle }: Props) {
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
           EditorView.lineWrapping,
+          EditorState.readOnly.of(readOnly),
+          EditorView.editable.of(!readOnly),
           EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'true' }),
           placeholder('Write the post, or paste a draft'),
           threadMarks,
