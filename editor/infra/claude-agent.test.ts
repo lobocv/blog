@@ -63,7 +63,16 @@ describe('ClaudeAgent, with a fake claude', () => {
   it('runs claude headless with the post blocked from edits, and returns the reply', async () => {
     const { result, calls } = await ask({ stream: 'reply.jsonl' });
     expect(result).toEqual({ text: 'Two short sentences. Nothing else.', session: '00000000-0000-4000-8000-000000000001', stopped: false, error: false });
-    expect(calls[0]).toEqual(expect.arrayContaining(['-p', 'hi', '--output-format', 'stream-json', 'Edit(src/content/posts/**)']));
+    expect(calls[0]).toEqual(
+      expect.arrayContaining([
+        '-p',
+        'hi',
+        '--output-format',
+        'stream-json',
+        'Edit(src/content/articles/**)',
+        'Write(src/content/articles/**)',
+      ]),
+    );
     expect(calls[0]).not.toContain('--resume');
   });
 

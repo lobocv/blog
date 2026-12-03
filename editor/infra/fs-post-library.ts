@@ -3,29 +3,32 @@ import { cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:
 import { basename, dirname, join, relative } from 'node:path';
 import type { PostLibrary } from '../app/ports.ts';
 
+/** Where articles live, relative to the repo root. */
+export const ARTICLES_FOLDER = 'src/content/articles';
+
 /**
- * Posts as `src/content/posts/<slug>/index.md` (or `.mdx`) under the repo
- * `root`. Removed posts go to `<root>/.trash/` (gitignored) with their brief,
+ * Articles as `src/content/articles/<slug>/index.md` (or `.mdx`) under the repo
+ * `root`. Removed articles go to `<root>/.trash/` (gitignored) with their brief,
  * images and threads, laid out as in the repo so they can be moved back.
  */
 export class FsPostLibrary implements PostLibrary {
   private root: string;
-  private posts: string;
+  private articles: string;
   /** What this library last wrote to each post, so watchers can tell its writes from others'. */
   private written = new Map<string, string>();
 
   constructor(root: string) {
     this.root = root;
-    this.posts = join(root, 'src/content/posts');
+    this.articles = join(root, ARTICLES_FOLDER);
   }
 
   private file(slug: string): string | undefined {
-    return ['index.mdx', 'index.md'].map((f) => join(this.posts, slug, f)).find((p) => existsSync(p));
+    return ['index.mdx', 'index.md'].map((f) => join(this.articles, slug, f)).find((p) => existsSync(p));
   }
 
   async list() {
     const posts = [];
-    for (const slug of (await readdir(this.posts)).sort()) {
+    for (const slug of (await readdir(this.articles)).sort()) {
       const post = await this.read(slug);
       if (post) posts.push(post);
     }
@@ -40,13 +43,13 @@ export class FsPostLibrary implements PostLibrary {
   }
 
   pathOf(slug: string) {
-    return relative(this.root, this.file(slug) ?? join(this.posts, slug, 'index.md'));
+    return relative(this.root, this.file(slug) ?? join(this.articles, slug, 'index.md'));
   }
 
   // Write a temporary file and rename it over the post, so the dev server and
   // other editors never see a half-written file.
   async write(slug: string, text: string) {
-    const path = this.file(slug) ?? join(this.posts, slug, 'index.md');
+    const path = this.file(slug) ?? join(this.articles, slug, 'index.md');
     const tmp = join(dirname(path), `.${basename(path)}.${process.pid}.tmp`);
     this.written.set(slug, text);
     // A new post gets its own folder.
@@ -69,7 +72,7 @@ export class FsPostLibrary implements PostLibrary {
       onOutsideEdit(post.text);
     };
     // One check per burst of events (a save is often several).
-    const watcher = watch(join(this.posts, slug), () => {
+    const watcher = watch(join(this.articles, slug), () => {
       clearTimeout(timer);
       timer = setTimeout(() => void check(), 50);
     });
@@ -83,7 +86,7 @@ export class FsPostLibrary implements PostLibrary {
   async remove(slug: string) {
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     const trash = join(this.root, '.trash', `${slug}-${stamp}`);
-    const owned = [`src/content/posts/${slug}`, `writing/briefs/${slug}.md`, `writing/threads/${slug}.json`, `public/posts/${slug}`];
+    const owned = [`${ARTICLES_FOLDER}/${slug}`, `writing/briefs/${slug}.md`, `writing/threads/${slug}.json`, `public/posts/${slug}`];
     for (const rel of owned) {
       const from = join(this.root, rel);
       if (!existsSync(from)) continue;

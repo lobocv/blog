@@ -10,7 +10,7 @@ import type { ShareSubject } from '../domain/social/subject.ts';
 import type { Feedback } from '../domain/voice/feedback.ts';
 
 /**
- * The posts in src/content/posts, by slug. The files on disk are the only copy.
+ * The posts in src/content/articles, by slug. The files on disk are the only copy.
  * Callers check slugs with `isSlug` first.
  */
 export interface PostLibrary {

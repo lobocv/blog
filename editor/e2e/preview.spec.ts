@@ -20,21 +20,21 @@ test.beforeAll(async () => {
     await cp(join(repo, f), join(root, f), { recursive: true });
   }
   await symlink(join(repo, 'node_modules'), join(root, 'node_modules'));
-  await rm(join(root, 'src/content/posts'), { recursive: true });
-  await mkdir(join(root, 'src/content/posts/long'), { recursive: true });
+  await rm(join(root, 'src/content/articles'), { recursive: true });
+  await mkdir(join(root, 'src/content/articles/long'), { recursive: true });
   const body = Array.from({ length: 80 }, (_, i) => `Paragraph ${i + 1}.`).join('\n\n');
-  await writeFile(join(root, 'src/content/posts/long/index.md'), `---\ntitle: Long draft\ndraft: true\n---\n\n${body}\n`);
+  await writeFile(join(root, 'src/content/articles/long/index.md'), `---\ntitle: Long draft\ndraft: true\n---\n\n${body}\n`);
   // And one with a figure component and an image, to comment on.
-  await mkdir(join(root, 'src/content/posts/figs'), { recursive: true });
+  await mkdir(join(root, 'src/content/articles/figs'), { recursive: true });
   await writeFile(
-    join(root, 'src/content/posts/figs/index.mdx'),
+    join(root, 'src/content/articles/figs/index.mdx'),
     "---\ntitle: Figures\ndraft: true\n---\nimport ContextStack from '../../../components/post/ContextStack.astro';\n\nIntro.\n\n<ContextStack />\n\n![A dot](./dot.png)\n",
   );
-  await cp(join(repo, 'public/posts/elasticsearch_slots/img.png'), join(root, 'src/content/posts/figs/dot.png'));
+  await cp(join(repo, 'public/posts/elasticsearch_slots/img.png'), join(root, 'src/content/articles/figs/dot.png'));
   // And a published one, to share with a figure as its image.
-  await mkdir(join(root, 'src/content/posts/pub'), { recursive: true });
+  await mkdir(join(root, 'src/content/articles/pub'), { recursive: true });
   await writeFile(
-    join(root, 'src/content/posts/pub/index.mdx'),
+    join(root, 'src/content/articles/pub/index.mdx'),
     "---\ntitle: Published\nsummary: A post to share.\ndraft: false\ndate: 2026-11-01\ncategories: [\"AI\"]\n---\nimport ContextStack from '../../../components/post/ContextStack.astro';\n\nIntro.\n\n<ContextStack />\n",
   );
   // Comments go to Claude: a fake one, replaying a recorded reply.
@@ -167,7 +167,7 @@ test('Source shows figures under the lines that place them, without reloading th
   await source.getByText('Intro.').click();
   await page.keyboard.press('End');
   await page.keyboard.type(' More.');
-  await expect.poll(() => readFile(join(root, 'src/content/posts/figs/index.mdx'), 'utf8')).toContain('Intro. More.');
+  await expect.poll(() => readFile(join(root, 'src/content/articles/figs/index.mdx'), 'utf8')).toContain('Intro. More.');
   await page.waitForTimeout(1500);
   expect(await loaded()).toBe(before);
 

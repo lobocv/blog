@@ -43,7 +43,7 @@ export default defineConfig({
   integrations: [...(editorPreview ? [editorBridge] : []), mdx(), sitemap({ filter: page => (publishedProjects.length > 0 || !page.includes('/projects/')) && !page.includes('/s/') })],
   devToolbar: { enabled: !editorPreview },
   // /about/ was folded into the journey page
-  redirects: { ...legacyRedirects('src/content/posts'), '/about': '/journey/' },
+  redirects: { ...legacyRedirects('src/content/articles'), '/about': '/journey/' },
   markdown: {
     processor: unified({ remarkPlugins: [remarkMath], rehypePlugins: [...(editorPreview ? [rehypeSourceLines] : []), [rehypeNotes, { dev }], rehypeKatex, rehypeHeadingIds, rehypeHeadingAnchors, rehypeCaptions] }),
     shikiConfig,

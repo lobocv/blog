@@ -3,7 +3,7 @@ import { threadPrompt } from './prompt.ts';
 import { PAGE } from './thread.ts';
 
 const at = '';
-const path = 'src/content/posts/a/index.md';
+const path = 'src/content/articles/a/index.md';
 
 describe('threadPrompt', () => {
   it('names the thread, quotes its words and includes the conversation', () => {
@@ -39,7 +39,7 @@ describe('threadPrompt', () => {
     const prompt = threadPrompt(path, { id: 't1', anchor: { quote: '<Loop />', line: 3 }, resolved: false, messages: [] }, post);
     expect(prompt).toMatch(/^Calvin wrote in thread t1 on .*, about the figure Loop \(its code is in src\/components\/post\/Loop\.astro\) near line 3:/);
     const image = threadPrompt(path, { id: 't2', anchor: { quote: '![x](./a.png)', line: 5 }, resolved: false, messages: [] }, post);
-    expect(image).toContain('about the image src/content/posts/a/a.png near line 5');
+    expect(image).toContain('about the image src/content/articles/a/a.png near line 5');
   });
 
   it('says when the quoted words are gone', () => {

@@ -11,7 +11,7 @@ nothing goes live until he publishes it.
 
 ## Where things live
 
-- `src/content/posts/<slug>/index.md` (or `index.mdx` when it uses components)
+- `src/content/articles/<slug>/index.md` (or `index.mdx` when it uses components)
   is a post. Images and diagrams sit next to it, linked with Markdown image
   syntax (eg `![alt](diagram.svg)`)
 - `writing/` is scaffolding that never ships:
@@ -31,7 +31,7 @@ nothing goes live until he publishes it.
 ### The active post
 
 Unless Calvin names a post, work on the active post: the one under
-`src/content/posts/` with `draft: true`. Find it with
+`src/content/articles/` with `draft: true`. Find it with
 `python3 scripts/lint_post.py --active`.
 
 - If there is exactly one, use it without asking
