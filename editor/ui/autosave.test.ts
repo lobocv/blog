@@ -7,7 +7,7 @@ afterEach(() => vi.useRealTimers());
 describe('autosave', () => {
   it('saves once, with the latest text, after typing stops', async () => {
     const saved: string[] = [];
-    const a = createAutosave(async (t) => void saved.push(t), 500);
+    const a = createAutosave(async (t) => void saved.push(t), 500, 3000, 'start');
     a.change('a');
     await vi.advanceTimersByTimeAsync(300);
     a.change('ab');
@@ -20,7 +20,7 @@ describe('autosave', () => {
 
   it('saves straight away on flush, and not again after', async () => {
     const saved: string[] = [];
-    const a = createAutosave(async (t) => void saved.push(t), 500);
+    const a = createAutosave(async (t) => void saved.push(t), 500, 3000, 'start');
     a.change('x');
     await a.flush();
     await vi.advanceTimersByTimeAsync(1000);
@@ -29,14 +29,14 @@ describe('autosave', () => {
 
   it('does nothing on flush when there is nothing new', async () => {
     const save = vi.fn(async () => {});
-    await createAutosave(save).flush();
+    await createAutosave(save, 500, 3000, 'start').flush();
     expect(save).not.toHaveBeenCalled();
   });
 
   it('runs one save at a time and keeps typing made during a save', async () => {
     const saved: string[] = [];
     let release = () => {};
-    const a = createAutosave((t) => new Promise<void>((r) => (release = () => (saved.push(t), r()))), 500);
+    const a = createAutosave((t) => new Promise<void>((r) => (release = () => (saved.push(t), r()))), 500, 3000, 'start');
     a.change('one');
     await vi.advanceTimersByTimeAsync(500);
     a.change('two');
@@ -56,7 +56,7 @@ describe('autosave', () => {
     const a = createAutosave(async (t) => {
       if (fail) throw new Error('offline');
       saved.push(t);
-    }, 500, 3000);
+    }, 500, 3000, 'start');
     a.change('x');
     await vi.advanceTimersByTimeAsync(500);
     expect(a.state.value).toBe('failed');
@@ -80,5 +80,31 @@ describe('autosave', () => {
     a.change('outside');
     await vi.advanceTimersByTimeAsync(600);
     expect(saved).toEqual(['typed']);
+  });
+
+  it('saves nothing while held, then saves the chosen text', async () => {
+    const saved: string[] = [];
+    const a = createAutosave(async (t) => void saved.push(t), 500, 3000, 'start');
+    a.change('mine');
+    a.hold('theirs');
+    await vi.advanceTimersByTimeAsync(600);
+    await a.flush();
+    a.change('more');
+    await vi.advanceTimersByTimeAsync(600);
+    expect(saved).toEqual([]);
+    a.resume();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(saved).toEqual(['more']);
+  });
+
+  it("saves nothing after choosing the file's own text", async () => {
+    const saved: string[] = [];
+    const a = createAutosave(async (t) => void saved.push(t), 500, 3000, 'start');
+    a.change('mine');
+    a.hold('theirs');
+    a.change('theirs');
+    a.resume();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(saved).toEqual([]);
   });
 });

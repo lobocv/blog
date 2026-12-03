@@ -91,7 +91,12 @@ export function EditorView({
     return () => events.close();
   }, [threads]);
 
-  const leave = () => autosave.flush().then(onPosts);
+  // Leaving waits while Calvin chooses between versions (Esc, ⌥O, the back button and Share alike).
+  const leave = async (to: () => void = onPosts) => {
+    if (clash.value !== undefined) return;
+    await autosave.flush();
+    to();
+  };
 
   // Both views stay mounted, so swapping keeps the editor's undo history and the loaded page.
   const show = (next: View) => {
@@ -175,18 +180,24 @@ export function EditorView({
 
   // Something else changed the file: reload it, or merge it with typing that isn't saved yet.
   const outsideEdit = (theirs: string) => {
-    const base = autosave.saved() ?? post.text;
+    const base = autosave.saved();
     const mine = text.value;
-    autosave.markSaved(theirs);
-    if (theirs === mine) return;
+    if (theirs === mine) return autosave.markSaved(theirs);
     const merged = mine === base && !autosave.unsaved() ? theirs : merge(base, mine, theirs);
-    if (merged === undefined) clash.value = theirs;
-    else source.current?.setText(merged);
+    // While a choice is open, a newer outside edit replaces the version on offer.
+    if (merged === undefined || clash.value !== undefined) {
+      autosave.hold(theirs);
+      clash.value = theirs;
+    } else {
+      autosave.markSaved(theirs);
+      source.current?.setText(merged);
+    }
   };
 
   const resolveClash = (take: 'theirs' | 'mine') => {
     if (take === 'theirs' && clash.value !== undefined) source.current?.setText(clash.value);
     else autosave.change(text.value);
+    autosave.resume();
     clash.value = undefined;
     backToWriting();
   };
@@ -257,10 +268,10 @@ export function EditorView({
           threads.selected.value = undefined;
           backToWriting();
         });
-      } else if (e.code === 'Escape' && only('none') && !e.shiftKey && clash.value === undefined) act(() => void leave());
+      } else if (e.code === 'Escape' && only('none') && !e.shiftKey) act(() => void leave());
       else if (threadKey && e.code === 'KeyG') act(openSections);
       // The draft flag as it is now, since the form can change it.
-      else if (threadKey && e.code === 'KeyS' && onShare && !isDraft(text.value)) act(() => void autosave.flush().then(onShare));
+      else if (threadKey && e.code === 'KeyS' && onShare && !isDraft(text.value)) act(() => void leave(onShare));
       else if (threadKey && e.code === 'KeyZ') act(() => (threads.hidden.value = !threads.hidden.value));
       else if (threadKey && (e.code === 'KeyJ' || e.code === 'KeyK')) {
         act(() => {
