@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasNoText, sections, splitFrontMatter, stats, withFirstDraft } from './document.ts';
+import { hasNoText, isOutlineOnly, sections, splitFrontMatter, stats, withFirstDraft } from './document.ts';
 
 describe('splitFrontMatter', () => {
   it.each([
@@ -56,7 +56,28 @@ describe('hasNoText', () => {
   });
 });
 
+describe('isOutlineOnly', () => {
+  const fm = '---\ndraft: true\n---\n';
+  it.each([
+    ['nothing below the front matter', '', true],
+    ['headings with HTML comment fragments', '### Why\n\n<!-- grep finds files;\nnot relationships -->\n\n### How\n', true],
+    ['headings with MDX comment fragments', "import A from './A';\n\n### Why\n\n{/* fragments */}\n", true],
+    ['headings with @@ notes', '### Why\n\n@@ should a figure go here?\n', true],
+    ['a sentence of prose', '### Why\n\n<!-- fragments -->\n\nCalvin wrote this.\n', false],
+    ['a list item', '### Why\n\n- a point\n', false],
+    ['a component', '### Why\n\n<Figure />\n', false],
+  ])('%s', (_, body, outline) => {
+    expect(isOutlineOnly(fm + body)).toBe(outline);
+  });
+});
+
 describe('withFirstDraft', () => {
+  it('replaces an outline, keeping the front matter and imports', () => {
+    expect(withFirstDraft("---\ndraft: true\n---\nimport A from './A';\n\n### Why\n\n<!-- fragments -->\n", '### Why\n\nProse.')).toBe(
+      "---\ndraft: true\n---\nimport A from './A';\n\n### Why\n\nProse.\n",
+    );
+  });
+
   it('writes the draft below the front matter and imports, one blank line apart', () => {
     expect(withFirstDraft("---\ndraft: true\n---\nimport A from './A';\n\n", '\n### Why\n\n')).toBe(
       "---\ndraft: true\n---\nimport A from './A';\n\n### Why\n",

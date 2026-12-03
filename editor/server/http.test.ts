@@ -202,7 +202,7 @@ describe('editor API', () => {
 
   it('returns a post', async () => {
     const res = await setup().api.request('/api/posts/a');
-    expect(await res.json()).toEqual({ slug: 'a', name: 'src/content/articles/a/index.md', text: draft });
+    expect(await res.json()).toEqual({ slug: 'a', name: 'src/content/articles/a/index.mdx', text: draft });
   });
 
   it('saves a post', async () => {

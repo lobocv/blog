@@ -1,3 +1,4 @@
+import { NOTE } from '../../shared/notes.ts';
 import { countWords, readingMinutes } from '../../shared/reading.ts';
 
 export type Stats = { words: number; minutes: number };
@@ -8,16 +9,37 @@ export function splitFrontMatter(text: string): { frontMatter: string; body: str
   return m ? { frontMatter: m[0], body: text.slice(m[0].length) } : { frontMatter: '', body: text };
 }
 
+const IMPORT = /^import\s.*['"];?\s*$/;
+
 /** True while the post has nothing below its front matter but blank lines and MDX imports, as a new draft does. */
 export function hasNoText(text: string): boolean {
   return splitFrontMatter(text)
     .body.split('\n')
-    .every((line) => !line.trim() || /^import\s.*['"];?\s*$/.test(line));
+    .every((line) => !line.trim() || IMPORT.test(line));
 }
 
-/** The post with `draft` written below its front matter (and imports), for a post that has no text yet. */
+/**
+ * True while the post is still only an outline: below its front matter there are just headings,
+ * comments (`<!-- -->` or MDX's `{/* *\/}`), `@@` notes, MDX imports and blank lines. Claude may
+ * replace an outline with a first draft, since none of it is prose Calvin has written.
+ */
+export function isOutlineOnly(text: string): boolean {
+  const body = splitFrontMatter(text)
+    .body.replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+    .replace(NOTE, '');
+  return body.split('\n').every((line) => !line.trim() || IMPORT.test(line) || /^#{1,6}\s/.test(line));
+}
+
+/**
+ * The post with `draft` as its whole body, for a post that has no text yet or only an outline.
+ * The front matter and any MDX imports stay; the outline the draft was written from goes.
+ */
 export function withFirstDraft(text: string, draft: string): string {
-  return `${text.trimEnd()}\n\n${draft.trim()}\n`;
+  const { frontMatter, body } = splitFrontMatter(text);
+  const imports = body.split('\n').filter((line) => IMPORT.test(line));
+  const head = [frontMatter.trimEnd(), ...imports].join('\n');
+  return `${head}\n\n${draft.trim()}\n`;
 }
 
 /** Words and reading time, counted the same way as the site's post pages. */

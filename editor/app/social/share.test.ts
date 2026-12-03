@@ -39,7 +39,7 @@ describe('openShare', () => {
       postUrl: 'https://www.lobocv.com/posts/live/',
       image: 'https://www.lobocv.com/og/live.png',
       figures: [{ key: 'preview', label: 'Preview card', figure: { kind: 'preview' } }],
-      source: { kind: 'post', postPath: 'src/content/articles/live/index.md', briefPath: 'writing/articles/live/brief.md' },
+      source: { kind: 'post', postPath: 'src/content/articles/live/index.mdx', briefPath: 'writing/articles/live/brief.md' },
     });
     expect(opened.state.networks.linkedin).toEqual({ text: '', status: 'draft', versions: [] });
     expect(share.states.size).toBe(0);

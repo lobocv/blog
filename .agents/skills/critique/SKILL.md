@@ -25,6 +25,11 @@ Do this before line edits, so Calvin doesn't polish paragraphs that get cut.
 - Length against the budget. If over, rank whole cuts by how little the thesis loses
 - Anything missing that the reader needs to follow the argument (only things
   the thesis depends on, not nice-to-haves)
+- Figures: which placeholders earn a figure, which to drop and where each
+  should sit (see "What a figure is for" in `docs/figures.md`). For each one you
+  recommend, give its form and a line on what moves (eg "walkthrough: the
+  request travels through the three services, the slow one pulses while the
+  timer climbs"), so Calvin can react before anything is built
 
 ## line
 

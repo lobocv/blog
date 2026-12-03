@@ -167,6 +167,24 @@ export function EditorView({
       backToWriting();
     },
   };
+  // Mechanical fixes (typos, spacing, punctuation) apply as soon as they arrive, like Calvin's own
+  // typing (⌘Z undoes them), so he never has to accept them one by one. Not while he's choosing
+  // between his typing and an outside edit. One whose words have changed stays open for ⇧A or a reject.
+  const autoApplied = useRef(new Set<string>());
+  useEffect(() => {
+    if (clash.value !== undefined || !source.current) return;
+    let applied = false;
+    for (const s of openMechanical(threads.threads.value)) {
+      if (autoApplied.current.has(s.id)) continue;
+      const at = target(text.value, s);
+      if (!at || !source.current.replace(at, s.replace)) continue;
+      autoApplied.current.add(s.id);
+      applied = true;
+      void threads.settle(s.id, 'accepted');
+    }
+    if (applied) void autosave.flush();
+  }, [threads.threads.value, clash.value]);
+
   // ⇧A: every mechanical fix Claude suggested, applied one after another.
   const acceptMechanical = async () => {
     for (const s of openMechanical(threads.threads.value)) {

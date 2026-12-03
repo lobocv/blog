@@ -6,11 +6,13 @@ import { replaceFile, WriteQueue } from './file-writes.ts';
 
 /** Where articles live, relative to the repo root. */
 export const ARTICLES_FOLDER = 'src/content/articles';
+/** A new post is MDX from the start, so figures (Astro components) can go in without renaming it. */
+const NEW_POST_FILE = 'index.mdx';
 /** Each article's writing that never ships (its brief, share state and threads in local/), relative to the repo root. */
 export const ARTICLE_WRITING_FOLDER = 'writing/articles';
 
 /**
- * Articles as `src/content/articles/<slug>/index.md` (or `.mdx`) under the repo
+ * Articles as `src/content/articles/<slug>/index.mdx` (or `.md`) under the repo
  * `root`. Removed articles go to `<root>/.trash/` (gitignored) with their brief,
  * images and threads, laid out as in the repo so they can be moved back.
  */
@@ -48,12 +50,12 @@ export class FsPostLibrary implements PostLibrary {
   }
 
   pathOf(slug: string) {
-    return relative(this.root, this.file(slug) ?? join(this.articles, slug, 'index.md'));
+    return relative(this.root, this.file(slug) ?? join(this.articles, slug, NEW_POST_FILE));
   }
 
   write(slug: string, text: string) {
     return this.writes.run(slug, async () => {
-      const path = this.file(slug) ?? join(this.articles, slug, 'index.md');
+      const path = this.file(slug) ?? join(this.articles, slug, NEW_POST_FILE);
       // A new post gets its own folder.
       await mkdir(dirname(path), { recursive: true });
       // The rename causes the watch event, so each watch must already know this text by then.

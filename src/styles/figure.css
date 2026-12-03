@@ -78,3 +78,26 @@
 }
 /* one plain sentence at the top of a step's panel */
 .fig-say { margin: 0 0 12px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
+
+/* Animated walkthroughs (Walkthrough.astro, walkthrough.ts). The figure gets `data-stage` and `at-<k>`
+   classes; its own CSS moves the scene. These are the parts every walkthrough shares. */
+/* one sentence per stage, all in one cell so the height never jumps */
+.fig-walk-say { display: grid; margin: 14px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); text-align: center; }
+.fig-walk-say span { grid-area: 1 / 1; opacity: 0; transition: opacity .4s; }
+.fig-walk-say span.on { opacity: 1; transition-delay: .1s; }
+.fig-stages { justify-content: center; margin-top: 8px; }
+/* camera: an SVG group zoomed with a transform from zoomOn() */
+.fig-cam { transform-box: view-box; transform-origin: 0 0; transition: transform 1s cubic-bezier(.4, 0, .2, 1); }
+/* a shape outside the story steps back but stays solid, so lines behind it never show through */
+.fig-dim :is(rect, circle, ellipse, path, polygon) { stroke-opacity: .4; }
+.fig-dim text { fill-opacity: .35; }
+/* text on or near lines gets an outline in the background colour, so lines never cut through it */
+.fig-halo { stroke: var(--raise); stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; }
+/* draw attention to where something comes from: `--n` pulses starting `--g` seconds into the stage */
+.fig-pulse { animation: fig-pulse .5s ease-in-out var(--g, 0s) var(--n, 1) both; }
+@keyframes fig-pulse { 0% { stroke-width: 1.25; } 40% { stroke-width: 4; } 100% { stroke-width: 1.25; } }
+.fig-pulse-box { animation: fig-pulse-box .5s ease-in-out var(--g, 0s) var(--n, 1) both; }
+@keyframes fig-pulse-box { 0% { box-shadow: 0 0 0 0 var(--fig-good-soft); } 40% { box-shadow: 0 0 0 5px var(--fig-good-soft); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .fig-walk *, .fig-walk *::before, .fig-walk *::after { transition: none !important; animation: none !important; }
+}

@@ -2,7 +2,9 @@
 // Reader-paced steps for a figure: a track naming every step (current one lit), and prev/next buttons
 // with step dots. Put it inside a Figure, and mark each step's content with `data-s="<index>"` inside
 // a `.fig-panels` element: only the current step's panel shows, all stacked in one cell so the height
-// never jumps. Without JS every panel shows, one after another. See docs/figures.md.
+// never jumps. Without JS every panel shows, one after another. Only for comparing a few separate
+// states (eg before and after); a process is an animated walkthrough instead (Walkthrough.astro).
+// See docs/figures.md.
 interface Props { labels: string[] }
 const { labels } = Astro.props;
 ---

@@ -11,9 +11,11 @@ nothing goes live until he publishes it.
 
 ## Where things live
 
-- `src/content/articles/<slug>/index.md` (or `index.mdx` when it uses components)
-  is a post. Images and diagrams sit next to it, linked with Markdown image
-  syntax (eg `![alt](diagram.svg)`)
+- `src/content/articles/<slug>/index.mdx` is a post. New posts start as MDX so
+  figures (Astro components) can go in without renaming the file; older posts
+  may be `index.md`. MDX has no HTML comments: write comments as `{/* ... */}`,
+  and escape a literal `{` or `<` in prose. Images sit next to the post, linked
+  with Markdown image syntax (eg `![alt](photo.png)`)
 - `writing/` is scaffolding that never ships:
   - `writing/ideas.md` holds post ideas and parked tangents
   - `writing/thoughts.md` holds thoughts to turn into social posts, jotted on the
@@ -60,8 +62,12 @@ about something that didn't happen.
 - Write in his voice (`docs/voice.md`), follow "Sounding human, not AI" and
   keep to the length budget in the brief
 - Drafting happens in the editor. Drafted prose reaches the article only
-  through its tools: `write_first_draft` while the article is empty, then
-  `suggest_edit`, which he accepts, tweaks or rejects. Outside the editor (eg
+  through its tools: `write_first_draft` while the article has no prose (it is
+  empty, or only an outline of headings, comments and `@@` notes), then
+  `suggest_edit`, which he accepts, tweaks or rejects. A first draft always goes
+  in with `write_first_draft` and replaces the outline, never as suggestions:
+  long text is hard to read in a suggestion, and accepting it reads as Calvin
+  agreeing with the wording. Outside the editor (eg
   Claude Code in a terminal), don't draft: ask him to open the article with
   `just write <slug>` and ask for the draft there
 
@@ -124,7 +130,9 @@ before the scope is set). Calvin may skip steps, but you don't skip them for him
 
 Structure comes before figures and line edits, so neither gets built for a
 section that later gets cut. A figure placeholder (a note saying what it should
-show) is fine while drafting.
+show) is fine while drafting. When a critique recommends a figure, it says in a
+line or two what the figure would show and how it moves (see "Pick the form" in
+`docs/figures.md`), so `/diagram` starts from something Calvin has seen.
 
 ### Notes in the post
 
@@ -216,8 +224,9 @@ mistakes, short sentences after long ones.
 
 ## Assets
 
-- Figures and diagrams follow `docs/figures.md` (design language, shared
-  components, when a figure earns its place). `/diagram` builds and places them
+- Figures follow `docs/figures.md`: animated walkthroughs or interactive
+  figures by default, planned with Calvin before they're built. `/diagram`
+  plans, builds and places them
 - Code snippets: minimal, runnable where possible, only the lines that make the
   point. Use `// ...` to elide boilerplate
 - Visuals must explain something. No decorative or AI-generated images
