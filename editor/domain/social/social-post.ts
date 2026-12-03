@@ -90,7 +90,9 @@ export function restore(post: SocialPost, index: number, current: Version): Soci
 }
 
 export function markPosted(post: SocialPost, posted: { url: string; at: string; text: string }): SocialPost {
-  return { ...post, status: 'posted', posted };
+  const { scheduled: _, ...rest } = post;
+  void _;
+  return { ...rest, status: 'posted', posted };
 }
 
 export function clearPosted(post: SocialPost): SocialPost {

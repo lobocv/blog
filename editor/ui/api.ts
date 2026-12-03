@@ -28,6 +28,7 @@ import {
   Thoughts,
   type Settle,
   Share,
+  ScheduledCheck,
   ShareState,
   Threads,
 } from '../protocol.ts';
@@ -176,6 +177,11 @@ export function shareApi(kind: ShareKind) {
       const res = await fetch(r.preflight(key));
       if (!res.ok) throw await failure(res, "Couldn't check the live page");
       return Preflight.parse(await res.json()).checks;
+    },
+    async checkScheduled(key: string): Promise<ScheduledCheck> {
+      const res = await fetch(r.scheduled(key), json('POST', {}));
+      if (!res.ok) throw await failure(res, "Couldn't check Buffer");
+      return ScheduledCheck.parse(await res.json());
     },
     save: async (key: string, network: string, change: SaveSocialPost) =>
       shareState(await fetch(r.socialPost(key, network), { ...json('PUT', change), keepalive: true }), 'Save failed'),

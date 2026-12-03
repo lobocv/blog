@@ -21,6 +21,7 @@ async function server() {
     const filename = request.query.includes('Organizations') ? 'organizations' :
       request.query.includes('Channels') ? 'channels' :
       request.query.includes('CreatePost') ? (createError ? 'create-post-error' : 'create-post') :
+      request.query.includes('query Post(') ? (({ 'post-sent': 'post-sent', 'post-failed': 'post-failed', 'post-waiting': 'post-waiting' } as Record<string, string>)[request.variables.input.id] ?? 'post-unknown') :
       request.query.includes('DeletePost') ? (request.variables.input.id === 'missing' ? 'delete-post-missing' : 'delete-post') : 'unknown';
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify(await fixture(filename)));
@@ -66,6 +67,19 @@ describe('BufferScheduler', () => {
     const api = await server();
     try {
       await expect(new BufferScheduler({ apiKey: 'test-key', endpoint: api.endpoint }).cancel('missing')).resolves.toBeUndefined();
+    } finally { await api.close(); }
+  });
+
+  it("reads each post's status", async () => {
+    const api = await server();
+    try {
+      const status = await new BufferScheduler({ apiKey: 'test-key', endpoint: api.endpoint }).status(['post-sent', 'post-failed', 'post-waiting', 'post-unknown']);
+      expect(status).toEqual({
+        'post-sent': { kind: 'sent', url: 'https://www.linkedin.com/feed/update/urn:li:share:1234567890', at: '2026-11-26T09:00:04.000Z' },
+        'post-failed': { kind: 'failed', reason: 'The LinkedIn account was disconnected' },
+        'post-waiting': { kind: 'waiting' },
+        'post-unknown': { kind: 'gone' },
+      });
     } finally { await api.close(); }
   });
 });

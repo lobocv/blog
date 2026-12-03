@@ -14,7 +14,7 @@ import type { settleSuggestion } from '../app/suggestions.ts';
 import type { watchPost } from '../app/watch-post.ts';
 import type { addComment, listThreads, replyToThread, resolveThread } from '../app/threads.ts';
 import type { markPosted, unmarkPosted } from '../app/social/mark-posted.ts';
-import type { schedulePost, unschedulePost } from '../app/social/schedule-post.ts';
+import type { checkScheduled, schedulePost, unschedulePost } from '../app/social/schedule-post.ts';
 import type { openShare, preflight } from '../app/social/open-share.ts';
 import type { copiedSocialPost, restoreSocialPost, saveSocialPost } from '../app/social/save-social-post.ts';
 import type { renderShareImage, shareImage } from '../app/social/render-share-image.ts';
@@ -51,6 +51,7 @@ import {
   NewShareMessage,
   Share,
   ShareEvent,
+  ScheduledCheck,
   ShareState,
   Threads,
 } from '../protocol.ts';
@@ -100,6 +101,7 @@ export type ShareUseCases = {
   unmarkPosted: ReturnType<typeof unmarkPosted>;
   schedulePost: ReturnType<typeof schedulePost>;
   unschedulePost: ReturnType<typeof unschedulePost>;
+  checkScheduled: ReturnType<typeof checkScheduled>;
   renderShareImage: ReturnType<typeof renderShareImage>;
   shareImage: ReturnType<typeof shareImage>;
   chooseLink: ReturnType<typeof chooseLink>;
@@ -284,6 +286,11 @@ function shareRoutes(api: Hono, base: string, uc: ShareUseCases) {
   const threads = (list: Threads['threads']) => Threads.parse({ threads: list });
   api.get(`${base}/:slug`, async (c) => c.json(Share.parse(await uc.openShare(c.req.param('slug')))));
   api.get(`${base}/:slug/preflight`, async (c) => c.json(Preflight.parse({ checks: await uc.preflight(c.req.param('slug')) })));
+
+  api.post(`${base}/:slug/scheduled`, async (c) => {
+    const { state, failed } = await uc.checkScheduled(c.req.param('slug'));
+    return c.json(ScheduledCheck.parse({ state, failed }));
+  });
 
   const shared = (state: ShareState['state']) => ShareState.parse({ state });
   api.put(`${base}/:slug/:network`, async (c) => {

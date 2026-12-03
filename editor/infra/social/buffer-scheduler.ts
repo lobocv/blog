@@ -1,12 +1,13 @@
 // Buffer's GraphQL API is kept at this boundary; the share use cases depend only on the Scheduler port.
 import { Refused } from '../../app/errors.ts';
-import type { Outgoing, Scheduler } from '../../app/ports.ts';
+import type { Outgoing, QueueStatus, Scheduler } from '../../app/ports.ts';
 
 const DEFAULT_ENDPOINT = 'https://api.buffer.com';
 const ORGANIZATIONS = `query Organizations { account { organizations { id name } } }`;
 const CHANNELS = `query Channels($input: ChannelsInput!) { channels(input: $input) { id name service } }`;
 const CREATE_POST = `mutation CreatePost($input: CreatePostInput!) { createPost(input: $input) { ... on PostActionSuccess { post { id } } ... on MutationError { message } } }`;
 const DELETE_POST = `mutation DeletePost($input: DeletePostInput!) { deletePost(input: $input) { ... on DeletePostSuccess { id } ... on MutationError { message } } }`;
+const POST = `query Post($input: PostInput!) { post(input: $input) { id status sentAt externalLink error { message } } }`;
 
 /** Configuration owned by the Buffer connection. */
 export type BufferConfig = {
@@ -16,6 +17,7 @@ export type BufferConfig = {
   endpoint?: string;
 };
 
+type BufferPost = { status: string; sentAt?: string | null; externalLink?: string | null; error?: { message: string } | null };
 type ApiError = { message: string; extensions?: { code?: string } };
 type ApiResult<T> = { data?: T | null; errors?: ApiError[] };
 
@@ -48,7 +50,7 @@ export class BufferScheduler implements Scheduler {
     const result = await response.json() as ApiResult<T>;
     const error = result.errors?.[0];
     if (error) {
-      if (missingIsSuccess && error.extensions?.code === 'NOT_FOUND') return undefined as T;
+      if (missingIsSuccess && (error.extensions?.code === 'NOT_FOUND' || /not found/i.test(error.message))) return undefined as T;
       throw new Error(`Couldn't ${action}: ${error.message}`);
     }
     if (result.data == null) throw new Error(`Couldn't ${action}: Buffer returned no data.`);
@@ -91,5 +93,21 @@ export class BufferScheduler implements Scheduler {
     if (!result) return;
     const { deletePost } = result;
     if (deletePost && !deletePost.id) throw new Refused(`Buffer couldn't remove the scheduled post: ${deletePost.message ?? 'unknown error'}`);
+  }
+
+  /** One request per post: a subject has at most three. A post Buffer doesn't know is `gone`; any other failure rejects. */
+  async status(ids: string[]): Promise<Record<string, QueueStatus>> {
+    const found = await Promise.all(ids.map(async (id): Promise<[string, QueueStatus]> => {
+      const result = await this.#request<{ post: BufferPost | null } | undefined>(POST, { input: { id } }, 'check the scheduled post in Buffer', true);
+      const post = result?.post;
+      if (!post) return [id, { kind: 'gone' }];
+      if (post.status === 'sent') {
+        if (!post.externalLink || !post.sentAt) throw new Error("Couldn't check the scheduled post in Buffer: it was sent but Buffer gave no link.");
+        return [id, { kind: 'sent', url: post.externalLink, at: post.sentAt }];
+      }
+      if (post.status === 'error') return [id, { kind: 'failed', reason: post.error?.message ?? 'unknown error' }];
+      return [id, { kind: 'waiting' }];
+    }));
+    return Object.fromEntries(found);
   }
 }
