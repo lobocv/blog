@@ -88,9 +88,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
           async (json) => {
             state.value = await api.save(slug, n.id, JSON.parse(json) as Working);
           },
-          500,
-          3000,
-          JSON.stringify(working.value[n.id]),
+          { initial: JSON.stringify(working.value[n.id]), delayMs: 500, retryMs: 3000 },
         ),
       ]),
     );

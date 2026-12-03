@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, watch } from 'node:fs';
 import { mkdir, readdir, readFile, rename, stat } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
+import { NotFound, PostChanged } from '../app/errors.ts';
 import type { PostLibrary } from '../app/ports.ts';
 import { replaceFile, WriteQueue } from './file-writes.ts';
 
@@ -51,9 +52,15 @@ export class FsPostLibrary implements PostLibrary {
     return relative(this.root, this.file(slug) ?? join(this.articles, slug, 'index.md'));
   }
 
-  write(slug: string, text: string) {
+  write(slug: string, text: string, base?: string) {
     return this.writes.run(slug, async () => {
       const path = this.file(slug) ?? join(this.articles, slug, 'index.md');
+      // Read again inside the queue, so a save never replaces an edit it hasn't seen.
+      if (base !== undefined) {
+        const current = existsSync(path) ? await readFile(path, 'utf8') : undefined;
+        if (current === undefined) throw new NotFound(`No post named "${slug}".`);
+        if (current !== base) throw new PostChanged(current);
+      }
       // A new post gets its own folder.
       await mkdir(dirname(path), { recursive: true });
       // The rename causes the watch event, so each watch must already know this text by then.

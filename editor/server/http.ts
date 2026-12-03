@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import type { Conversation } from '../app/conversation.ts';
-import { NotFound, Refused } from '../app/errors.ts';
+import { NotFound, PostChanged, Refused } from '../app/errors.ts';
 import type { deleteDraft } from '../app/delete-draft.ts';
 import type { createDraft } from '../app/create-draft.ts';
 import type { addIdea, listIdeas, removeIdea } from '../app/ideas.ts';
@@ -54,6 +54,7 @@ import {
   ScheduledCheck,
   ShareState,
   Threads,
+  SaveConflict,
 } from '../protocol.ts';
 
 export type UseCases = {
@@ -195,8 +196,8 @@ export function createApi(uc: UseCases) {
 
   api.put('/api/posts/:slug', async (c) => {
     const body = SavePost.safeParse(await c.req.json().catch(() => null));
-    if (!body.success) return c.json({ error: 'expected { text: string }' }, 400);
-    await uc.savePost(c.req.param('slug'), body.data.text);
+    if (!body.success) return c.json({ error: 'expected { text: string, base: string }' }, 400);
+    await uc.savePost(c.req.param('slug'), body.data.text, body.data.base);
     return c.body(null, 204);
   });
 
@@ -274,6 +275,7 @@ export function createApi(uc: UseCases) {
   api.get('/api/preview', async (c) => c.json(PreviewInfo.parse({ origin: await uc.previewOrigin() })));
 
   api.onError((err, c) => {
+    if (err instanceof PostChanged) return c.json(SaveConflict.parse({ error: err.message, text: err.text }), 409);
     const status = err instanceof NotFound ? 404 : err instanceof Refused ? 409 : 500;
     return c.json({ error: err.message }, status);
   });

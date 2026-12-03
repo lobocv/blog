@@ -53,7 +53,7 @@ describe('thread use cases', () => {
     const { deps, add } = setup();
     await add('a', { anchor: { quote: 'Three', line: 5 }, text: 'x' });
     await add('a', { anchor: { quote: 'One two', line: 4 }, text: 'y' });
-    await savePost(deps.library, deps.threads)('a', '---\ndraft: true\n---\nNew line.\n\nThree four.\n');
+    await savePost(deps.library, deps.threads)('a', '---\ndraft: true\n---\nNew line.\n\nThree four.\n', text);
     const [three, gone] = await deps.threads.load('a');
     expect(three.anchor!.line).toBe(6);
     expect(gone.lost).toBe(true);

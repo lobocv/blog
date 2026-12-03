@@ -1,3 +1,4 @@
+import type { FileChanged } from './autosave.ts';
 import {
   type Copied,
   CreatedDraft,
@@ -16,6 +17,7 @@ import {
   PreviewInfo,
   type Restore,
   routes,
+  SaveConflict,
   type ShareKind,
   shareRoutes,
   Standalones,
@@ -50,15 +52,20 @@ export async function loadPost(slug: string): Promise<Post> {
   return Post.parse(await res.json());
 }
 
-export async function savePost(slug: string, text: string): Promise<void> {
-  const body: SavePost = { text };
+/** Saves `text` over `base`. When the file no longer holds `base`, saves nothing and returns what it holds. */
+export async function savePost(slug: string, text: string, base: string): Promise<FileChanged | void> {
+  const body = JSON.stringify({ text, base } satisfies SavePost);
   const res = await fetch(routes.post(slug), {
     method: 'PUT',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
+    body,
     // Lets a save started as the window closes finish. Browsers cap keepalive bodies at 64 KB.
-    keepalive: text.length < 60_000,
+    keepalive: body.length < 60_000,
   });
+  if (res.status === 409) {
+    const changed = SaveConflict.safeParse(await res.clone().json().catch(() => null));
+    if (changed.success) return { fileText: changed.data.text };
+  }
   if (!res.ok) throw await failure(res, 'Save failed');
 }
 

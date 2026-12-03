@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDraft } from './create-draft.ts';
 import { deleteDraft } from './delete-draft.ts';
-import { NotFound, Refused } from './errors.ts';
+import { NotFound, PostChanged, Refused } from './errors.ts';
 import { listPosts } from './list-posts.ts';
 import { openPost } from './open-post.ts';
 import { savePost } from './save-post.ts';
@@ -35,7 +35,7 @@ describe('savePost', () => {
   it('writes the text', async () => {
     const lib = library();
     const text = '---\ntitle: A draft\ndraft: true\n---\nnew';
-    await savePost(lib, new MemoryThreadStore())('a', text);
+    await savePost(lib, new MemoryThreadStore())('a', text, draft);
     expect((await lib.read('a'))?.text).toBe(text);
   });
 
@@ -49,7 +49,7 @@ describe('savePost', () => {
       '---\ndraft: false\ndate: 2021-08-01\nsummary: "S"\n---\nBody',
     ];
     for (const text of incomplete) {
-      const refused = save('a', text);
+      const refused = save('a', text, original!.text);
       await expect(refused).rejects.toBeInstanceOf(Refused);
       await expect(refused).rejects.toThrow('A published article needs a title, a date and a summary, so "a" wasn\'t saved.');
       expect((await lib.read('a'))?.text).toBe(original?.text);
@@ -58,23 +58,31 @@ describe('savePost', () => {
 
     const liveText = '---\ntitle: T\ndraft: false\ndate: 2021-08-01\nsummary: "S"\n---\nBody';
     await lib.write('a', liveText);
-    await expect(save('a', liveText.replace('summary: "S"\n', ''))).rejects.toBeInstanceOf(Refused);
+    await expect(save('a', liveText.replace('summary: "S"\n', ''), liveText)).rejects.toBeInstanceOf(Refused);
     expect((await lib.read('a'))?.text).toBe(liveText);
     const repaired = `${liveText}More body`;
-    await save('a', repaired);
+    await save('a', repaired, liveText);
     expect((await lib.read('a'))?.text).toBe(repaired);
   });
 
   it('saves an article that was already published without a summary', async () => {
     const lib = new MemoryPostLibrary({ a: '---\ntitle: T\ndraft: false\n---\nBody' });
     const updated = '---\ntitle: T\ndraft: false\n---\nMore body';
-    await savePost(lib, new MemoryThreadStore())('a', updated);
+    await savePost(lib, new MemoryThreadStore())('a', updated, '---\ntitle: T\ndraft: false\n---\nBody');
     expect((await lib.read('a'))?.text).toBe(updated);
+  });
+
+  it("refuses a save over text it wasn't based on", async () => {
+    const lib = library();
+    const refused = savePost(lib, new MemoryThreadStore())('a', '---\ntitle: Mine\ndraft: true\n---\nmine', 'stale');
+    await expect(refused).rejects.toBeInstanceOf(PostChanged);
+    await expect(refused).rejects.toMatchObject({ text: draft });
+    expect(lib.writes).toEqual([]);
   });
 
   it("doesn't recreate a deleted post", async () => {
     const lib = library();
-    await expect(savePost(lib, new MemoryThreadStore())('gone', 'text')).rejects.toBeInstanceOf(NotFound);
+    await expect(savePost(lib, new MemoryThreadStore())('gone', 'text', 'x')).rejects.toBeInstanceOf(NotFound);
     expect(lib.writes).toEqual([]);
   });
 });

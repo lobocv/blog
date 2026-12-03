@@ -208,9 +208,17 @@ describe('editor API', () => {
   it('saves a post', async () => {
     const { api, lib } = setup();
     const text = '---\ntitle: A draft\ndraft: true\n---\nnew';
-    const res = await api.request('/api/posts/a', put({ text }));
+    const res = await api.request('/api/posts/a', put({ text, base: draft }));
     expect(res.status).toBe(204);
     expect(lib.writes).toEqual([['a', text]]);
+  });
+
+  it('refuses a save the file has moved past', async () => {
+    const { api, lib } = setup();
+    const res = await api.request('/api/posts/a', put({ text: `${draft} mine`, base: 'stale' }));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: 'The post changed outside the editor since it was last saved.', text: draft });
+    expect(lib.writes).toEqual([]);
   });
 
   it('rejects a save without text', async () => {
@@ -368,7 +376,7 @@ describe('editor API', () => {
         throw new Error('disk full');
       },
     };
-    const res = await createApi(failing).request('/api/posts/x', put({ text: 'new' }));
+    const res = await createApi(failing).request('/api/posts/x', put({ text: 'new', base: 'old' }));
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: 'disk full' });
   });
