@@ -7,13 +7,16 @@ export type SaveState = 'saved' | 'saving' | 'failed';
  * `flush` saves straight away (on a view or window change). A failed save is
  * retried after `retryMs`, and the status line shows it until one succeeds.
  * `saved` is the text the file holds as far as the editor knows, starting at `initial`.
+ * While held (an outside edit clashed with Calvin's typing), nothing saves until `resume`.
  */
-export function createAutosave(save: (text: string) => Promise<void>, delayMs = 500, retryMs = 3000, initial?: string) {
+export function createAutosave(save: (text: string) => Promise<void>, delayMs = 500, retryMs = 3000, initial: string) {
   const state = signal<SaveState>('saved');
   let saved = initial;
   let pending: string | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let inFlight: Promise<void> | undefined;
+  // While Calvin chooses between his typing and an outside edit, nothing is saved.
+  let held = false;
 
   function schedule(ms: number) {
     clearTimeout(timer);
@@ -24,13 +27,13 @@ export function createAutosave(save: (text: string) => Promise<void>, delayMs = 
     // Eg an outside edit loaded into the editor: the file already has it.
     if (text === saved && pending === undefined && !inFlight) return;
     pending = text;
-    schedule(delayMs);
+    if (!held) schedule(delayMs);
   }
 
   async function flush(): Promise<void> {
     clearTimeout(timer);
     while (inFlight) await inFlight;
-    if (pending === undefined) return;
+    if (pending === undefined || held) return;
     const text = pending;
     pending = undefined;
     state.value = 'saving';
@@ -60,6 +63,22 @@ export function createAutosave(save: (text: string) => Promise<void>, delayMs = 
     /** Records that the file now holds `text` (eg after an outside edit). */
     markSaved(text: string) {
       saved = text;
+    },
+    /**
+     * Records that the file now holds `text` and that Calvin is choosing between it and his typing:
+     * drops the waiting save and saves nothing until `resume`. Holding again updates the file's text.
+     */
+    hold(text: string) {
+      clearTimeout(timer);
+      saved = text;
+      pending = undefined;
+      held = true;
+    },
+    /** Calvin has chosen: saves the editor's text from here on, unless the file already holds it. Does nothing more when not held. */
+    resume() {
+      held = false;
+      if (pending === saved) pending = undefined;
+      else if (pending !== undefined) schedule(delayMs);
     },
   };
 }

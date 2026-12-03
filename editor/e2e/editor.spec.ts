@@ -217,6 +217,12 @@ test('reloads outside edits, merges them with unsaved typing, and asks when they
   await page.keyboard.type(' More.');
   await outside(base.replace('One.', 'One, again.').replace('Two.', 'Two, from Zed.'));
   await expect(page.getByRole('alert')).toContainText('changed outside the editor');
+  // Nothing saves, and leaving waits, until Calvin chooses.
+  await page.waitForTimeout(1000);
+  expect(await readFile(postPath('first'), 'utf8')).toBe(base.replace('One.', 'One, again.').replace('Two.', 'Two, from Zed.'));
+  await page.getByRole('button', { name: 'Back to posts' }).click();
+  await expect(source).toBeVisible();
+  await expect(page.getByRole('alert')).toBeVisible();
   await page.getByRole('button', { name: 'Keep mine' }).click();
   await expect.poll(() => readFile(postPath('first'), 'utf8')).toContain('Two. Typed. More.');
   await expect(page.getByRole('alert')).toHaveCount(0);
