@@ -181,6 +181,17 @@ export interface ShortLinks {
   add(code: string, link: ShortLink): Promise<void>;
 }
 
+/** One network's post handed to the service that schedules it. */
+export type Outgoing = { service: string; label: string; text: string; imageUrl?: string; at: Date };
+
+/** Schedules posts to go out without the editor running. */
+export interface Scheduler {
+  /** Returns the service's id for the queued post. */
+  schedule(post: Outgoing): Promise<string>;
+  /** Removes a queued post; resolves when it is gone, including if it was already absent. */
+  cancel(id: string): Promise<void>;
+}
+
 /**
  * writing/voice/feedback.jsonl: Claude's proposals and how they turned out, and Calvin's remarks
  * about his voice. Lines are only ever added; a later line with the same key replaces an earlier one.

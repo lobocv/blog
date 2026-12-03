@@ -51,6 +51,8 @@ export interface Network {
 
   defaultLink: 'tagged' | 'short';
   utmSource: string;
+  /** Buffer's service value for the channel this network uses. */
+  bufferService: string;
 
   /** How posts read best on this network, for Claude when it writes one. Facts about the network, not voice. */
   guide: string;

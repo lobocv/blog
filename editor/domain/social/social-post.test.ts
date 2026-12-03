@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claudeWrote, clearPosted, edit, emptyPost, keepVersion, markCopied, markNoted, markPosted, restore, type SocialPost, unnotedRewrite, withNetworks } from './social-post.ts';
+import { claudeWrote, clearPosted, clearScheduled, edit, emptyPost, keepVersion, markCopied, markNoted, markPosted, markScheduled, restore, type SocialPost, unnotedRewrite, withNetworks } from './social-post.ts';
 
 const v = (text: string, hashtags: string[] = [], at = '2026-11-27T10:00:00.000Z') => ({ text, hashtags, author: 'calvin' as const, at });
 const post = (p: Partial<SocialPost> = {}): SocialPost => ({ ...emptyPost(), ...p });
@@ -65,6 +65,16 @@ describe('posting', () => {
     const c = clearPosted(p);
     expect(c.status).toBe('ready');
     expect('posted' in c).toBe(false);
+  });
+});
+
+describe('scheduled posts', () => {
+  it('marks a post scheduled and clears the record when it returns to ready', () => {
+    const scheduled = markScheduled(post({ status: 'ready' }), { at: '2026-11-26T09:00:00.000Z', id: 'buffer-1', text: 'As pasted.' });
+    expect(scheduled).toMatchObject({ status: 'scheduled', scheduled: { id: 'buffer-1', text: 'As pasted.' } });
+    const ready = clearScheduled(scheduled);
+    expect(ready.status).toBe('ready');
+    expect('scheduled' in ready).toBe(false);
   });
 });
 

@@ -22,10 +22,12 @@ import { writeFirstDraft } from './app/first-draft.ts';
 import { addComment, listThreads, replyToThread, resolveThread } from './app/threads.ts';
 import { watchPost } from './app/watch-post.ts';
 import { markPosted, unmarkPosted } from './app/social/mark-posted.ts';
+import { schedulePost, unschedulePost } from './app/social/schedule-post.ts';
 import { openShare, preflight } from './app/social/open-share.ts';
 import { copiedSocialPost, restoreSocialPost, saveSocialPost } from './app/social/save-social-post.ts';
 import { FsShareStore } from './infra/social/fs-share-store.ts';
 import { HttpLiveChecker } from './infra/social/live-checker.ts';
+import { BufferScheduler } from './infra/social/buffer-scheduler.ts';
 import { PlaywrightRenderer } from './infra/social/figure-renderer.ts';
 import { renderShareImage, shareImage } from './app/social/render-share-image.ts';
 import { createShareConversation } from './app/social/share-conversation.ts';
@@ -61,9 +63,16 @@ const { values: args } = parseArgs({
     root: { type: 'string', default: resolve(import.meta.dirname, '..') },
     // Where pre-flight checks the live page. Tests point it at a local server. Links stay on the real site.
     'check-origin': { type: 'string' },
+    // Where scheduling sends Buffer requests. Tests point this at a local server.
+    'buffer-endpoint': { type: 'string' },
   },
   allowNegative: true,
 });
+
+const bufferKey = process.env.BUFFER_API_KEY;
+delete process.env.BUFFER_API_KEY;
+const scheduler = bufferKey ? new BufferScheduler({ apiKey: bufferKey, endpoint: args['buffer-endpoint'] }) : undefined;
+const liveChecker = new HttpLiveChecker();
 
 const port = Number(args.port);
 const apiPort = port + 1;
@@ -119,13 +128,15 @@ function sharePage(o: { subjects: ShareSubjects; store: FsShareStore; threadsFol
   });
   const useCases: ShareUseCases = {
     openShare: openShare(page),
-    preflight: preflight({ ...page, checker: new HttpLiveChecker(), links: shortLinks, origin: args['check-origin'] }),
+    preflight: preflight({ ...page, checker: liveChecker, links: shortLinks, origin: args['check-origin'] }),
     chooseLink: chooseLink({ ...page, links: shortLinks, randomBytes: (n) => crypto.getRandomValues(new Uint8Array(n)) }),
     saveSocialPost: saveSocialPost(page),
     copiedSocialPost: copiedSocialPost(page),
     restoreSocialPost: restoreSocialPost(page),
     markPosted: markPosted(page),
     unmarkPosted: unmarkPosted(page),
+    schedulePost: schedulePost({ ...page, scheduler, checker: liveChecker, origin: args['check-origin'] }),
+    unschedulePost: unschedulePost({ ...page, scheduler }),
     renderShareImage: renderShareImage({
       ...page,
       renderer,

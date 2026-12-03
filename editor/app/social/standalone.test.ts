@@ -84,6 +84,18 @@ describe('setStandaloneLink', () => {
     expect(deps.share.texts.get(deps.id)?.linkedin).not.toContain('trellis.technology');
   });
 
+  it('refuses to change a standalone link while any network is scheduled', async () => {
+    const deps = await linked();
+    await deps.share.update(deps.id, (current) => ({
+      state: { ...current!, networks: { ...current!.networks, x: { text: 'Held', status: 'scheduled', versions: [], scheduled: { at: '2026-11-26T09:00:00.000Z', id: 'buffer-1', text: 'Held' } } } }, texts: {},
+    }));
+    const beforePost = await deps.social.standalone(deps.id);
+    const beforeState = await deps.share.load(deps.id);
+    await expect(setStandaloneLink(deps)(deps.id, 'https://example.com/')).rejects.toThrow('post is scheduled');
+    expect(await deps.social.standalone(deps.id)).toEqual(beforePost);
+    expect(await deps.share.load(deps.id)).toEqual(beforeState);
+  });
+
   it('checks the page where it is, and refuses a short link to another site', async () => {
     const deps = await linked();
     const subjects = standaloneSubjects(deps.social);

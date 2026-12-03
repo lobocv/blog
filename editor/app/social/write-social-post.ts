@@ -4,7 +4,7 @@ import { claudeWrote, type ImageChoice, type ShareState } from '../../domain/soc
 import { Refused } from '../errors.ts';
 import type { Clock } from '../ports.ts';
 import { clean } from './save-social-post.ts';
-import { changePost, type Deps } from './share-post.ts';
+import { editPost, type Deps } from './share-post.ts';
 import { type FeedbackDeps, logSocialProposal, type SurfaceDeps } from '../voice.ts';
 
 export type Written = { network: string; text: string; hashtags: string[]; figure?: string; alt?: string; claims?: string[] };
@@ -21,7 +21,7 @@ export const writeSocialPost = (deps: WriteDeps) => async (slug: string, w: Writ
   let replaced = false;
   let before = '';
   const at = deps.clock.now().toISOString();
-  const state = await changePost(deps, slug, w.network, (post, network) => {
+  const state = await editPost(deps, slug, w.network, (post, network) => {
     const start = deps.turnStart(slug)?.[network.id];
     before = start ?? post.text;
     // Without a turn to compare against (eg a call after it ended), only fill an empty box.
