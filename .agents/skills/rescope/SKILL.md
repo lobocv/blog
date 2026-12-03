@@ -10,7 +10,7 @@ writes, and that's usually them getting better. This skill updates the brief to
 match, so later critiques measure the post against where it is going now
 rather than an old plan.
 
-Read the brief (`writing/briefs/<slug>.md`) and the post.
+Read the brief (`writing/articles/<slug>/brief.md`) and the article.
 
 ## Compare
 

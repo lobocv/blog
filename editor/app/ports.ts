@@ -41,7 +41,7 @@ export interface Preview {
   stop(): void;
 }
 
-/** Each post's threads, in writing/threads/<slug>.json. Callers check slugs with `isSlug` first. */
+/** Each subject's threads and Claude session (eg an article's, in writing/articles/<slug>/local/threads.json). */
 export interface ThreadStore {
   /** An empty list when the post has no threads yet. */
   load(slug: string): Promise<Thread[]>;

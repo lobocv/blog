@@ -19,7 +19,8 @@ nothing goes live until he publishes it.
   - `writing/thoughts.md` holds thoughts to turn into social posts, jotted on the
     editor's thoughts page. ↵ on one makes a standalone post in `writing/social/`,
     which Claude drafts on the share page
-  - `writing/briefs/<slug>.md` holds each post's thesis, reader, takeaway and scope
+  - `writing/articles/<slug>/brief.md` holds each article's thesis, reader, takeaway and scope
+  - `writing/articles/<slug>/local/` holds its editor and share page threads and Claude sessions; git ignores this folder
   - `writing/feedback.md` holds recurring patterns in Calvin's drafts
   - `writing/voice/feedback.jsonl` holds what the editor's conversations teach
     Claude about Calvin's voice: its proposals and how they turned out, and his

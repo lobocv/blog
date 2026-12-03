@@ -15,7 +15,7 @@ import type { SurfaceDeps, VoicePrompt } from '../voice.ts';
 type Deps = SurfaceDeps & {
   subjects: ShareSubjects;
   share: ShareStore;
-  /** The share threads (eg writing/threads/share/), one per post, under the page thread's id. */
+  /** The share threads (eg writing/articles/<slug>/local/share-threads.json), one file per subject. */
   threads: ThreadStore;
   clock: Clock;
   agent: Agent;

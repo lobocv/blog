@@ -14,7 +14,7 @@ const figures = [
 const turn = (over: Partial<ShareTurn> = {}): ShareTurn => ({
   first: true,
   title: 'A post',
-  source: { kind: 'post', postPath: 'src/content/articles/a/index.mdx', briefPath: 'writing/briefs/a.md' },
+  source: { kind: 'post', postPath: 'src/content/articles/a/index.mdx', briefPath: 'writing/articles/a/brief.md' },
   figures,
   networks: [{ network: linkedin, resolved: resolvePost(linkedin, { ...emptyPost(), text: 'Hook.' }, ctx), failures: [] }],
   messages: [{ author: 'calvin', text: 'Draft the LinkedIn post.' }],
@@ -32,7 +32,7 @@ describe('sharePrompt', () => {
 
   it('says what to read and the rules on the first turn only', () => {
     const first = sharePrompt(turn());
-    expect(first).toContain('read the post, its brief (writing/briefs/a.md, if it exists) and docs/voice.md');
+    expect(first).toContain('read the post, its brief (writing/articles/a/brief.md, if it exists) and docs/voice.md');
     expect(first).toContain(describeNetwork(linkedin));
     expect(first).toContain('- component:src/components/post/Tree.astro: Tree');
     const later = sharePrompt(turn({ first: false }));

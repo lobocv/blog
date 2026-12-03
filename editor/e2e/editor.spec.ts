@@ -111,7 +111,7 @@ test('comments on a selection, replies, resolves, and shows @@ notes as threads'
   await page.keyboard.type('Now ');
   await expect(source).toContainText('Second paragraphNow  here.');
   await page.keyboard.press('ControlOrMeta+z');
-  const stored = async () => JSON.parse(await readFile(join(root, 'writing/threads/first.json'), 'utf8').catch(() => '{"threads":[]}')).threads;
+  const stored = async () => JSON.parse(await readFile(join(root, 'writing/articles/first/local/threads.json'), 'utf8').catch(() => '{"threads":[]}')).threads;
   await expect.poll(async () => (await stored())[0]?.anchor).toEqual({ quote: 'Second paragraph', line: 7 });
 
   // The new thread is selected: reply with ⌥R, then resolve with ⌥D.
@@ -146,7 +146,7 @@ test('Claude replies in the thread as it writes, and ⌃C stops it', async ({ pa
   await expect(page.getByText('Claude is replying')).toBeVisible();
   await expect(margin).toContainText('Two short sentences. Nothing else.');
   await expect(page.getByText('Claude is replying')).toHaveCount(0);
-  const stored = async () => JSON.parse(await readFile(join(root, 'writing/threads/first.json'), 'utf8').catch(() => '{"threads":[]}'));
+  const stored = async () => JSON.parse(await readFile(join(root, 'writing/articles/first/local/threads.json'), 'utf8').catch(() => '{"threads":[]}'));
   await expect.poll(async () => (await stored()).threads[0]?.messages.at(-1)).toMatchObject({ author: 'claude', text: 'Two short sentences. Nothing else.' });
   expect((await stored()).session).toBe('00000000-0000-4000-8000-000000000001');
 

@@ -62,9 +62,10 @@ describe('FsPostLibrary', () => {
     const root = await repo({
       'src/content/articles/a/index.md': 'post',
       'src/content/articles/a/figure.svg': '<svg/>',
-      'writing/briefs/a.md': 'brief',
+      'writing/articles/a/brief.md': 'brief',
+      'writing/articles/a/local/threads.json': 'threads',
       'public/posts/a/img.png': 'png',
-      'writing/briefs/b.md': 'other brief',
+      'writing/articles/b/brief.md': 'other brief',
     });
     await new FsPostLibrary(root).remove('a');
 
@@ -72,9 +73,10 @@ describe('FsPostLibrary', () => {
     expect(entry).toMatch(/^a-\d{4}-/);
     const trash = join(root, '.trash', entry);
     expect(await readFile(join(trash, 'src/content/articles/a/figure.svg'), 'utf8')).toBe('<svg/>');
-    expect(await readFile(join(trash, 'writing/briefs/a.md'), 'utf8')).toBe('brief');
+    expect(await readFile(join(trash, 'writing/articles/a/brief.md'), 'utf8')).toBe('brief');
+    expect(await readFile(join(trash, 'writing/articles/a/local/threads.json'), 'utf8')).toBe('threads');
     expect(await readFile(join(trash, 'public/posts/a/img.png'), 'utf8')).toBe('png');
-    for (const gone of ['src/content/articles/a', 'writing/briefs/a.md', 'public/posts/a']) expect(existsSync(join(root, gone))).toBe(false);
-    expect(existsSync(join(root, 'writing/briefs/b.md'))).toBe(true);
+    for (const gone of ['src/content/articles/a', 'writing/articles/a', 'public/posts/a']) expect(existsSync(join(root, gone))).toBe(false);
+    expect(existsSync(join(root, 'writing/articles/b/brief.md'))).toBe(true);
   });
 });

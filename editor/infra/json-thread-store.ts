@@ -1,5 +1,5 @@
-// Threads and the post's Claude session as writing/threads/<slug>.json: pretty printed, so they
-// are easy to read by hand. The folder is gitignored.
+// Threads and a subject's Claude session as one JSON file per subject, at the path the caller
+// gives (eg writing/articles/<slug>/local/threads.json): pretty printed, so they are easy to read by hand.
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -11,16 +11,16 @@ type File = { threads: Thread[]; session?: string };
 
 export class JsonThreadStore implements ThreadStore {
   readonly #root: string;
-  readonly #folder: string;
+  readonly #file: (key: string) => string;
 
-  /** `folder` is relative to the repo: writing/threads for the posts, writing/threads/share for the share page. */
-  constructor(root: string, folder = 'writing/threads') {
+  /** `file` gives each subject's file, relative to the repo. */
+  constructor(root: string, file: (key: string) => string) {
     this.#root = root;
-    this.#folder = folder;
+    this.#file = file;
   }
 
   #path(slug: string) {
-    return join(this.#root, this.#folder, `${slug}.json`);
+    return join(this.#root, this.#file(slug));
   }
 
   async #read(slug: string): Promise<File> {
