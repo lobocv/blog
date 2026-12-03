@@ -1,0 +1,73 @@
+---
+// Merge curation as a chain, one step at a time (Steps): the files a merge changed, the topic that
+// anchors them, the root above it (the affected root), the section whose code the merge touched
+// (stale), then the check that either updates its revision or rewrites it. Used on the
+// from_concept_to_code_with_topic_graphs post.
+import Figure from '../figure/Figure.astro';
+import Steps from '../figure/Steps.astro';
+import Legend from '../figure/Legend.astro';
+---
+<Figure class="mc" aria-label="A merge changes payments/stripe.go and payments/stripe_test.go. Both are anchored by the payments topic, which is part of the orders root, so orders is the affected root. In orders.md, the Payments section lists payments/ as its code, so it is stale; Checkout and Refunds stay current. The agent checks the Payments section against the new code. If it is still accurate, it updates the revision and leaves the text. If not, it rewrites just that section.">
+  <Steps labels={['merge', 'topics', 'affected roots', 'stale sections', 'check']}>
+    <div class="fig-panels">
+      <div data-s="0" class="on">
+        <p class="fig-say">A merge to main changes two files.</p>
+        <div class="mc-row"><span class="fig-chip">payments/stripe.go</span><span class="fig-chip">payments/stripe_test.go</span></div>
+      </div>
+      <div data-s="1">
+        <p class="fig-say">The <span class="mc-em">payments</span> topic anchors both of them.</p>
+        <div class="mc-row"><span class="fig-chip lit">payments</span><span class="mc-arrow">→</span><span class="mc-files">payments/stripe.go<br />payments/stripe_test.go</span></div>
+      </div>
+      <div data-s="2">
+        <p class="fig-say">Walking up the tree, <span class="mc-em">payments</span> is part of <span class="mc-em">orders</span>, so that's the affected root.</p>
+        <div class="mc-row mc-up"><span class="fig-chip lit">orders</span><span class="mc-child"><span class="fig-chip">payments</span></span></div>
+      </div>
+      <div data-s="3">
+        <p class="fig-say">Only the section whose code the merge touched is stale.</p>
+        <div class="mc-doc">
+          <span class="mc-docname">orders.md</span>
+          <span class="mc-sec ok">## Checkout</span>
+          <span class="mc-sec stale">## Payments<span class="mc-why">code: payments/</span></span>
+          <span class="mc-sec ok">## Refunds</span>
+        </div>
+        <Legend items={[{ label: 'current', color: 'good' }, { label: 'stale', color: 'miss' }]} />
+      </div>
+      <div data-s="4">
+        <p class="fig-say">The agent checks ## Payments against the new code.</p>
+        <div class="mc-out">
+          <div class="mc-case"><span class="mc-if">still accurate</span><span>update the revision, keep the text</span><span class="mc-rev"><s>8e1f0c4</s> → a41d9b2</span></div>
+          <div class="mc-case"><span class="mc-if">not accurate</span><span>rewrite just that section</span></div>
+        </div>
+      </div>
+    </div>
+  </Steps>
+</Figure>
+
+<style>
+  .mc-em { font: 600 .9em "JetBrains Mono", monospace; color: var(--ink); }
+  .mc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+  .mc-row .fig-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .mc-arrow { font: 12px "JetBrains Mono", monospace; color: var(--fig-muted); }
+  .mc-files { font: 12px/1.6 "JetBrains Mono", monospace; color: var(--ink-2); }
+  .mc-up { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .mc-child { position: relative; padding-left: 26px; }
+  .mc-child::before { content: ""; position: absolute; left: 10px; top: -14px; bottom: 50%; width: 12px; border-left: 1.25px solid var(--fig-muted); border-bottom: 1.25px solid var(--fig-muted); opacity: .6; }
+
+  .mc-doc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 460px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); }
+  .mc-docname { width: 100%; font: 600 12px "JetBrains Mono", monospace; color: var(--ink); }
+  .mc-sec { display: inline-flex; flex-direction: column; padding: 3px 8px; border: 1px solid; border-radius: 6px; font: 600 12px/1.5 "JetBrains Mono", monospace; color: var(--ink); }
+  .mc-sec.ok { border-color: var(--fig-good); background: var(--fig-good-soft); }
+  .mc-sec.stale { border-color: var(--fig-miss); border-style: dashed; }
+  .mc-why { font-weight: 400; font-size: 11px; color: var(--fig-miss); }
+  .mc :global(.fig-legend) { justify-content: flex-start; margin-top: 10px; }
+
+  .mc-out { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 520px; }
+  .mc-case { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); font-size: 13.5px; line-height: 1.4; color: var(--ink-2); }
+  .mc-if { font: 600 11px "JetBrains Mono", monospace; color: var(--ink); }
+  .mc-rev { font: 11px "JetBrains Mono", monospace; color: var(--fig-good); }
+  .mc-rev s { color: var(--fig-muted); }
+
+  @media (max-width: 560px) {
+    .mc-out { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

@@ -19,13 +19,18 @@ If there is no brief, suggest `/scope` first.
 - Estimate words per section so the total fits the budget in the brief
 
 Wait for Calvin to approve or rearrange. Then write the approved outline into
-`index.md` below the front matter: `###` headings with the fragments as an HTML
-comment under each, so they don't render if forgotten:
+the post below the front matter (with `write_first_draft` in the editor):
+`###` headings with the fragments as a comment under each, so they don't render
+if forgotten. In an `index.mdx` post the comment is `{/* ... */}`, since MDX
+has no HTML comments; in an older `index.md` post it is `<!-- ... -->`:
 
-```markdown
+```mdx
 ### Why grep isn't enough
 
-<!-- grep finds files, not relationships; agent re-reads the same 20 files -->
+{/* grep finds files, not relationships; agent re-reads the same 20 files */}
 ```
+
+A post that is only headings, comments and `@@` notes still counts as having no
+prose, so a first draft written from the outline replaces it in one go.
 
 Then ask whether Calvin wants to write the draft himself or have you draft it in the editor from the outline and his notes (see "Agents draft, Calvin publishes" in `docs/writing.md`).

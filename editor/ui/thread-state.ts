@@ -3,7 +3,7 @@
 import { computed, type ReadonlySignal, signal } from '@preact/signals';
 import { type Anchor, locate, type Range } from '../domain/anchor.ts';
 import { openSuggestion, type Suggestion } from '../domain/suggestion.ts';
-import { counts, type Message, notes, PAGE, type Thread } from '../domain/thread.ts';
+import { counts, type Message, notes, onlyClaude, PAGE, type Thread } from '../domain/thread.ts';
 import type { PostEvent } from '../protocol.ts';
 import * as defaultApi from './api.ts';
 
@@ -52,11 +52,14 @@ export function createThreadState(slug: string, text: ReadonlySignal<string>, ap
   });
 
   // Threads whose words are gone, judged against the text as Calvin types (the server does the same on save).
-  const lost = computed(() =>
-    threads.value.filter((th) => th.anchor && !th.resolved && !locate(text.value, th.anchor)),
-  );
+  const gone = computed(() => threads.value.filter((th) => th.anchor && !th.resolved && !locate(text.value, th.anchor)));
+  // Lost threads only Claude wrote in have nothing left for Calvin to act on, so they're hidden.
+  const lost = computed(() => gone.value.filter((th) => !onlyClaude(th)));
   const page = computed(() => threads.value.find((th) => th.id === PAGE));
-  const tally = computed(() => counts(threads.value, notes(text.value).length));
+  const tally = computed(() => {
+    const hidden = new Set(gone.value.filter(onlyClaude));
+    return counts(threads.value.filter((th) => !hidden.has(th)), notes(text.value).length);
+  });
 
   async function run(change: () => Promise<Thread[]>) {
     error.value = undefined;

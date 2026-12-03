@@ -23,7 +23,7 @@ describe('listPosts', () => {
 
 describe('openPost', () => {
   it('returns the text and its path', async () => {
-    expect(await openPost(library())('a')).toEqual({ slug: 'a', name: 'src/content/articles/a/index.md', text: draft });
+    expect(await openPost(library())('a')).toEqual({ slug: 'a', name: 'src/content/articles/a/index.mdx', text: draft });
   });
 
   it.each(['missing', '../a'])('refuses %j', async (slug) => {

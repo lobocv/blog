@@ -1,0 +1,250 @@
+---
+// How an agent builds its understanding by querying the topic graph directly, as one animated journey:
+// the query is typed, topics light up by how strongly they match (darker green is a stronger hit), the
+// view zooms onto the best hit to show its description and anchors, zooms out to its neighbours through
+// references, then reads the files each topic anchors into a reading list, one topic at a time. Plays once when scrolled into view;
+// the dots jump to any stage and the replay button starts over. Without JS, or with reduced motion, it
+// shows the end state. Used on the from_concept_to_code_with_topic_graphs post.
+import Figure from '../figure/Figure.astro';
+import ReplayButton from '../figure/ReplayButton.astro';
+
+const QUERY = 'How do discount codes work at checkout?';
+const CH = 7.4, H = 26;
+type Hit = 'strong' | 'mid' | 'weak';
+type Spot = { id: string; x: number; y: number; hit?: Hit };
+const spots: Spot[] = [
+  { id: 'auth', x: 70, y: 46 },
+  { id: 'orders', x: 84, y: 150 },
+  { id: 'checkout', x: 200, y: 165, hit: 'strong' },
+  { id: 'pricing', x: 360, y: 64, hit: 'mid' },
+  { id: 'invoices', x: 420, y: 150 },
+  { id: 'payments', x: 370, y: 240, hit: 'weak' },
+  { id: 'refunds', x: 96, y: 262, hit: 'weak' },
+  { id: 'shipping', x: 236, y: 300 },
+];
+const nodes = spots.map(n => ({ ...n, w: Math.round(n.id.length * CH + 22) }));
+const at = (id: string) => nodes.find(n => n.id === id)!;
+// part-of lines: the shape of the graph, always faint
+const structure = [['checkout', 'orders'], ['refunds', 'orders'], ['shipping', 'orders'], ['invoices', 'payments'], ['auth', 'orders']]
+  .map(([a, b]) => ({ x1: at(a).x, y1: at(a).y, x2: at(b).x, y2: at(b).y }));
+// references from the best hit, drawn when the view zooms back out
+const c = at('checkout'), p = at('pricing'), pay = at('payments');
+const refs = [
+  { to: 'pricing', d: `M${c.x + c.w / 2 - 6},${c.y - H / 2} C${c.x + 70},${p.y + 10} ${p.x - 90},${p.y} ${p.x - p.w / 2 - 6},${p.y}`, lx: 290, ly: 96, label: 'applies discounts' },
+  { to: 'payments', d: `M${c.x + c.w / 2 + 4},${c.y + 4} C${c.x + 110},${c.y + 30} ${pay.x - 110},${pay.y} ${pay.x - pay.w / 2 - 6},${pay.y}`, lx: 262, ly: 250, label: 'charges the card' },
+];
+// what the agent reads, in order, and which topic anchors each file
+const files = [
+  { path: 'orders/checkout.go', topic: 'checkout' },
+  { path: 'orders/cart.go', topic: 'checkout' },
+  { path: 'orders/checkout_test.go', topic: 'checkout' },
+  { path: 'pricing/discount.go', topic: 'pricing' },
+  { path: 'pricing/rules.go', topic: 'pricing' },
+  { path: 'payments/charge.go', topic: 'payments' },
+];
+// files are read one topic at a time, with a pause between topics; delays in seconds
+const STAGGER = 0.5, PAUSE = 1.1, START = 0.4;
+const groups = ['checkout', 'pricing', 'payments'].map(topic => ({ topic, n: files.filter(f => f.topic === topic).length, start: 0 }));
+groups.reduce((t, g) => { g.start = t; return t + g.n * STAGGER + PAUSE; }, START);
+const delayOf = files.map(f => { const g = groups.find(g => g.topic === f.topic)!; return g.start + files.filter(x => x.topic === f.topic).indexOf(f) * STAGGER; });
+const groupOf = (id: string) => groups.find(g => g.topic === id);
+// zoomed in, the best hit sits at (120, 165) and is scaled up; the card fills the space to its right
+const Z = 1.7, ZX = 120 - Z * c.x, ZY = 165 - Z * c.y;
+const stages = [
+  'The agent searches topics with its question.',
+  'Semantic search scores every topic. Darker green is a stronger hit.',
+  'It reads the best hit’s description and anchors.',
+  'Its references lead to the related topics.',
+  'Then it reads every file those topics anchor.',
+];
+---
+<Figure class="gq at-1 at-2 at-3 at-4" data-stage="4" style={`--zoom: translate(${ZX}px, ${ZY}px) scale(${Z})`} aria-label="An agent searches the topic graph with the question 'How do discount codes work at checkout?'. Topics light up by how well they match: checkout strongly, pricing less, payments and refunds weakly. It reads checkout's description, turns a cart into an order, and its anchored files. It follows checkout's references to pricing, which applies discounts, and payments, which charges the card. Then it reads all six files those three topics anchor.">
+  <ReplayButton label="Play the search again" title="Play again" />
+  <div class="gq-grid">
+    <div class="gq-side">
+      <p class="gq-label">question</p>
+      <p class="gq-query"><span class="gq-typed">{QUERY}</span><span class="gq-caret" aria-hidden="true"></span></p>
+      <p class="gq-label gq-reading">reading <span class="gq-count">{files.length}</span> files</p>
+      <ol class="gq-list">
+        {files.map((f, i) => <li style={`--d: ${delayOf[i]}s`} data-delay={Math.round(delayOf[i] * 1000)} data-topic={f.topic}><span class="gq-tick" aria-hidden="true">✓</span>{f.path}</li>)}
+      </ol>
+    </div>
+
+    <div class="gq-stage">
+      <svg class="gq-map" viewBox="0 0 480 330" aria-hidden="true">
+        <defs>
+          <marker id="gq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" /></marker>
+        </defs>
+        <g class="gq-cam">
+          {structure.map(s => <line class="gq-edge" x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} />)}
+          {refs.map(r => (
+            <g class="gq-ref">
+              <path d={r.d} marker-end="url(#gq-arrow)" />
+              <text x={r.lx} y={r.ly}>{r.label}</text>
+            </g>
+          ))}
+          {nodes.map(n => (
+            <g class:list={['gq-node', n.hit && `hit-${n.hit}`, { best: n.id === 'checkout', near: n.id === 'pricing' || n.id === 'payments' }]} style={groupOf(n.id) ? `--g: ${groupOf(n.id)!.start}s; --n: ${groupOf(n.id)!.n}` : undefined}>
+              <rect x={n.x - n.w / 2} y={n.y - H / 2} width={n.w} height={H} rx="7" />
+              <text x={n.x} y={n.y + 4.5}>{n.id}</text>
+            </g>
+          ))}
+        </g>
+        <g class="gq-card" style="transform-origin: 120px 165px">
+          <rect x="232" y="62" width="236" height="206" rx="10" />
+          <text class="gq-card-name" x="248" y="90">checkout</text>
+          <text class="gq-card-desc" x="248" y="114">Turns a cart into an order</text>
+          <text class="gq-card-kind" x="248" y="150">anchors</text>
+          {files.filter(f => f.topic === 'checkout').map((f, i) => <text class="gq-card-file" x="248" y={174 + i * 24}>{f.path}</text>)}
+        </g>
+      </svg>
+    </div>
+  </div>
+  <p class="gq-say" aria-live="polite">{stages.map((s, i) => <span data-s={i}>{s}</span>)}</p>
+  <div class="gq-dots" role="group" aria-label="Stages">
+    {stages.map((s, i) => <button type="button" data-s={i} aria-label={s} aria-pressed={i === 4 ? 'true' : 'false'}></button>)}
+  </div>
+</Figure>
+
+<script>
+  const HOLD = [700, 2600, 3700, 2900];
+  const TYPE_MS = 55;
+  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll<HTMLElement>('.gq').forEach(fig => {
+    const typed = fig.querySelector<HTMLElement>('.gq-typed')!;
+    const count = fig.querySelector<HTMLElement>('.gq-count')!;
+    const dots = [...fig.querySelectorAll<HTMLButtonElement>('.gq-dots button')];
+    const query = typed.textContent ?? '';
+    const items = [...fig.querySelectorAll<HTMLElement>('.gq-list li')];
+    const total = items.length;
+    let timers: number[] = [];
+    const clear = () => { timers.forEach(clearTimeout); timers = []; };
+    const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
+
+    // show stage s: everything up to it is on, and the dots follow
+    const show = (s: number) => {
+      fig.dataset.stage = String(s);
+      for (let k = 1; k <= 4; k++) fig.classList.toggle(`at-${k}`, s >= k);
+      dots.forEach((d, i) => d.setAttribute('aria-pressed', String(i === s)));
+      typed.textContent = query;
+      fig.classList.remove('typing');
+      // the reading count climbs with the list
+      count.textContent = s === 4 ? '0' : String(total);
+      if (s === 4) items.forEach((li, i) => later(reduce() ? 0 : Number(li.dataset.delay) + 300, () => { count.textContent = String(i + 1); }));
+    };
+    const type = (then: () => void) => {
+      fig.classList.add('typing');
+      typed.textContent = '';
+      [...query].forEach((_, i) => later(TYPE_MS * (i + 1), () => { typed.textContent = query.slice(0, i + 1); }));
+      later(TYPE_MS * query.length + 300, () => { fig.classList.remove('typing'); then(); });
+    };
+    // the whole journey: type, then each stage after its hold
+    const play = () => {
+      clear();
+      show(0);
+      type(() => {
+        let t = 0;
+        HOLD.forEach((h, i) => { t += h; later(t, () => show(i + 1)); });
+      });
+    };
+
+    dots.forEach((d, i) => d.addEventListener('click', () => { clear(); show(i); }));
+    fig.querySelector('.fig-replay')!.addEventListener('click', () => (reduce() ? (clear(), show(4)) : play()));
+
+    if (reduce()) { show(4); return; }
+    show(0);
+    typed.textContent = '';
+    const seen = new IntersectionObserver(es => {
+      if (es.some(e => e.isIntersecting)) { seen.disconnect(); play(); }
+    }, { threshold: 0.5 });
+    seen.observe(fig);
+  });
+</script>
+
+<style>
+  .gq-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 20px; align-items: start; }
+  .gq-label { margin: 0 0 6px; font: 600 11px "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--fig-muted); }
+  .gq-query { min-height: 3em; margin: 0 0 18px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); font-size: 14.5px; line-height: 1.4; color: var(--ink); }
+  .gq-caret { display: inline-block; width: 1.5px; height: 1.05em; margin-left: 1px; vertical-align: -2px; background: var(--fig-good); opacity: 0; }
+  .gq.typing .gq-caret, .gq[data-stage="0"] .gq-caret { animation: gq-blink 1s steps(1) infinite; }
+  @keyframes gq-blink { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+
+  /* the reading list: empty rows hold its height, files slide in one by one at the last stage */
+  .gq-reading { opacity: .35; transition: opacity .3s; }
+  .gq.at-4 .gq-reading { opacity: 1; color: var(--fig-good); }
+  .gq-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .gq .gq-list li { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px/1.6 "JetBrains Mono", monospace; color: var(--ink-2); opacity: 0; transform: translateX(16px); transition: opacity .45s, transform .45s; }
+  .gq.at-4 .gq-list li { opacity: 1; transform: none; transition-delay: var(--d); }
+  .gq-tick { margin-right: 6px; color: var(--fig-good); }
+
+  .gq-stage { min-width: 0; }
+  .gq-map { display: block; width: 100%; height: auto; overflow: hidden; border-radius: 10px; }
+
+  /* camera: zooms onto the best hit at stage 2 */
+  .gq-cam { transform-box: view-box; transform-origin: 0 0; transition: transform 1s cubic-bezier(.4, 0, .2, 1); }
+  .gq[data-stage="2"] .gq-cam { transform: var(--zoom); }
+
+  .gq-edge { stroke: var(--fig-muted); stroke-opacity: .35; stroke-width: 1.25; transition: stroke-opacity .7s, opacity .7s; }
+  .gq-node rect { fill: var(--sheet); stroke: var(--line); stroke-width: 1.25; transition: fill .6s, stroke .6s, stroke-opacity .6s; }
+  .gq-node text { font: 13px "JetBrains Mono", monospace; fill: var(--ink-2); text-anchor: middle; transition: fill .6s, fill-opacity .6s; }
+  .gq-node { transition: opacity .7s; }
+
+  /* hits, shaded by strength, staggered so the strongest lands last */
+  .gq.at-1 .hit-weak rect { fill: color-mix(in srgb, var(--fig-good) 16%, var(--sheet)); stroke: color-mix(in srgb, var(--fig-good) 45%, var(--sheet)); transition-delay: 0s; }
+  .gq.at-1 .hit-mid rect { fill: color-mix(in srgb, var(--fig-good) 42%, var(--sheet)); stroke: var(--fig-good); transition-delay: .2s; }
+  .gq.at-1 .hit-strong rect { fill: var(--fig-good); stroke: var(--fig-good); transition-delay: .4s; }
+  .gq.at-1 .hit-strong text { fill: var(--sheet); font-weight: 600; transition-delay: .4s; }
+  .gq.at-1 :is(.hit-mid, .hit-weak) text { fill: var(--ink); }
+
+  /* focus: everything but the best hit steps back */
+  .gq[data-stage="2"] .gq-node:not(.best), .gq[data-stage="2"] .gq-edge { opacity: .08; }
+  /* neighbours: topics outside the journey step back */
+  .gq.at-3 .gq-node:not(.best, .near) rect { stroke-opacity: .4; }
+  .gq.at-3 .gq-node:not(.best, .near) text { fill-opacity: .35; }
+  .gq.at-3 .gq-edge { stroke-opacity: .18; }
+
+  .gq-card { opacity: 0; transform: scale(.15); transition: opacity .5s, transform .7s cubic-bezier(.4, 0, .2, 1); pointer-events: none; }
+  .gq[data-stage="2"] .gq-card { opacity: 1; transform: none; transition-delay: .65s; }
+  .gq-card rect { fill: var(--sheet); stroke: var(--fig-good); stroke-width: 1.25; }
+  .gq-card-name { font: 600 15px "JetBrains Mono", monospace; fill: var(--ink); }
+  .gq-card-desc { font: italic 13px "JetBrains Mono", monospace; fill: var(--ink-2); }
+  .gq-card-kind { font: 600 11px "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; fill: var(--fig-good); }
+  .gq-card-file { font: 12.5px "JetBrains Mono", monospace; fill: var(--ink-2); }
+
+  .gq-ref { opacity: 0; transition: opacity .7s; }
+  .gq.at-3 .gq-ref { opacity: 1; transition-delay: .7s; }
+  .gq-ref path { fill: none; stroke: var(--fig-ref); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .gq marker path { fill: var(--fig-ref); }
+  .gq-ref text { font: italic 11px "JetBrains Mono", monospace; fill: var(--fig-ref); text-anchor: middle; stroke: var(--raise); stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; }
+
+  /* reading: each topic pulses once per file while its files land in the list */
+  .gq[data-stage="4"] :is(.best, .near) rect { animation: gq-pulse .5s ease-in-out var(--g) var(--n) both; }
+  @keyframes gq-pulse { 0% { stroke-width: 1.25; } 40% { stroke-width: 4; } 100% { stroke-width: 1.25; } }
+
+
+  /* one sentence per stage, all in one cell so the height never jumps */
+  .gq-say { display: grid; margin: 14px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); text-align: center; }
+  .gq-say span { grid-area: 1 / 1; opacity: 0; transition: opacity .4s; }
+  .gq[data-stage="0"] .gq-say [data-s="0"], .gq[data-stage="1"] .gq-say [data-s="1"], .gq[data-stage="2"] .gq-say [data-s="2"],
+  .gq[data-stage="3"] .gq-say [data-s="3"], .gq[data-stage="4"] .gq-say [data-s="4"] { opacity: 1; transition-delay: .1s; }
+
+  .gq-dots { display: flex; justify-content: center; gap: 2px; margin-top: 8px; }
+  .gq-dots button { width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .gq-dots button::before { content: ""; display: block; width: 7px; height: 7px; margin: auto; border-radius: 50%; background: var(--line); transition: background .3s, transform .3s; }
+  .gq-dots button[aria-pressed="true"]::before { background: var(--accent); transform: scale(1.3); }
+  .gq-dots button:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-radius: 50%; }
+
+  @media (max-width: 640px) {
+    .gq-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .gq-query { min-height: 0; margin-bottom: 0; }
+    .gq-side { display: contents; }
+    .gq-side > .gq-label:first-child { order: 0; }
+    .gq-query { order: 1; }
+    .gq-stage { order: 2; }
+    .gq-reading { order: 3; margin-top: 4px; margin-bottom: -6px; }
+    .gq-list { order: 4; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gq *, .gq *::before { transition: none !important; animation: none !important; }
+  }
+</style>

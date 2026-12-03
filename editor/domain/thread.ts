@@ -78,6 +78,15 @@ export function notes(text: string): Note[] {
   });
 }
 
+/**
+ * A thread only Claude has written in (eg a suggestion, or a note on a placeholder). Once its words
+ * are gone, nothing in it is left for Calvin to act on, so the editor hides it while it's lost; it
+ * shows again if its words come back.
+ */
+export function onlyClaude(t: Pick<Thread, 'messages'>): boolean {
+  return t.messages.length > 0 && t.messages.every((m) => m.author === 'claude');
+}
+
 /** The status line's counts. The page thread counts once it has messages; notes always count as open. */
 export function counts(threads: Thread[], noteCount = 0): { open: number; resolved: number } {
   const resolved = threads.filter((t) => t.resolved).length;

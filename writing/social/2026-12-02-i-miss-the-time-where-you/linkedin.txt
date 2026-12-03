@@ -1,0 +1,13 @@
+I miss the time when you had no choice but to learn while you were writing code.
+
+At the pace of generative AI, learning has become something you can opt out of. Many companies were already feeling the effects of their technical debt, but we're now starting to see a whole new flavour of it: cognitive debt.
+
+The strongest lessons I've had came from spending weeks on ideas and projects that ended up hitting a dead end. Even when they didn't turn out as I expected, I came out of them with a deeper understanding than I could have gained from reading about it.
+
+That being said, learning hasn't stopped, it's just changed. I'm writing more software these days than I ever imagined. I'm using AI to jump into areas where getting good enough to build something meaningful used to take too long. 
+
+Writing is one thing that forces me to slow down and reflect on the experiences I have along the way, so I can pinpoint what I've learned.
+
+How has the way you learn changed?
+
+#SoftwareDevelopment #AI #CareerDevelopment

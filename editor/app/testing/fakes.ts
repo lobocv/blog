@@ -30,7 +30,7 @@ export class MemoryPostLibrary implements PostLibrary {
   }
 
   pathOf(slug: string) {
-    return `src/content/articles/${slug}/index.md`;
+    return `src/content/articles/${slug}/index.mdx`;
   }
 
   async write(slug: string, text: string, base?: string) {

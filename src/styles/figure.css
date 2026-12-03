@@ -49,3 +49,55 @@
 .fig-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: 16px 0 0; font: 11px "JetBrains Mono", monospace; color: var(--ink-3); }
 .fig-legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--c); }
 .fig-legend .bar::before { width: 14px; height: 6px; border-radius: 3px; vertical-align: 1px; }
+
+/* reader-paced steps (src/components/figure/Steps.astro): a track naming the steps, one panel at a
+   time, and prev/next with step dots. Without JS (no .fig-stepped) every panel shows in turn */
+.fig .fig-track { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0 0 16px; padding: 0; list-style: none; font: 600 11px "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--fig-muted); }
+.fig .fig-track li { margin: 0; transition: color .3s; }
+.fig-track li + li::before { content: "→"; margin: 0 8px; color: var(--fig-muted); opacity: .6; }
+.fig-stepped .fig-track li.past { color: var(--ink-2); }
+.fig-stepped .fig-track li.on { color: var(--fig-good); }
+.fig:not(.fig-stepped) .fig-track { display: none; }
+.fig-panels { display: grid; }
+.fig:not(.fig-stepped) .fig-panels > [data-s] + [data-s] { margin-top: 20px; }
+.fig-stepped .fig-panels > [data-s] { grid-area: 1 / 1; opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .35s, transform .35s, visibility 0s .35s; }
+.fig-stepped .fig-panels > [data-s].on { opacity: 1; visibility: visible; transform: none; transition: opacity .35s, transform .35s; }
+.fig-nav { display: none; align-items: center; justify-content: center; gap: 6px; margin-top: 16px; }
+.fig-stepped .fig-nav { display: flex; }
+.fig-dots { display: flex; gap: 2px; }
+.fig-dots button { width: 22px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; }
+.fig-dots button::before { content: ""; display: block; width: 7px; height: 7px; margin: auto; border-radius: 50%; background: var(--line); transition: background .3s, transform .3s; }
+.fig-dots button[aria-pressed="true"]::before { background: var(--accent); transform: scale(1.3); }
+.fig-dots button:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-radius: 50%; }
+.fig-arrow { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--sheet); color: var(--ink-2); cursor: pointer; transition: color .2s, border-color .2s, opacity .2s; }
+.fig-arrow:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.fig-arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fig-arrow:disabled { opacity: .35; cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  .fig-stepped .fig-panels > [data-s], .fig-stepped .fig-panels > [data-s].on { transition: none; transform: none; }
+}
+/* one plain sentence at the top of a step's panel */
+.fig-say { margin: 0 0 12px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
+
+/* Animated walkthroughs (Walkthrough.astro, walkthrough.ts). The figure gets `data-stage` and `at-<k>`
+   classes; its own CSS moves the scene. These are the parts every walkthrough shares. */
+/* one sentence per stage, all in one cell so the height never jumps */
+.fig-walk-say { display: grid; margin: 14px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); text-align: center; }
+.fig-walk-say span { grid-area: 1 / 1; opacity: 0; transition: opacity .4s; }
+.fig-walk-say span.on { opacity: 1; transition-delay: .1s; }
+.fig-stages { justify-content: center; margin-top: 8px; }
+/* camera: an SVG group zoomed with a transform from zoomOn() */
+.fig-cam { transform-box: view-box; transform-origin: 0 0; transition: transform 1s cubic-bezier(.4, 0, .2, 1); }
+/* a shape outside the story steps back but stays solid, so lines behind it never show through */
+.fig-dim :is(rect, circle, ellipse, path, polygon) { stroke-opacity: .4; }
+.fig-dim text { fill-opacity: .35; }
+/* text on or near lines gets an outline in the background colour, so lines never cut through it */
+.fig-halo { stroke: var(--raise); stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; }
+/* draw attention to where something comes from: `--n` pulses starting `--g` seconds into the stage */
+.fig-pulse { animation: fig-pulse .5s ease-in-out var(--g, 0s) var(--n, 1) both; }
+@keyframes fig-pulse { 0% { stroke-width: 1.25; } 40% { stroke-width: 4; } 100% { stroke-width: 1.25; } }
+.fig-pulse-box { animation: fig-pulse-box .5s ease-in-out var(--g, 0s) var(--n, 1) both; }
+@keyframes fig-pulse-box { 0% { box-shadow: 0 0 0 0 var(--fig-good-soft); } 40% { box-shadow: 0 0 0 5px var(--fig-good-soft); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .fig-walk *, .fig-walk *::before, .fig-walk *::after { transition: none !important; animation: none !important; }
+}

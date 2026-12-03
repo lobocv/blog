@@ -11,7 +11,11 @@ const url = `http://127.0.0.1:${port}/`;
 let editor: ChildProcess;
 let root: string;
 
-const postPath = (slug: string) => join(root, 'src/content/articles', slug, 'index.md');
+// New posts are index.mdx; the fixtures below write older-style index.md posts.
+const postPath = (slug: string) => {
+  const mdx = join(root, 'src/content/articles', slug, 'index.mdx');
+  return existsSync(mdx) ? mdx : join(root, 'src/content/articles', slug, 'index.md');
+};
 /** The tool calls the fake claude makes on its next turn. */
 const tools = (calls: { name: string; arguments: object }[]) => writeFile(join(root, 'tools.json'), JSON.stringify(calls));
 
@@ -228,7 +232,7 @@ test('reloads outside edits, merges them with unsaved typing, and asks when they
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('⇧C starts a critique that shows its progress, and ⇧A accepts every mechanical fix', async ({ page }) => {
+test('⇧C starts a critique that shows its progress, and its mechanical fixes apply as they arrive', async ({ page }) => {
   await writeFile(postPath('first'), '---\ntitle: First draft\ndraft: true\n---\nTeh first line.\n\nThe second  line.\n');
   const suggest = (find: string, replace: string) => ({
     name: 'suggest_edit',
@@ -252,9 +256,7 @@ test('⇧C starts a critique that shows its progress, and ⇧A accepts every mec
   await page.keyboard.press('Escape');
   await expect(page.locator('.page-summary')).toContainText('Line critique · 2 of 5');
 
-  // Each fix sits in the margin beside its words.
-  await expect(page.getByRole('complementary', { name: 'Threads' }).first().locator('.thread')).toHaveCount(2);
-  await page.keyboard.press('Alt+Shift+a');
+  // No ⇧A needed: the editor applies each mechanical fix like Calvin's typing, then saves.
   await expect(page.getByLabel('Post source')).toContainText('The first line.');
   await expect(page.getByLabel('Post source')).toContainText('The second line.');
   await expect.poll(() => readFile(postPath('first'), 'utf8')).toContain('The first line.\n\nThe second line.');

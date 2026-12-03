@@ -11,7 +11,7 @@ export type Suggestion = {
   replace: string;
   line: number;
   status: 'open' | 'accepted' | 'rejected';
-  /** Mechanical fixes (typos, spacing, punctuation) can all be accepted at once (⇧A). */
+  /** Mechanical fixes (typos, spacing, punctuation): the editor applies them as they arrive, and ⇧A any left over. */
   mechanical?: boolean;
 };
 

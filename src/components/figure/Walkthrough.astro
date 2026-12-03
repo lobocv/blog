@@ -1,0 +1,16 @@
+---
+// The controls under an animated walkthrough: one plain sentence per stage saying what it shows
+// (only the current one visible, all in one cell so the height never jumps), and dots that jump to a
+// stage. Put it inside a Figure, after the scene, and run the stages with `playStages` from
+// walkthrough.ts. Without JS the last sentence shows, matching the scene's end state. See
+// docs/figures.md.
+interface Props { stages: string[] }
+const { stages } = Astro.props;
+const last = stages.length - 1;
+---
+<p class="fig-walk-say" aria-live="polite">
+  {stages.map((s, i) => <span data-s={i} class:list={{ on: i === last }}>{s}</span>)}
+</p>
+<div class="fig-dots fig-stages" role="group" aria-label="Stages">
+  {stages.map((s, i) => <button type="button" data-s={i} aria-label={s} aria-pressed={i === last ? 'true' : 'false'}></button>)}
+</div>

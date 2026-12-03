@@ -64,7 +64,7 @@ const TOOLS = [
         reason: { type: 'string', description: 'Why, in one short sentence.' },
         mechanical: {
           type: 'boolean',
-          description: 'True for a mechanical fix (typo, spacing, punctuation, capitalisation), which Calvin can accept along with all the others at once.',
+          description: 'True for a mechanical fix (typo, spacing, punctuation, capitalisation). The editor applies it straight away (Calvin can undo it), so use it only for fixes that change no meaning.',
         },
       },
       required: ['thread_id', 'find', 'replace', 'reason'],
@@ -73,13 +73,15 @@ const TOOLS = [
   {
     name: 'write_first_draft',
     description:
-      'Write the first text into a post that has none yet (nothing below its front matter), eg the outline Calvin approved. ' +
-      'It goes straight into the post and shows in the editor. Leave out the front matter: the post keeps its own. ' +
-      'Refused once the post has any text; from then on, propose changes with suggest_edit.',
+      'Write the whole body of a post that has no prose yet: nothing below its front matter, or only an outline ' +
+      '(headings, comments, @@ notes and imports). Use it for the approved outline, and for the first draft written from that outline, ' +
+      'which replaces the outline. It goes straight into the post as plain text and shows in the editor. ' +
+      'Leave out the front matter and imports: the post keeps its own. ' +
+      'Refused once the post has prose; from then on, propose changes with suggest_edit.',
     inputSchema: {
       type: 'object',
       properties: {
-        text: { type: 'string', description: 'The Markdown to put below the front matter.' },
+        text: { type: 'string', description: 'The Markdown body, which replaces everything below the front matter and imports.' },
       },
       required: ['text'],
     },

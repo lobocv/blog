@@ -37,7 +37,7 @@ postLibraryContract(
   },
   // As editors do: write a new file and rename it over the post.
   async (lib, slug, text) => {
-    const path = join(roots.get(lib)!, 'src/content/articles', slug, 'index.md');
+    const path = join(roots.get(lib)!, lib.pathOf(slug));
     await writeFile(`${path}.swp`, text);
     await rename(`${path}.swp`, path);
   },
@@ -50,6 +50,14 @@ describe('FsPostLibrary', () => {
     const root = await repo({ 'src/content/articles/a/index.mdx': 'mdx', 'src/content/articles/empty/notes.txt': 'x' });
     const lib = new FsPostLibrary(root);
     expect((await lib.list()).map((p) => p.slug)).toEqual(['a']);
+    expect(lib.pathOf('a')).toBe('src/content/articles/a/index.mdx');
+  });
+
+  it('starts a new post as index.mdx', async () => {
+    const root = await repo({});
+    const lib = new FsPostLibrary(root);
+    await lib.write('a', 'new');
+    expect(await readdir(join(root, 'src/content/articles/a'))).toEqual(['index.mdx']);
     expect(lib.pathOf('a')).toBe('src/content/articles/a/index.mdx');
   });
 

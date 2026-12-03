@@ -84,6 +84,17 @@ describe('thread state', () => {
     expect(s.items.value.map((i) => i.kind)).toEqual(['note']);
   });
 
+  it("hides lost threads only Claude wrote in, and leaves them out of the counts", async () => {
+    const claude = { author: 'claude' as const, text: 'Suggested.', at };
+    const s = setup([
+      { id: 'mine', anchor: { quote: 'Epsilon', line: 4 }, resolved: false, messages: [{ author: 'calvin', text: 'Hmm', at }] },
+      { id: 'claudes', anchor: { quote: 'Zeta', line: 4 }, resolved: false, messages: [claude] },
+    ]);
+    await s.load();
+    expect(s.lost.value.map((t) => t.id)).toEqual(['mine']);
+    expect(s.tally.value.open).toBe(s.items.value.filter((i) => i.kind === 'note').length + 1);
+  });
+
   it("follows Claude's reply as it streams, then takes the saved threads", () => {
     const s = setup();
     s.apply({ type: 'working', threadId: 't1', text: '', tool: 'Read' });
