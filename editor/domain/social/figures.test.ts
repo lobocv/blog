@@ -22,7 +22,7 @@ Intro.
 
 describe('postFigures', () => {
   it('lists the preview card, then each figure placed on its own line, once each', () => {
-    expect(postFigures(post, 'src/content/posts/a/index.mdx')).toEqual([
+    expect(postFigures(post, 'src/content/articles/a/index.mdx')).toEqual([
       { key: 'preview', label: 'Preview card', figure: { kind: 'preview' } },
       { key: 'component:src/components/post/Tree.astro', label: 'Tree', figure: { kind: 'component', source: 'src/components/post/Tree.astro' } },
       {
@@ -30,12 +30,12 @@ describe('postFigures', () => {
         label: 'Tree',
         figure: { kind: 'component', source: 'src/components/post/Tree.astro', props: { steps: '3' } },
       },
-      { key: 'image:src/content/posts/a/dot.png', label: 'A dot', figure: { kind: 'image', src: 'src/content/posts/a/dot.png' } },
+      { key: 'image:src/content/articles/a/dot.png', label: 'A dot', figure: { kind: 'image', src: 'src/content/articles/a/dot.png' } },
     ]);
   });
 
   it('skips a component it can\'t find the import for', () => {
-    expect(postFigures('<Missing />', 'src/content/posts/a/index.mdx')).toHaveLength(1);
+    expect(postFigures('<Missing />', 'src/content/articles/a/index.mdx')).toHaveLength(1);
   });
 });
 

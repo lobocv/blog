@@ -5,7 +5,7 @@ export type PostFile = { slug: string; text: string; modified: Date };
 /** A post on the start page. `date` is the front matter's publish date, when it has one (eg 2021-08-01). */
 export type PostSummary = { slug: string; title: string; draft: boolean; date?: string; modified: Date } & Stats;
 
-/** Folder names under src/content/posts. Anything else is refused, so a slug can't reach outside it. */
+/** Folder names under src/content/articles. Anything else is refused, so a slug can't reach outside it. */
 export function isSlug(s: string): boolean {
   return /^[a-z0-9][a-z0-9_-]*$/i.test(s);
 }

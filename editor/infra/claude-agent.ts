@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import type { Agent, AgentEvent, AgentTurn } from '../app/ports.ts';
 import { EDITOR_SYSTEM_PROMPT } from '../domain/prompt.ts';
+import { ARTICLES_FOLDER } from './fs-post-library.ts';
 import { TOOL_NAMES } from './mcp-tools.ts';
 
 /**
@@ -79,8 +80,9 @@ export class ClaudeAgent implements Agent {
       '--append-system-prompt',
       turn.system ?? EDITOR_SYSTEM_PROMPT,
       '--disallowedTools',
-      'Edit(src/content/posts/**)',
-      'Write(src/content/posts/**)',
+      // Articles change only through the editor's tools, wherever the library keeps them.
+      `Edit(${ARTICLES_FOLDER}/**)`,
+      `Write(${ARTICLES_FOLDER}/**)`,
       'NotebookEdit',
       // Only the editor's tools: Calvin's other MCP servers would slow every turn down.
       ...(turn.tools

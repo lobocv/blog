@@ -23,7 +23,7 @@ components in `src/components/figure/`.
 Static diagrams go in D2. Anything interactive or animated is an Astro component
 in `src/components/post/`, used from an `.mdx` post.
 
-- Write D2 source to `src/content/posts/<slug>/<name>.d2` (the source of truth, so it
+- Write D2 source to `src/content/articles/<slug>/<name>.d2` (the source of truth, so it
   can be edited and re-rendered later)
 - Render it if `d2` is installed:
   `d2 --theme 0 --dark-theme 200 --pad 20 <name>.d2 <name>.svg`

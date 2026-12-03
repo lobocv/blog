@@ -50,7 +50,7 @@ and write only the brief.
   <!-- /rescope adds dated entries here: what changed and why -->
   ```
 
-- `src/content/posts/<slug>/index.md` with only front matter, `draft: true` and
+- `src/content/articles/<slug>/index.md` with only front matter, `draft: true` and
   today's date. Published posts also need a one-line `summary` (shown on cards and in RSS), added before shipping. Title options go in the brief, not the post
 - Move the idea out of `writing/ideas.md` if it came from there
 

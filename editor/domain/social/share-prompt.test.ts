@@ -14,7 +14,7 @@ const figures = [
 const turn = (over: Partial<ShareTurn> = {}): ShareTurn => ({
   first: true,
   title: 'A post',
-  source: { kind: 'post', postPath: 'src/content/posts/a/index.mdx', briefPath: 'writing/briefs/a.md' },
+  source: { kind: 'post', postPath: 'src/content/articles/a/index.mdx', briefPath: 'writing/briefs/a.md' },
   figures,
   networks: [{ network: linkedin, resolved: resolvePost(linkedin, { ...emptyPost(), text: 'Hook.' }, ctx), failures: [] }],
   messages: [{ author: 'calvin', text: 'Draft the LinkedIn post.' }],

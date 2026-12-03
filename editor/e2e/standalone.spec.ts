@@ -14,7 +14,7 @@ test.beforeEach(async ({ context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   // A throwaway repo with no posts, only the thoughts file.
   root = await mkdtemp(join(tmpdir(), 'editor-standalone-'));
-  await mkdir(join(root, 'src/content/posts'), { recursive: true });
+  await mkdir(join(root, 'src/content/articles'), { recursive: true });
   await mkdir(join(root, 'writing'), { recursive: true });
   await writeFile(join(root, 'writing/thoughts.md'), '# Thoughts\n\n## Thoughts\n');
   // Claude is a fake that makes the tool calls in tools.json, then replays a recorded reply.

@@ -15,7 +15,7 @@ too. macOS because the editor's shortcuts use the Command key.
 
 ## Content
 
-- Posts are `src/content/posts/<slug>/index.md` (or `.mdx`); the folder name is
+- Posts are `src/content/articles/<slug>/index.md` (or `.mdx`); the folder name is
   the slug and URL (`/posts/<slug>/`). The schema in `src/content.config.ts`
   requires `date` and `summary` unless `draft: true`, and allows an optional
   `feature: {lang, code}` snippet shown on the home page card

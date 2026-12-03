@@ -11,7 +11,7 @@ const url = `http://127.0.0.1:${port}/`;
 let editor: ChildProcess;
 let root: string;
 
-const postPath = (slug: string) => join(root, 'src/content/posts', slug, 'index.md');
+const postPath = (slug: string) => join(root, 'src/content/articles', slug, 'index.md');
 /** The tool calls the fake claude makes on its next turn. */
 const tools = (calls: { name: string; arguments: object }[]) => writeFile(join(root, 'tools.json'), JSON.stringify(calls));
 
@@ -21,7 +21,7 @@ test.beforeEach(async () => {
   // `first` was edited most recently, so it's listed first.
   const posts = { first: ['First draft', true, 2], second: ['Second draft', true, 1], live: ['Live post', false, 3] } as const;
   for (const [slug, [title, draft, day]] of Object.entries(posts)) {
-    await mkdir(join(root, 'src/content/posts', slug), { recursive: true });
+    await mkdir(join(root, 'src/content/articles', slug), { recursive: true });
     await writeFile(postPath(slug), `---\ntitle: ${title}\ndraft: ${draft}\n---\nFirst line.\n`);
     const edited = new Date(2026, 10, day);
     await utimes(postPath(slug), edited, edited);
