@@ -17,8 +17,8 @@ export const ARTICLE_WRITING_FOLDER = 'writing/articles';
 export class FsPostLibrary implements PostLibrary {
   private root: string;
   private articles: string;
-  /** What this library last wrote to each post, so watchers can tell its writes from others'. */
-  private written = new Map<string, string>();
+  /** Each open watch's last known text of its post, by slug. This library's writes update it too, so a watch reports only others' changes. */
+  private watches = new Map<string, Set<{ known: string | undefined }>>();
   /** One write at a time per article. */
   private writes = new WriteQueue();
 
@@ -54,10 +54,12 @@ export class FsPostLibrary implements PostLibrary {
   write(slug: string, text: string) {
     return this.writes.run(slug, async () => {
       const path = this.file(slug) ?? join(this.articles, slug, 'index.md');
-      this.written.set(slug, text);
       // A new post gets its own folder.
       await mkdir(dirname(path), { recursive: true });
-      await replaceFile(path, text);
+      // The rename causes the watch event, so each watch must already know this text by then.
+      await replaceFile(path, text, () => {
+        for (const w of this.watches.get(slug) ?? []) w.known = text;
+      });
     });
   }
 
@@ -66,12 +68,14 @@ export class FsPostLibrary implements PostLibrary {
   watch(slug: string, onOutsideEdit: (text: string) => void) {
     const file = this.file(slug);
     // Read now, so an edit made straight after this call still counts as a change.
-    let seen = file ? readFileSync(file, 'utf8') : undefined;
+    const w = { known: file ? readFileSync(file, 'utf8') : undefined };
+    const open = this.watches.get(slug) ?? new Set();
+    this.watches.set(slug, open.add(w));
     let timer: ReturnType<typeof setTimeout> | undefined;
     const check = async () => {
       const post = await this.read(slug).catch(() => undefined);
-      if (!post || post.text === seen || post.text === this.written.get(slug)) return;
-      seen = post.text;
+      if (!post || post.text === w.known) return;
+      w.known = post.text;
       onOutsideEdit(post.text);
     };
     // One check per burst of events (a save is often several).
@@ -83,6 +87,7 @@ export class FsPostLibrary implements PostLibrary {
     return () => {
       clearTimeout(timer);
       watcher.close();
+      open.delete(w);
     };
   }
 
