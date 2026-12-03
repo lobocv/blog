@@ -16,8 +16,8 @@ export const ARTICLE_WRITING_FOLDER = 'writing/articles';
 export class FsPostLibrary implements PostLibrary {
   private root: string;
   private articles: string;
-  /** What this library last wrote to each post, so watchers can tell its writes from others'. */
-  private written = new Map<string, string>();
+  /** Each open watch's last known text of its article, by slug. Library writes update it too, so a watch reports only outside changes. */
+  private watches = new Map<string, Set<{ known: string | undefined }>>();
 
   constructor(root: string) {
     this.root = root;
@@ -53,10 +53,10 @@ export class FsPostLibrary implements PostLibrary {
   async write(slug: string, text: string) {
     const path = this.file(slug) ?? join(this.articles, slug, 'index.md');
     const tmp = join(dirname(path), `.${basename(path)}.${process.pid}.tmp`);
-    this.written.set(slug, text);
     // A new post gets its own folder.
     await mkdir(dirname(path), { recursive: true });
     await writeFile(tmp, text, 'utf8');
+    for (const w of this.watches.get(slug) ?? []) w.known = text;
     await rename(tmp, path);
   }
 
@@ -65,12 +65,14 @@ export class FsPostLibrary implements PostLibrary {
   watch(slug: string, onOutsideEdit: (text: string) => void) {
     const file = this.file(slug);
     // Read now, so an edit made straight after this call still counts as a change.
-    let seen = file ? readFileSync(file, 'utf8') : undefined;
+    const w = { known: file ? readFileSync(file, 'utf8') : undefined };
+    const open = this.watches.get(slug) ?? new Set();
+    this.watches.set(slug, open.add(w));
     let timer: ReturnType<typeof setTimeout> | undefined;
     const check = async () => {
       const post = await this.read(slug).catch(() => undefined);
-      if (!post || post.text === seen || post.text === this.written.get(slug)) return;
-      seen = post.text;
+      if (!post || post.text === w.known) return;
+      w.known = post.text;
       onOutsideEdit(post.text);
     };
     // One check per burst of events (a save is often several).
@@ -82,6 +84,7 @@ export class FsPostLibrary implements PostLibrary {
     return () => {
       clearTimeout(timer);
       watcher.close();
+      open.delete(w);
     };
   }
 
