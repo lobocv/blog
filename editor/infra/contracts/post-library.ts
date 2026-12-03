@@ -69,5 +69,19 @@ export function postLibraryContract<L extends PostLibrary>(
       await new Promise((r) => setTimeout(r, 200));
       expect(seen).toEqual(['theirs']);
     });
+
+    it('tells watchers when an outside edit restores earlier text', async () => {
+      const lib = await make({ a: 'one' });
+      const seen: string[] = [];
+      const stop = lib.watch('a', (text) => seen.push(text));
+      await new Promise((r) => setTimeout(r, 100));
+      await lib.write('a', 'mine');
+      await new Promise((r) => setTimeout(r, 200));
+      await editOutside(lib, 'a', 'one');
+      await vi.waitFor(() => expect(seen).toEqual(['one']), { timeout: 2000 });
+      await editOutside(lib, 'a', 'mine');
+      await vi.waitFor(() => expect(seen).toEqual(['one', 'mine']), { timeout: 2000 });
+      stop();
+    });
   });
 }

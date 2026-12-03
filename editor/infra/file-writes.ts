@@ -4,10 +4,14 @@ import { randomUUID } from 'node:crypto';
 import { rename, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
-/** Writes `data` to a hidden temporary file beside `path`, named for this write alone, then renames it over `path`. */
-export async function replaceFile(path: string, data: string | Uint8Array): Promise<void> {
+/**
+ * Writes `data` to a hidden temporary file beside `path`, named for this write alone, then renames it over `path`.
+ * `beforeRename` runs once the temporary file is written, so it doesn't run when that write fails.
+ */
+export async function replaceFile(path: string, data: string | Uint8Array, beforeRename?: () => void): Promise<void> {
   const tmp = join(dirname(path), `.${basename(path)}.${randomUUID()}.tmp`);
   await writeFile(tmp, data);
+  beforeRename?.();
   await rename(tmp, path);
 }
 
