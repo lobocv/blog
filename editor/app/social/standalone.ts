@@ -7,7 +7,7 @@ import { removeThought, type Thought } from '../../domain/social/thoughts.ts';
 import { comment, PAGE } from '../../domain/thread.ts';
 import { NotFound, Refused } from '../errors.ts';
 import type { Clock, LiveChecker, ShareStore, SocialStore, ThoughtsFile, ThreadStore } from '../ports.ts';
-import { fill, texts } from './share-post.ts';
+import { fill, refuseIfAnyScheduled, texts } from './share-post.ts';
 
 /** What Calvin asks for when a thought becomes a post, so Claude drafts straight away. */
 export const FIRST_ASK = 'Draft a post for each network from this thought.';
@@ -44,6 +44,7 @@ export const setStandaloneLink =
   async (id: string, url: string | undefined): Promise<void> => {
     const current = await deps.social.standalone(id);
     if (!current) throw new NotFound(`No standalone post "${id}".`);
+    refuseIfAnyScheduled(fill(await deps.share.load(id)));
     const post: Standalone = { ...current };
     delete post.link;
     const next: Standalone = url ? { ...post, link: { url, ...(await deps.checker.card(url)) } } : post;

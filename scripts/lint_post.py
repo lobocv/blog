@@ -8,7 +8,7 @@ Usage:
   python3 scripts/lint_post.py --active     # print the active post's path and exit
   python3 scripts/lint_post.py projects/<slug>  # lint a project page (no length cap)
 
-The active post is the post under src/content/posts/ whose front matter has
+The active post is the post under src/content/articles/ whose front matter has
 `draft: true`. If there is more than one, pass the path or slug explicitly.
 
 Exit code is 1 when any check fails, 0 otherwise. Warnings don't fail.

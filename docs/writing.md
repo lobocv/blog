@@ -11,7 +11,7 @@ nothing goes live until he publishes it.
 
 ## Where things live
 
-- `src/content/posts/<slug>/index.md` (or `index.mdx` when it uses components)
+- `src/content/articles/<slug>/index.md` (or `index.mdx` when it uses components)
   is a post. Images and diagrams sit next to it, linked with Markdown image
   syntax (eg `![alt](diagram.svg)`)
 - `writing/` is scaffolding that never ships:
@@ -19,7 +19,8 @@ nothing goes live until he publishes it.
   - `writing/thoughts.md` holds thoughts to turn into social posts, jotted on the
     editor's thoughts page. ↵ on one makes a standalone post in `writing/social/`,
     which Claude drafts on the share page
-  - `writing/briefs/<slug>.md` holds each post's thesis, reader, takeaway and scope
+  - `writing/articles/<slug>/brief.md` holds each article's thesis, reader, takeaway and scope
+  - `writing/articles/<slug>/local/` holds its editor and share page threads and Claude sessions; git ignores this folder
   - `writing/feedback.md` holds recurring patterns in Calvin's drafts
   - `writing/voice/feedback.jsonl` holds what the editor's conversations teach
     Claude about Calvin's voice: its proposals and how they turned out, and his
@@ -31,7 +32,7 @@ nothing goes live until he publishes it.
 ### The active post
 
 Unless Calvin names a post, work on the active post: the one under
-`src/content/posts/` with `draft: true`. Find it with
+`src/content/articles/` with `draft: true`. Find it with
 `python3 scripts/lint_post.py --active`.
 
 - If there is exactly one, use it without asking

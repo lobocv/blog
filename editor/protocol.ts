@@ -38,6 +38,8 @@ export function shareRoutes(kind: ShareKind) {
     shareStop: (key: string) => `${at(key)}/stop`,
     /** GET the rendered PNG (?download=1 to save it), POST to render it again. */
     socialImage: (key: string, network: string) => `${at(key)}/${encodeURIComponent(network)}/image`,
+    /** POST schedules a network's post for an ISO date and time; DELETE unschedules it. */
+    schedule: (key: string, network: string) => `${at(key)}/${encodeURIComponent(network)}/schedule`,
   };
 }
 export type ShareRoutes = ReturnType<typeof shareRoutes>;
@@ -174,9 +176,10 @@ const SocialPost = z.object({
   // Any kind: a later version's choice is passed through, and the page falls back to the network's default.
   media: z.looseObject({ kind: z.string() }).optional(),
   link: z.looseObject({ kind: z.string(), code: z.string().optional() }).optional(),
-  status: z.enum(['draft', 'ready', 'posted']),
+  status: z.enum(['draft', 'ready', 'scheduled', 'posted']),
   versions: z.array(Version),
   posted: z.object({ url: z.string(), at: z.string(), text: z.string() }).optional(),
+  scheduled: z.object({ at: z.string(), id: z.string(), text: z.string() }).optional(),
   rendered: Rendered.optional(),
 });
 export const ShareState = z.object({ state: z.object({ schemaVersion: z.number(), networks: z.record(z.string(), SocialPost) }) });
@@ -232,6 +235,9 @@ export type Restore = z.infer<typeof Restore>;
 /** POST .../posted records the post's URL; DELETE takes it back off. */
 export const Posted = z.object({ url: z.url({ protocol: /^https?$/ }) });
 export type Posted = z.infer<typeof Posted>;
+/** POST .../schedule hands a post to Buffer for a chosen time; DELETE takes it back off. */
+export const Schedule = z.object({ at: z.iso.datetime({ offset: true }) });
+export type Schedule = z.infer<typeof Schedule>;
 
 /** POST /api/standalone/:id/link: the page the post links to, or null for text only. Answers 204. */
 export const StandaloneLink = z.object({ url: Posted.shape.url.nullable() });

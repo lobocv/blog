@@ -6,6 +6,7 @@ import type { Network } from './network.ts';
 const net: Network = {
   id: 'test',
   label: 'Test',
+  bufferService: 'test',
   composeUrl: 'https://example.com/compose',
   count: (t) => t.length,
   limit: 40,

@@ -8,7 +8,7 @@ import { Refused } from '../errors.ts';
 import type { Size } from '../../domain/social/network.ts';
 import type { Theme } from '../../domain/social/social-post.ts';
 import type { ShortLink } from '../../domain/social/links.ts';
-import type { Agent, AgentEvent, AgentTurn, Clock, IdeasFile, SocialStore, ImageRenderer, LiveCheck, LiveChecker, PostLibrary, RenderTarget, ShareStore, ShareUpdate, ShortLinks, ThreadStore, VoiceLog } from '../ports.ts';
+import type { Agent, AgentEvent, AgentTurn, Clock, IdeasFile, SocialStore, ImageRenderer, LiveCheck, LiveChecker, Outgoing, PostLibrary, RenderTarget, Scheduler, ShareStore, ShareUpdate, ShortLinks, ThreadStore, VoiceLog } from '../ports.ts';
 import type { Feedback } from '../../domain/voice/feedback.ts';
 import type { LinkCard, Standalone } from '../../domain/social/standalone.ts';
 
@@ -30,7 +30,7 @@ export class MemoryPostLibrary implements PostLibrary {
   }
 
   pathOf(slug: string) {
-    return `src/content/posts/${slug}/index.md`;
+    return `src/content/articles/${slug}/index.md`;
   }
 
   async write(slug: string, text: string) {
@@ -256,6 +256,24 @@ export class MemoryShortLinks implements ShortLinks {
   async add(code: string, link: ShortLink) {
     if (code in this.links) throw new Refused(`The short link code "${code}" is taken.`);
     this.links[code] = { ...link };
+  }
+}
+
+/** Holds queued posts in memory for use-case tests. */
+export class FakeScheduler implements Scheduler {
+  waiting = new Map<string, Outgoing>();
+  refuse?: string;
+  #ids = 0;
+
+  async schedule(post: Outgoing) {
+    if (this.refuse) throw new Refused(this.refuse);
+    const id = `buffer-${++this.#ids}`;
+    this.waiting.set(id, structuredClone(post));
+    return id;
+  }
+
+  async cancel(id: string) {
+    this.waiting.delete(id);
   }
 }
 

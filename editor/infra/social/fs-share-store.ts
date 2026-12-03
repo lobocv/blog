@@ -19,9 +19,10 @@ const Post = z.looseObject({
   // Any kind, so a choice a later version made survives; resolvePost falls back for kinds it doesn't offer.
   media: z.looseObject({ kind: z.string() }).optional(),
   link: z.looseObject({ kind: z.string() }).optional(),
-  status: z.enum(['draft', 'ready', 'posted']).default('draft'),
+  status: z.enum(['draft', 'ready', 'scheduled', 'posted']).default('draft'),
   versions: z.array(Version).default([]),
   posted: z.looseObject({ url: z.string(), at: z.string(), text: z.string() }).optional(),
+  scheduled: z.looseObject({ at: z.string(), id: z.string(), text: z.string() }).optional(),
   rendered: z.looseObject({ key: z.string(), shape: z.string(), width: z.number(), height: z.number(), at: z.string() }).optional(),
 });
 const File = z.looseObject({ schemaVersion: z.number().int().min(1), networks: z.record(z.string(), Post) });

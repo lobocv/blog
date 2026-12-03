@@ -39,6 +39,19 @@ function merged(saved: State['networks'][string] | undefined, working: Working):
 const isTyping = (el: Element | null) =>
   el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || (el instanceof HTMLElement && el.isContentEditable);
 
+const tomorrow = () => {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+
+const scheduledFor = (at: string) => {
+  const date = new Date(at);
+  const day = date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date);
+  return `Scheduled for ${day}, ${time}`;
+};
+
 type Props = {
   share: Share;
   /** Which share page: a published blog post's, or a standalone post's (one of Calvin's thoughts). */
@@ -114,6 +127,8 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
       sheetOpen: signal(false),
       lastKey: signal<string | undefined>(undefined),
       postedUrl: signal(''),
+      scheduleDay: signal(tomorrow()),
+      scheduleTime: signal('09:00'),
       // The share thread with Claude, and its reply in progress.
       thread: signal<Thread[]>([]),
       claudeWorking: signal<{ threadId: string; text: string; tool?: string } | undefined>(undefined),
@@ -127,6 +142,8 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
   const network = s.network.value;
   const autosave = s.autosaves[network.id];
   const saved = s.state.value.networks[network.id];
+  const isScheduled = saved?.status === 'scheduled';
+  const anyScheduled = Object.values(s.state.value.networks).some((post) => post.status === 'scheduled');
   const work = s.working.value[network.id];
   const { parts, media, assembled, image, link } = s.resolved.value;
   const wantKey = image && imageKey(image);
@@ -138,7 +155,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
   // Renders whenever the image choice on screen differs from what was last rendered.
   useEffect(() => {
     const id = network.id;
-    if (!wantKey || fresh || s.rendering.value === wantKey || s.renderError.value?.key === wantKey) return;
+    if (saved?.status === 'scheduled' || !wantKey || fresh || s.rendering.value === wantKey || s.renderError.value?.key === wantKey) return;
     s.rendering.value = wantKey;
     (async () => {
       await s.autosaves[id].flush();
@@ -147,7 +164,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
     })()
       .catch((err: Error) => (s.renderError.value = { key: wantKey, message: err.message }))
       .finally(() => s.rendering.value === wantKey && (s.rendering.value = undefined));
-  }, [wantKey, fresh, network.id, s.renderError.value]);
+  }, [wantKey, fresh, network.id, saved?.status, s.renderError.value]);
 
   // Only a post with a link has a live page to check. Short links only go to pages on the site.
   const live = Boolean(share.post.postUrl);
@@ -183,6 +200,10 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
 
   /** Sends Calvin's message to Claude, after saving what's on screen so Claude sees it. */
   const send = async (text: string): Promise<boolean> => {
+    if (s.state.value.networks[s.network.value.id]?.status === 'scheduled') {
+      s.claudeError.value = `Unschedule the ${s.network.value.label} post before asking Claude to edit it.`;
+      return false;
+    }
     s.claudeError.value = undefined;
     try {
       await Promise.all(Object.values(s.autosaves).map((a) => a.flush()));
@@ -244,6 +265,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
   };
 
   const saveImage = () => {
+    if (s.state.value.networks[s.network.value.id]?.status === 'scheduled') return;
     if (!s.state.value.networks[s.network.value.id]?.rendered) return;
     const a = document.createElement('a');
     a.href = `${routes.socialImage(slug, s.network.value.id)}?download=1`;
@@ -254,6 +276,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
   /** Records a change on the current tab and schedules its save. `now` saves straight away (eg a chip removed). */
   const change = (patch: Working, now = false) => {
     const id = s.network.value.id;
+    if (s.state.value.networks[id]?.status === 'scheduled') return;
     const next = { ...s.working.value[id], ...patch };
     s.working.value = { ...s.working.value, [id]: next };
     s.autosaves[id].change(JSON.stringify(next));
@@ -263,11 +286,13 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
   const actions = useRef({
     /** D: a draft from the post when the box is empty, otherwise a critique and rewrite of Calvin's. */
     draft() {
+      if (s.state.value.networks[s.network.value.id]?.status === 'scheduled') return;
       const n = s.network.value;
       void send(draftRequest(n, s.working.value[n.id].text ?? ''));
     },
     async copy() {
       const id = s.network.value.id;
+      if (s.state.value.networks[id]?.status === 'scheduled') return;
       s.error.value = undefined;
       try {
         await s.autosaves[id].flush();
@@ -284,6 +309,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
     },
     async restore(index: number) {
       const id = s.network.value.id;
+      if (s.state.value.networks[id]?.status === 'scheduled') return;
       s.error.value = undefined;
       try {
         await s.autosaves[id].flush();
@@ -301,11 +327,33 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
         fail(err);
       }
     },
+    async schedule() {
+      const id = s.network.value.id;
+      if (s.state.value.networks[id]?.status === 'scheduled') return;
+      s.error.value = undefined;
+      try {
+        await s.autosaves[id].flush();
+        const at = new Date(`${s.scheduleDay.value}T${s.scheduleTime.value}`).toISOString();
+        s.state.value = await api.schedule(slug, id, { at });
+      } catch (err) {
+        fail(err);
+      }
+    },
+    async unschedule() {
+      const id = s.network.value.id;
+      s.error.value = undefined;
+      try {
+        s.state.value = await api.unschedule(slug, id);
+      } catch (err) {
+        fail(err);
+      }
+    },
   });
 
   const flushAll = () => Promise.all(Object.values(s.autosaves).map((a) => a.flush()));
   /** Sets or clears the page a standalone post links to, then reloads, since the link changes what the whole page offers. */
   const linkTo = async (url: string | null) => {
+    if (anyScheduled) return;
     s.linkError.value = undefined;
     try {
       await flushAll();
@@ -410,12 +458,12 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                     void linkTo(url || null);
                   }}
                 >
-                  <input class="share-field" name="url" aria-label="Links to" placeholder="A page this post links to, if any" defaultValue={share.post.postUrl ?? ''} />
-                  <button type="submit" class="btn">
+                  <input class="share-field" name="url" aria-label="Links to" placeholder="A page this post links to, if any" defaultValue={share.post.postUrl ?? ''} disabled={anyScheduled} title={anyScheduled ? 'Unschedule the scheduled posts to change the link' : undefined} />
+                  <button type="submit" class="btn" disabled={anyScheduled} title={anyScheduled ? 'Unschedule the scheduled posts to change the link' : undefined}>
                     {share.post.postUrl ? 'Change link' : 'Add link'}
                   </button>
                   {share.post.postUrl && (
-                    <button type="button" class="btn" onClick={() => void linkTo(null)}>
+                    <button type="button" class="btn" onClick={() => void linkTo(null)} disabled={anyScheduled} title={anyScheduled ? 'Unschedule the scheduled posts to change the link' : undefined}>
                       Remove
                     </button>
                   )}
@@ -446,6 +494,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
               <button type="button" key={n.id} class={`share-tab${i === s.tab.value ? ' on' : ''}`} aria-pressed={i === s.tab.value} onClick={() => (s.tab.value = i)}>
                 {n.label}
                 {s.state.value.networks[n.id]?.status === 'posted' && <span class="dot dot-claude" title="Posted" />}
+                {s.state.value.networks[n.id]?.status === 'scheduled' && <span class="dot dot-scheduled" title="Scheduled" />}
                 <kbd class="k">{i + 1}</kbd>
               </button>
             ))}
@@ -457,12 +506,12 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                 <div class="share-block-head">
                   <span class="share-label">Text</span>
                   <span class="share-block-tools">
-                  <button type="button" class="share-versions-btn" disabled={Boolean(working)} onClick={() => actions.current.draft()} title="Claude drafts, or critiques your draft (D)">
+                  <button type="button" class="share-versions-btn" disabled={Boolean(working) || isScheduled} onClick={() => actions.current.draft()} title="Claude drafts, or critiques your draft (D)">
                     {(work.text ?? '').trim() ? 'Critique' : 'Draft'} with Claude <kbd class="k">D</kbd>
                   </button>
                   {versions.length > 0 && (
                     <div class="share-versions">
-                      <button type="button" class="share-versions-btn" onClick={() => (s.versionsOpen.value = !s.versionsOpen.value)} title="Versions (V)">
+                      <button type="button" class="share-versions-btn" disabled={isScheduled} onClick={() => (s.versionsOpen.value = !s.versionsOpen.value)} title="Versions (V)">
                         {versions.length} {versions.length === 1 ? 'version' : 'versions'}
                       </button>
                       {s.versionsOpen.value && (
@@ -474,7 +523,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                               <li key={i} class="share-version">
                                 <span class="share-version-text">{v.text.split('\n')[0] || '(empty)'}</span>
                                 <span class="share-version-at">{formatAgo(new Date(v.at))}</span>
-                                <button type="button" class="btn" role="menuitem" onClick={() => void actions.current.restore(i)}>
+                                <button type="button" class="btn" role="menuitem" disabled={isScheduled} onClick={() => void actions.current.restore(i)}>
                                   Restore
                                 </button>
                               </li>
@@ -485,7 +534,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                   )}
                   </span>
                 </div>
-                <ShareText key={network.id} text={work.text ?? ''} label={`${network.label} post text`} marks={marks} handle={text} onChange={(t) => change({ text: t })} />
+                <ShareText key={`${network.id}:${saved?.status}`} text={work.text ?? ''} label={`${network.label} post text`} marks={marks} handle={text} readOnly={isScheduled} onChange={(t) => change({ text: t })} />
                 <div class="share-meta">
                   <span class={count > network.limit ? 'over' : ''}>
                     {formatNumber(count)} / {formatNumber(network.limit)}
@@ -523,7 +572,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                   {parts.hashtags.map((t) => (
                     <span class="chip" key={t}>
                       #{t}
-                      <button type="button" aria-label={`Remove #${t}`} onClick={() => change({ hashtags: parts.hashtags.filter((x) => x !== t) }, true)}>
+                      <button type="button" aria-label={`Remove #${t}`} disabled={isScheduled} onClick={() => change({ hashtags: parts.hashtags.filter((x) => x !== t) }, true)}>
                         ×
                       </button>
                     </span>
@@ -531,6 +580,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                   <input
                     aria-label="Add a hashtag"
                     placeholder="Add, then ↵"
+                    disabled={isScheduled}
                     onKeyDown={(e) => {
                       // Cleaned the way the server stores it, so what's copied matches what's saved.
                       const tag = cleanHashtag(e.currentTarget.value);
@@ -550,7 +600,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                   {shortable && (
                     <div class="share-seg" role="group" aria-label="Link">
                       {(['tagged', 'short'] as const).map((k) => (
-                        <button type="button" key={k} class={link.kind === k ? 'on' : ''} aria-pressed={link.kind === k} onClick={() => void pickLink(k)}>
+                        <button type="button" key={k} class={link.kind === k ? 'on' : ''} aria-pressed={link.kind === k} disabled={isScheduled} onClick={() => void pickLink(k)}>
                           {k === 'tagged' ? 'Tagged' : 'Short'}
                         </button>
                       ))}
@@ -559,7 +609,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                 </div>
                 <div class="share-link">
                   <code>{parts.link}</code>
-                  <button type="button" class="btn" onClick={() => navigator.clipboard.writeText(parts.link).then(() => flash('Link copied'), fail)}>
+                  <button type="button" class="btn" disabled={isScheduled} onClick={() => navigator.clipboard.writeText(parts.link).then(() => flash('Link copied'), fail)}>
                     Copy link
                   </button>
                 </div>
@@ -578,6 +628,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                           key={m}
                           class={m === media ? 'on' : ''}
                           aria-pressed={m === media}
+                          disabled={isScheduled}
                           // Image keeps its earlier choices (figure, theme, alt text) when Calvin comes back to it.
                           onClick={() => (m === 'image' ? setImage({}) : change({ media: { kind: m } }, true))}
                         >
@@ -593,7 +644,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                           const on = f.key === figureKey(image.figure);
                           return (
                             <li key={f.key}>
-                              <button type="button" class={on ? 'on' : ''} aria-pressed={on} onClick={() => setImage({ figure: f.figure })}>
+                              <button type="button" class={on ? 'on' : ''} aria-pressed={on} disabled={isScheduled} onClick={() => setImage({ figure: f.figure })}>
                                 {f.label}
                               </button>
                             </li>
@@ -607,7 +658,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                               {network.imageShapes.map((shape) => {
                                 const on = (image.shape ?? (fresh ? rendered?.shape : undefined)) === shape.id;
                                 return (
-                                  <button type="button" key={shape.id} class={on ? 'on' : ''} aria-pressed={on} onClick={() => setImage({ shape: shape.id })}>
+                                  <button type="button" key={shape.id} class={on ? 'on' : ''} aria-pressed={on} disabled={isScheduled} onClick={() => setImage({ shape: shape.id })}>
                                     {shape.label}
                                   </button>
                                 );
@@ -616,7 +667,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                           )}
                           <div class="share-seg" role="group" aria-label="Theme">
                             {(['day', 'night'] as const).map((t) => (
-                              <button type="button" key={t} class={image.theme === t ? 'on' : ''} aria-pressed={image.theme === t} onClick={() => setImage({ theme: t })}>
+                              <button type="button" key={t} class={image.theme === t ? 'on' : ''} aria-pressed={image.theme === t} disabled={isScheduled} onClick={() => setImage({ theme: t })}>
                                 {t === 'day' ? 'Day' : 'Night'}
                               </button>
                             ))}
@@ -648,6 +699,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                               aria-label="Alt text"
                               placeholder="What the image shows"
                               value={image.alt}
+                              disabled={isScheduled}
                               onInput={(e) => setImage({ alt: e.currentTarget.value }, false)}
                             />
                           </label>
@@ -659,17 +711,32 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
               )}
 
               <section class="share-actions">
-                <button type="button" class="btn btn-go" onClick={() => void actions.current.copy()}>
+                <button type="button" class="btn btn-go" disabled={isScheduled} onClick={() => void actions.current.copy()}>
                   Copy text <kbd class="k">C</kbd>
                 </button>
                 {image && (
-                  <button type="button" class="btn" disabled={!rendered} onClick={saveImage}>
+                  <button type="button" class="btn" disabled={!rendered || isScheduled} onClick={saveImage}>
                     Save image <kbd class="k">I</kbd>
                   </button>
                 )}
                 <button type="button" class="btn" onClick={() => actions.current.compose()}>
                   Open {network.label} <kbd class="k">P</kbd>
                 </button>
+                {isScheduled && saved?.scheduled && (
+                  <div class="share-scheduled">
+                    <span>{scheduledFor(saved.scheduled.at)}</span>
+                    <button type="button" class="share-unschedule" onClick={() => void actions.current.unschedule()}>Unschedule</button>
+                  </div>
+                )}
+                {!isScheduled && !saved?.posted && (
+                  <div class="share-schedule">
+                    <span class="share-schedule-label">Schedule</span>
+                    <input class="share-field" type="date" aria-label="Schedule day" value={s.scheduleDay.value} onInput={(e) => (s.scheduleDay.value = e.currentTarget.value)} />
+                    <input class="share-field" type="time" aria-label="Schedule time" value={s.scheduleTime.value} onInput={(e) => (s.scheduleTime.value = e.currentTarget.value)} />
+                    <button type="button" class="btn btn-go" onClick={() => void actions.current.schedule()}>Schedule</button>
+                    <span class="share-schedule-hint">Goes out even if the editor is closed</span>
+                  </div>
+                )}
                 {saved?.posted ? (
                   <div class="share-posted-done">
                     <span>Posted {formatAgo(new Date(saved.posted.at))}</span>
@@ -680,7 +747,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                       Undo
                     </button>
                   </div>
-                ) : (
+                ) : !isScheduled ? (
                   <form
                     class="share-posted"
                     onSubmit={(e) => {
@@ -705,7 +772,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                       Mark posted
                     </button>
                   </form>
-                )}
+                ) : null}
                 {s.error.value && <p class="share-error">{s.error.value}</p>}
               </section>
             </div>
@@ -759,6 +826,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
         </div>
         <div class="status-stats">
           {autosave.state.value === 'failed' && <span class="status-error">Not saved, retrying</span>}
+          {saved?.status === 'scheduled' && saved.scheduled && <span>{scheduledFor(saved.scheduled.at)}</span>}
           {saved?.status === 'ready' && <span>Copied, not posted yet</span>}
           <button type="button" class="status-keys" onClick={() => (s.sheetOpen.value = true)} title="Keyboard shortcuts (H)">
             Keys

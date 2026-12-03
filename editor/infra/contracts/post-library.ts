@@ -52,7 +52,7 @@ export function postLibraryContract<L extends PostLibrary>(
 
     it('gives a repo path for each post', async () => {
       const lib = await make({ a: 'A' });
-      expect(lib.pathOf('a')).toMatch(/^src\/content\/posts\/a\/index\.mdx?$/);
+      expect(lib.pathOf('a')).toMatch(/^src\/content\/articles\/a\/index\.mdx?$/);
     });
 
     it('tells watchers about outside edits, but not its own writes', async () => {

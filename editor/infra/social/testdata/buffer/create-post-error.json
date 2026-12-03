@@ -1,0 +1,1 @@
+{"data":{"createPost":{"__typename":"InvalidInputError","message":"Text exceeds the channel limit"}}}

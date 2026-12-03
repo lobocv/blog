@@ -30,8 +30,8 @@ test.beforeEach(async ({ context }) => {
     live: '---\ntitle: "Live post"\nsummary: "What it says."\ndraft: false\ndate: 2026-11-24\ncategories: ["Golang"]\n---\nText.\n',
   };
   for (const [slug, text] of Object.entries(posts)) {
-    await mkdir(join(root, 'src/content/posts', slug), { recursive: true });
-    await writeFile(join(root, 'src/content/posts', slug, 'index.md'), text);
+    await mkdir(join(root, 'src/content/articles', slug), { recursive: true });
+    await writeFile(join(root, 'src/content/articles', slug, 'index.md'), text);
   }
   // The live site, as pre-flight sees it, so the test never reaches the real one.
   site = createServer((req, res) => {

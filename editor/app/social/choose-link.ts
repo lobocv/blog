@@ -6,7 +6,7 @@ import { resolvePost } from '../../domain/social/resolve.ts';
 import { edit } from '../../domain/social/social-post.ts';
 import { NotFound, Refused } from '../errors.ts';
 import type { ShortLinks } from '../ports.ts';
-import { changePost, type Deps, fill } from './share-post.ts';
+import { changePost, type Deps, fill, refuseIfScheduled } from './share-post.ts';
 
 type LinkDeps = Deps & { links: ShortLinks; /** Random bytes for new codes. */ randomBytes: (n: number) => Uint8Array };
 
@@ -17,6 +17,7 @@ export const chooseLink = (deps: LinkDeps) => async (slug: string, networkId: st
   const network = networkById(networkId);
   if (!network) throw new NotFound(`No network named "${networkId}".`);
   const current = fill(await deps.share.load(slug)).networks[network.id];
+  refuseIfScheduled(current, network);
   let code = current.link?.code;
   if (kind === 'short') {
     const all = await deps.links.all();

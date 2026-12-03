@@ -6,7 +6,7 @@ import { imageKey, resolvePost } from '../../domain/social/resolve.ts';
 import type { FigureRef } from '../../domain/social/social-post.ts';
 import { NotFound, Refused } from '../errors.ts';
 import type { Clock, ImageRenderer, RenderTarget } from '../ports.ts';
-import { changePost, type Deps, fill } from './share-post.ts';
+import { changePost, type Deps, fill, refuseIfScheduled } from './share-post.ts';
 
 /** Where the preview server shows a figure: the editor's one-figure page, showing an image when it is one. */
 export function renderTarget(figure: FigureRef, slug: string, origin: string): RenderTarget {
@@ -27,7 +27,9 @@ export const renderShareImage = (deps: RenderDeps) => {
       const post = await deps.subjects.get(slug);
       const network = networkById(networkId);
       if (!network) throw new NotFound(`No network named "${networkId}".`);
-      const { image } = resolvePost(network, fill(await deps.share.load(slug)).networks[network.id], post);
+      const current = fill(await deps.share.load(slug)).networks[network.id];
+      refuseIfScheduled(current, network);
+      const { image } = resolvePost(network, current, post);
       if (!image) throw new Refused(`The ${network.label} post doesn't carry an image.`);
       let shape: Shape | undefined;
       const { png } = await deps.renderer.render(renderTarget(image.figure, slug, await deps.origin()), {

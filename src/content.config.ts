@@ -5,7 +5,7 @@ import { z } from 'astro/zod';
 const posts = defineCollection({
   loader: glob({
     pattern: '*/index.{md,mdx}',
-    base: './src/content/posts',
+    base: './src/content/articles',
     // The folder name is the URL slug, as in Hugo.
     generateId: ({ entry }) => entry.split('/')[0],
   }),

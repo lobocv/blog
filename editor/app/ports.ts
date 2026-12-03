@@ -10,7 +10,7 @@ import type { ShareSubject } from '../domain/social/subject.ts';
 import type { Feedback } from '../domain/voice/feedback.ts';
 
 /**
- * The posts in src/content/posts, by slug. The files on disk are the only copy.
+ * The posts in src/content/articles, by slug. The files on disk are the only copy.
  * Callers check slugs with `isSlug` first.
  */
 export interface PostLibrary {
@@ -41,7 +41,7 @@ export interface Preview {
   stop(): void;
 }
 
-/** Each post's threads, in writing/threads/<slug>.json. Callers check slugs with `isSlug` first. */
+/** Each subject's threads and Claude session (eg an article's, in writing/articles/<slug>/local/threads.json). */
 export interface ThreadStore {
   /** An empty list when the post has no threads yet. */
   load(slug: string): Promise<Thread[]>;
@@ -179,6 +179,17 @@ export interface ShortLinks {
   all(): Promise<Record<string, ShortLink>>;
   /** Rejects with Refused when the code is taken. Adds made at once all land. */
   add(code: string, link: ShortLink): Promise<void>;
+}
+
+/** One network's post handed to the service that schedules it. */
+export type Outgoing = { service: string; label: string; text: string; imageUrl?: string; at: Date };
+
+/** Schedules posts to go out without the editor running. */
+export interface Scheduler {
+  /** Returns the service's id for the queued post. */
+  schedule(post: Outgoing): Promise<string>;
+  /** Removes a queued post; resolves when it is gone, including if it was already absent. */
+  cancel(id: string): Promise<void>;
 }
 
 /**

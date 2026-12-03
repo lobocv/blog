@@ -29,7 +29,7 @@ export const blogSubjects = (library: PostLibrary): ShareSubjects => ({
       postUrl: postUrl(slug),
       image: previewImageUrl(slug),
       figures: postFigures(file.text, library.pathOf(slug)),
-      source: { kind: 'post', postPath: library.pathOf(slug), briefPath: `writing/briefs/${slug}.md` },
+      source: { kind: 'post', postPath: library.pathOf(slug), briefPath: `writing/articles/${slug}/brief.md` },
     };
   },
 });
@@ -74,3 +74,21 @@ export async function changePost(
     return { state, texts: texts(state, subject, network.id) };
   });
 }
+
+/** Refuses changes to a post while Buffer holds the text it will send. */
+export function refuseIfScheduled(post: SocialPost, network: Network): void {
+  if (post.status === 'scheduled') throw new Refused(`The ${network.label} post is scheduled. Unschedule it to change it.`);
+}
+
+/** Refuses changes that rewrite a subject's text on every network while any one is scheduled. */
+export function refuseIfAnyScheduled(state: ShareState): void {
+  const scheduled = networks.find((network) => state.networks[network.id]?.status === 'scheduled');
+  if (scheduled) throw new Refused(`The ${scheduled.label} post is scheduled. Unschedule it to change the link.`);
+}
+
+/** Changes one network's post only when the scheduler does not hold it. */
+export const editPost: typeof changePost = (deps, key, networkId, change) =>
+  changePost(deps, key, networkId, (post, network, subject) => {
+    refuseIfScheduled(post, network);
+    return change(post, network, subject);
+  });

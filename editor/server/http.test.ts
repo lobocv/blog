@@ -10,8 +10,9 @@ import { savePost } from '../app/save-post.ts';
 import { scopeIdea } from '../app/scope-idea.ts';
 import { addThought, listThoughts, moveThoughtToIdeas, removeThought } from '../app/social/thoughts.ts';
 import { chooseLink } from '../app/social/choose-link.ts';
-import { FakeAgent, FakeClock, FakeLiveChecker, FakeRenderer, MemoryIdeasFile, MemorySocialStore, MemoryShortLinks, MemoryPostLibrary, MemoryShareStore, MemoryThreadStore, MemoryVoiceLog } from '../app/testing/fakes.ts';
+import { FakeAgent, FakeClock, FakeLiveChecker, FakeRenderer, FakeScheduler, MemoryIdeasFile, MemorySocialStore, MemoryShortLinks, MemoryPostLibrary, MemoryShareStore, MemoryThreadStore, MemoryVoiceLog } from '../app/testing/fakes.ts';
 import { markPosted, unmarkPosted } from '../app/social/mark-posted.ts';
+import { schedulePost, unschedulePost } from '../app/social/schedule-post.ts';
 import { openShare, preflight } from '../app/social/open-share.ts';
 import { copiedSocialPost, restoreSocialPost, saveSocialPost } from '../app/social/save-social-post.ts';
 import { renderShareImage, shareImage } from '../app/social/render-share-image.ts';
@@ -32,6 +33,7 @@ function setup() {
   const social = new MemorySocialStore();
   const standaloneDeps = { ...deps, subjects: standaloneSubjects(social), social, share: new MemoryShareStore(), threads: new MemoryThreadStore(), surface: 'social' as const };
   const checker = new FakeLiveChecker({ 'https://www.lobocv.com/posts/live/': [{ ok: false, message: 'og:image: missing' }] });
+  const scheduler = new FakeScheduler();
   const asked: [string, string][] = [];
   const listeners = new Set<(e: ConversationEvent) => void>();
   const conversation = {
@@ -50,6 +52,8 @@ function setup() {
     restoreSocialPost: restoreSocialPost(d),
     markPosted: markPosted(d),
     unmarkPosted: unmarkPosted(d),
+    schedulePost: schedulePost({ ...d, checker, scheduler }),
+    unschedulePost: unschedulePost({ ...d, scheduler }),
     renderShareImage: renderShareImage({ ...d, renderer: new FakeRenderer(), origin: async () => 'http://127.0.0.1:4402' }),
     shareImage: shareImage(d),
     conversation: createShareConversation({ ...d, agent: new FakeAgent(['On it.']) }),
@@ -197,7 +201,7 @@ describe('editor API', () => {
 
   it('returns a post', async () => {
     const res = await setup().api.request('/api/posts/a');
-    expect(await res.json()).toEqual({ slug: 'a', name: 'src/content/posts/a/index.md', text: draft });
+    expect(await res.json()).toEqual({ slug: 'a', name: 'src/content/articles/a/index.md', text: draft });
   });
 
   it('saves a post', async () => {
@@ -281,6 +285,16 @@ describe('editor API', () => {
       expect(await state(await api.request('/api/share/live/linkedin/restore', send('POST', { index: 0, current: { text: 'Three.' } })))).toMatchObject({ text: 'Two.' });
       expect(await state(await api.request('/api/share/live/linkedin/posted', send('POST', { url: 'https://www.linkedin.com/feed/update/1/' })))).toMatchObject({ status: 'posted' });
       expect(await state(await api.request('/api/share/live/linkedin/posted', send('DELETE')))).toMatchObject({ status: 'ready' });
+    });
+
+    it('schedules a network post and rejects a malformed time', async () => {
+      const { api } = setup();
+      await api.request('/api/share/live/linkedin', send('PUT', { text: 'Scheduled copy.', media: { kind: 'link-card' } }));
+      const path = '/api/share/live/linkedin/schedule';
+      const scheduled = await api.request(path, send('POST', { at: '2026-11-26T09:00:00-05:00' }));
+      expect((await scheduled.json()).state.networks.linkedin).toMatchObject({ status: 'scheduled', scheduled: { id: 'buffer-1' } });
+      expect((await api.request(path, send('POST', { at: 'tomorrow' }))).status).toBe(400);
+      expect(await (await api.request(path, send('DELETE'))).json()).toMatchObject({ state: { networks: { linkedin: { status: 'ready' } } } });
     });
 
     it('renders the image, serves it, and offers it as a download', async () => {

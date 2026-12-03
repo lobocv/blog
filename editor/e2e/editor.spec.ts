@@ -11,7 +11,7 @@ const url = `http://127.0.0.1:${port}/`;
 let editor: ChildProcess;
 let root: string;
 
-const postPath = (slug: string) => join(root, 'src/content/posts', slug, 'index.md');
+const postPath = (slug: string) => join(root, 'src/content/articles', slug, 'index.md');
 /** The tool calls the fake claude makes on its next turn. */
 const tools = (calls: { name: string; arguments: object }[]) => writeFile(join(root, 'tools.json'), JSON.stringify(calls));
 
@@ -21,7 +21,7 @@ test.beforeEach(async () => {
   // `first` was edited most recently, so it's listed first.
   const posts = { first: ['First draft', true, 2], second: ['Second draft', true, 1], live: ['Live post', false, 3] } as const;
   for (const [slug, [title, draft, day]] of Object.entries(posts)) {
-    await mkdir(join(root, 'src/content/posts', slug), { recursive: true });
+    await mkdir(join(root, 'src/content/articles', slug), { recursive: true });
     await writeFile(postPath(slug), `---\ntitle: ${title}\ndraft: ${draft}\n---\nFirst line.\n`);
     const edited = new Date(2026, 10, day);
     await utimes(postPath(slug), edited, edited);
@@ -111,7 +111,7 @@ test('comments on a selection, replies, resolves, and shows @@ notes as threads'
   await page.keyboard.type('Now ');
   await expect(source).toContainText('Second paragraphNow  here.');
   await page.keyboard.press('ControlOrMeta+z');
-  const stored = async () => JSON.parse(await readFile(join(root, 'writing/threads/first.json'), 'utf8').catch(() => '{"threads":[]}')).threads;
+  const stored = async () => JSON.parse(await readFile(join(root, 'writing/articles/first/local/threads.json'), 'utf8').catch(() => '{"threads":[]}')).threads;
   await expect.poll(async () => (await stored())[0]?.anchor).toEqual({ quote: 'Second paragraph', line: 7 });
 
   // The new thread is selected: reply with ⌥R, then resolve with ⌥D.
@@ -146,7 +146,7 @@ test('Claude replies in the thread as it writes, and ⌃C stops it', async ({ pa
   await expect(page.getByText('Claude is replying')).toBeVisible();
   await expect(margin).toContainText('Two short sentences. Nothing else.');
   await expect(page.getByText('Claude is replying')).toHaveCount(0);
-  const stored = async () => JSON.parse(await readFile(join(root, 'writing/threads/first.json'), 'utf8').catch(() => '{"threads":[]}'));
+  const stored = async () => JSON.parse(await readFile(join(root, 'writing/articles/first/local/threads.json'), 'utf8').catch(() => '{"threads":[]}'));
   await expect.poll(async () => (await stored()).threads[0]?.messages.at(-1)).toMatchObject({ author: 'claude', text: 'Two short sentences. Nothing else.' });
   expect((await stored()).session).toBe('00000000-0000-4000-8000-000000000001');
 
