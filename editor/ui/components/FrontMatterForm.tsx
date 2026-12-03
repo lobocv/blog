@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { type FrontMatter, problems, readFrontMatter, writeFrontMatter } from '../../domain/front-matter.ts';
+import { type FrontMatter, problems, publishProblems, readFrontMatter, writeFrontMatter } from '../../domain/front-matter.ts';
 
 type Props = {
   text: string;
@@ -32,6 +32,7 @@ export function FrontMatterForm({ text, onChange, onLayout, onDone }: Props) {
   }
   const set = (change: Partial<FrontMatter>) => onChange(writeFrontMatter(text, { ...fm, ...change }));
   const issues = problems(fm);
+  const needed = fm.draft ? missingWords(publishProblems(fm)) : '';
   const done = (e: KeyboardEvent) => {
     if (e.key === 'Enter' && !e.isComposing) {
       e.preventDefault();
@@ -52,8 +53,9 @@ export function FrontMatterForm({ text, onChange, onLayout, onDone }: Props) {
       {issues.title && <span class="fm-problem">Title: {issues.title}</span>}
       <div class="fm-row">
         <label class="fm-field fm-draft">
-          <input type="checkbox" checked={fm.draft} onChange={(e) => set({ draft: e.currentTarget.checked })} />
+          <input type="checkbox" checked={fm.draft} disabled={Boolean(needed)} onChange={(e) => set({ draft: e.currentTarget.checked })} />
           Draft
+          {needed && <span class="fm-hint">Add {needed} to publish</span>}
         </label>
         <label class="fm-field">
           <span class="fm-label">Date</span>
@@ -77,6 +79,16 @@ export function FrontMatterForm({ text, onChange, onLayout, onDone }: Props) {
       {fm.other && <Other value={fm.other} onChange={(other) => set({ other })} />}
     </section>
   );
+}
+
+function missingWords(missing: Partial<Record<'title' | 'date' | 'summary', string>>): string {
+  const fields = [
+    missing.title && 'a title',
+    missing.date && 'a date',
+    missing.summary && 'a summary',
+  ].filter((word): word is string => Boolean(word));
+  if (fields.length < 2) return fields[0] ?? '';
+  return `${fields.slice(0, -1).join(', ')} and ${fields.at(-1)}`;
 }
 
 /** Chips, plus a box that adds one on ↵ or a comma. ⌫ in the empty box removes the last. */

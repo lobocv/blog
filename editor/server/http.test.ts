@@ -202,9 +202,10 @@ describe('editor API', () => {
 
   it('saves a post', async () => {
     const { api, lib } = setup();
-    const res = await api.request('/api/posts/a', put({ text: 'new' }));
+    const text = '---\ntitle: A draft\ndraft: true\n---\nnew';
+    const res = await api.request('/api/posts/a', put({ text }));
     expect(res.status).toBe(204);
-    expect(lib.writes).toEqual([['a', 'new']]);
+    expect(lib.writes).toEqual([['a', text]]);
   });
 
   it('rejects a save without text', async () => {
