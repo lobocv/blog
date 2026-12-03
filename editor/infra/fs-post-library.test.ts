@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryPostLibrary } from '../app/testing/fakes.ts';
 import { postLibraryContract } from './contracts/post-library.ts';
 import { FsPostLibrary } from './fs-post-library.ts';
@@ -44,6 +44,8 @@ postLibraryContract(
 );
 
 describe('FsPostLibrary', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('prefers index.mdx and skips folders without a post', async () => {
     const root = await repo({ 'src/content/articles/a/index.mdx': 'mdx', 'src/content/articles/empty/notes.txt': 'x' });
     const lib = new FsPostLibrary(root);
@@ -79,5 +81,23 @@ describe('FsPostLibrary', () => {
     expect(await readFile(join(trash, 'public/posts/a/img.png'), 'utf8')).toBe('png');
     for (const gone of ['src/content/articles/a', 'writing/articles/a', 'public/posts/a']) expect(existsSync(join(root, gone))).toBe(false);
     expect(existsSync(join(root, 'writing/articles/b/brief.md'))).toBe(true);
+  });
+
+  it('puts every file back when a move fails part way', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T10:00:00.000Z'));
+    const entry = 'a-2026-12-01T10-00-00-000Z';
+    // A file where the trash needs a folder, so moving the writing folder fails after the article has moved.
+    const root = await repo({
+      'src/content/articles/a/index.md': 'post',
+      'writing/articles/a/brief.md': 'brief',
+      [`.trash/${entry}/writing`]: 'in the way',
+    });
+
+    await expect(new FsPostLibrary(root).remove('a')).rejects.toThrow('Couldn\'t delete "a", so it\'s as it was.');
+
+    expect(existsSync(join(root, 'src/content/articles/a/index.md'))).toBe(true);
+    expect(existsSync(join(root, 'writing/articles/a/brief.md'))).toBe(true);
+    expect(existsSync(join(root, '.trash', entry, 'src/content/articles/a'))).toBe(false);
   });
 });

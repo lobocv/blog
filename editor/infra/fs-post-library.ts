@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, watch } from 'node:fs';
-import { cp, mkdir, readdir, readFile, rm, stat } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, stat } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import type { PostLibrary } from '../app/ports.ts';
 import { replaceFile, WriteQueue } from './file-writes.ts';
@@ -86,17 +86,33 @@ export class FsPostLibrary implements PostLibrary {
     };
   }
 
+  // Moves each of the post's paths into one .trash folder. If a move fails, the ones already moved
+  // go back, so the draft is either deleted whole or left as it was.
   async remove(slug: string) {
-    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const trash = join(this.root, '.trash', `${slug}-${stamp}`);
-    const owned = [`${ARTICLES_FOLDER}/${slug}`, `${ARTICLE_WRITING_FOLDER}/${slug}`, `public/posts/${slug}`];
-    for (const rel of owned) {
-      const from = join(this.root, rel);
-      if (!existsSync(from)) continue;
-      const to = join(trash, rel);
-      await mkdir(dirname(to), { recursive: true });
-      await cp(from, to, { recursive: true });
-      await rm(from, { recursive: true });
+    return this.writes.run(slug, async () => {
+      const entry = `${slug}-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+      const trash = join(this.root, '.trash', entry);
+      const owned = [`${ARTICLES_FOLDER}/${slug}`, `${ARTICLE_WRITING_FOLDER}/${slug}`, `public/posts/${slug}`];
+      const moved: string[] = [];
+      try {
+        for (const rel of owned.filter((r) => existsSync(join(this.root, r)))) {
+          await mkdir(dirname(join(trash, rel)), { recursive: true });
+          await rename(join(this.root, rel), join(trash, rel));
+          moved.push(rel);
+        }
+      } catch (err) {
+        await this.putBack(slug, entry, moved, err);
+      }
+    });
+  }
+
+  /** Moves `moved` back out of `.trash/<entry>`, newest first, then rejects with why the delete failed. */
+  private async putBack(slug: string, entry: string, moved: string[], cause: unknown): Promise<never> {
+    try {
+      for (const rel of moved.reverse()) await rename(join(this.root, '.trash', entry, rel), join(this.root, rel));
+    } catch {
+      throw new Error(`Couldn't delete "${slug}", and some of its files are left in .trash/${entry}.`, { cause });
     }
+    throw new Error(`Couldn't delete "${slug}", so it's as it was.`, { cause });
   }
 }
