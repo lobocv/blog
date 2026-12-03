@@ -1,3 +1,5 @@
+// How the editor's adapters write files: through a temporary file renamed into place, one write
+// at a time per file, so nothing reads half a file and no write is lost.
 import { randomUUID } from 'node:crypto';
 import { rename, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';

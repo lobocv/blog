@@ -1,19 +1,12 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { replaceFile, WriteQueue } from './file-writes.ts';
-
-const roots: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+import { testTempDir } from './test-temp.ts';
 
 describe('file writes', () => {
   it('replaceFile leaves only the file it wrote', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'file-writes-'));
-    roots.push(root);
+    const root = await testTempDir('file-writes-');
     const path = join(root, 'data.txt');
 
     await replaceFile(path, 'first');
@@ -27,8 +20,11 @@ describe('file writes', () => {
     const queue = new WriteQueue();
     const order: number[] = [];
 
-    await Promise.all([1, 2, 3].map((value) => queue.run('article', async () => {
-      await new Promise((resolve) => setTimeout(resolve, 5));
+    // Earlier tasks wait longer, so they only finish first if each waits for the one before.
+    const delays = { 1: 15, 2: 10, 3: 5 };
+
+    await Promise.all(([1, 2, 3] as const).map((value) => queue.run('article', async () => {
+      await new Promise((resolve) => setTimeout(resolve, delays[value]));
       order.push(value);
     })));
 
