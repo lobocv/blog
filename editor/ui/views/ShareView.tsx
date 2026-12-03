@@ -176,6 +176,17 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
     );
   useEffect(() => void (live && runPreflight()), [s]);
 
+  // Buffer posts while the editor is closed, so ask what became of this subject's scheduled posts.
+  useEffect(() => {
+    api.checkScheduled(slug).then(
+      ({ state, failed }) => {
+        adopt(state);
+        if (failed.length) s.error.value = failed.map((f) => `Buffer couldn't post the ${f.network} post: ${f.reason}. It's back to ready.`).join(' ');
+      },
+      (err: Error) => (s.error.value = err.message),
+    );
+  }, [s]);
+
   /** Tagged or short link. A short link's page is checked again straight away, since it's live only once deployed. */
   const pickLink = async (kind: 'tagged' | 'short') => {
     s.error.value = undefined;

@@ -1,7 +1,7 @@
 import { shareImageUrl } from '../../domain/social/links.ts';
-import { networkById } from '../../domain/social/networks/registry.ts';
+import { networkById, networks } from '../../domain/social/networks/registry.ts';
 import { imageKey, resolvePost } from '../../domain/social/resolve.ts';
-import { clearScheduled, markScheduled, type ShareState } from '../../domain/social/social-post.ts';
+import { clearScheduled, markPosted, markScheduled, type ShareState } from '../../domain/social/social-post.ts';
 import { NotFound, Refused } from '../errors.ts';
 import type { Clock, LiveChecker, Scheduler } from '../ports.ts';
 import { changePost, fill, type Deps } from './share-post.ts';
@@ -66,4 +66,32 @@ export const unschedulePost = (deps: UnscheduleDeps) => async (key: string, netw
   if (post.status !== 'scheduled' || !post.scheduled) throw new Refused(`The ${network.label} post isn't scheduled.`);
   await scheduler.cancel(post.scheduled.id);
   return changePost(deps, key, network.id, clearScheduled);
+};
+
+/** What became of a subject's scheduled posts: the state after recording them, and why any came back. */
+export type ScheduledCheck = { state: ShareState; failed: { network: string; reason: string }[] };
+
+/** Asks the scheduler about the subject's scheduled posts: records sent ones as posted, and brings back any it couldn't send. */
+export const checkScheduled = (deps: UnscheduleDeps) => async (key: string): Promise<ScheduledCheck> => {
+  await deps.subjects.get(key);
+  let state = fill(await deps.share.load(key));
+  const waiting = networks.filter((n) => state.networks[n.id]?.scheduled);
+  if (!waiting.length || !deps.scheduler) return { state, failed: [] };
+
+  const found = await deps.scheduler.status(waiting.map((n) => state.networks[n.id].scheduled!.id));
+  const failed: ScheduledCheck['failed'] = [];
+  for (const network of waiting) {
+    const id = state.networks[network.id].scheduled!.id;
+    const now = found[id] ?? { kind: 'waiting' as const };
+    if (now.kind === 'waiting') continue;
+    // Only the same scheduled post: Calvin may have unscheduled it since this check began.
+    let applied = false;
+    state = await changePost(deps, key, network.id, (post) => {
+      if (post.scheduled?.id !== id) return post;
+      applied = true;
+      return now.kind === 'sent' ? markPosted(post, { url: now.url, at: now.at, text: post.scheduled.text }) : clearScheduled(post);
+    });
+    if (applied && now.kind !== 'sent') failed.push({ network: network.label, reason: now.kind === 'failed' ? now.reason : "it's no longer in Buffer" });
+  }
+  return { state, failed };
 };

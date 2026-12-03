@@ -12,7 +12,7 @@ import { addThought, listThoughts, moveThoughtToIdeas, removeThought } from '../
 import { chooseLink } from '../app/social/choose-link.ts';
 import { FakeAgent, FakeClock, FakeLiveChecker, FakeRenderer, FakeScheduler, MemoryIdeasFile, MemorySocialStore, MemoryShortLinks, MemoryPostLibrary, MemoryShareStore, MemoryThreadStore, MemoryVoiceLog } from '../app/testing/fakes.ts';
 import { markPosted, unmarkPosted } from '../app/social/mark-posted.ts';
-import { schedulePost, unschedulePost } from '../app/social/schedule-post.ts';
+import { checkScheduled, schedulePost, unschedulePost } from '../app/social/schedule-post.ts';
 import { openShare, preflight } from '../app/social/open-share.ts';
 import { copiedSocialPost, restoreSocialPost, saveSocialPost } from '../app/social/save-social-post.ts';
 import { renderShareImage, shareImage } from '../app/social/render-share-image.ts';
@@ -54,6 +54,7 @@ function setup() {
     unmarkPosted: unmarkPosted(d),
     schedulePost: schedulePost({ ...d, checker, scheduler }),
     unschedulePost: unschedulePost({ ...d, scheduler }),
+    checkScheduled: checkScheduled({ ...d, scheduler }),
     renderShareImage: renderShareImage({ ...d, renderer: new FakeRenderer(), origin: async () => 'http://127.0.0.1:4402' }),
     shareImage: shareImage(d),
     conversation: createShareConversation({ ...d, agent: new FakeAgent(['On it.']) }),

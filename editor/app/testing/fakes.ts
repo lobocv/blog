@@ -8,7 +8,7 @@ import { Refused } from '../errors.ts';
 import type { Size } from '../../domain/social/network.ts';
 import type { Theme } from '../../domain/social/social-post.ts';
 import type { ShortLink } from '../../domain/social/links.ts';
-import type { Agent, AgentEvent, AgentTurn, Clock, IdeasFile, SocialStore, ImageRenderer, LiveCheck, LiveChecker, Outgoing, PostLibrary, RenderTarget, Scheduler, ShareStore, ShareUpdate, ShortLinks, ThreadStore, VoiceLog } from '../ports.ts';
+import type { Agent, AgentEvent, AgentTurn, Clock, IdeasFile, SocialStore, ImageRenderer, LiveCheck, LiveChecker, Outgoing, PostLibrary, QueueStatus, RenderTarget, Scheduler, ShareStore, ShareUpdate, ShortLinks, ThreadStore, VoiceLog } from '../ports.ts';
 import type { Feedback } from '../../domain/voice/feedback.ts';
 import type { LinkCard, Standalone } from '../../domain/social/standalone.ts';
 
@@ -263,6 +263,8 @@ export class MemoryShortLinks implements ShortLinks {
 export class FakeScheduler implements Scheduler {
   waiting = new Map<string, Outgoing>();
   refuse?: string;
+  /** What `status` answers per id. Ids in `waiting` but not here are waiting; any other id is gone. */
+  statuses: Record<string, QueueStatus> = {};
   #ids = 0;
 
   async schedule(post: Outgoing) {
@@ -274,6 +276,10 @@ export class FakeScheduler implements Scheduler {
 
   async cancel(id: string) {
     this.waiting.delete(id);
+  }
+
+  async status(ids: string[]) {
+    return Object.fromEntries(ids.map((id): [string, QueueStatus] => [id, this.statuses[id] ?? (this.waiting.has(id) ? { kind: 'waiting' } : { kind: 'gone' })]));
   }
 }
 

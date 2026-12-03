@@ -3,7 +3,7 @@ import { FakeClock, FakeLiveChecker, FakeScheduler, MemoryPostLibrary, MemorySha
 import type { Deps } from './share-post.ts';
 import { blogSubjects } from './share-post.ts';
 import { saveSocialPost } from './save-social-post.ts';
-import { schedulePost, unschedulePost } from './schedule-post.ts';
+import { checkScheduled, schedulePost, unschedulePost } from './schedule-post.ts';
 
 const live = '---\ntitle: "Live post"\nsummary: "What it says."\ndraft: false\ndate: 2026-11-24\ncategories: ["AI", "Architecture"]\n---\nBody.';
 
@@ -104,5 +104,64 @@ describe('unschedulePost', () => {
     const { deps, share } = setup();
     await share.update('live', () => ({ state: { schemaVersion: 1, networks: { linkedin: { text: 'Post text.', status: 'scheduled', versions: [], scheduled: { at: '2026-11-26T12:00:00.000Z', id: 'gone', text: 'Post text.' } } } }, texts: {} }));
     await expect(unschedulePost(deps)('live', 'linkedin')).resolves.toMatchObject({ networks: { linkedin: { status: 'ready' } } });
+  });
+});
+
+describe('checkScheduled', () => {
+  async function scheduled() {
+    const ctx = setup();
+    await saveSocialPost(ctx.deps)('live', 'linkedin', { text: 'Post text.', hashtags: [], media: { kind: 'link-card' } });
+    const state = await schedulePost(ctx.deps)('live', 'linkedin', new Date('2026-11-26T12:00:00Z'));
+    return { ...ctx, id: state.networks.linkedin.scheduled!.id, text: state.networks.linkedin.scheduled!.text };
+  }
+
+  it('records a sent post as posted with its link and the text handed over', async () => {
+    const { deps, scheduler, id, text } = await scheduled();
+    scheduler.statuses[id] = { kind: 'sent', url: 'https://www.linkedin.com/feed/update/1', at: '2026-11-26T12:00:03.000Z' };
+    const { state, failed } = await checkScheduled(deps)('live');
+    expect(failed).toEqual([]);
+    expect(state.networks.linkedin).toMatchObject({ status: 'posted', posted: { url: 'https://www.linkedin.com/feed/update/1', at: '2026-11-26T12:00:03.000Z', text } });
+    expect('scheduled' in state.networks.linkedin).toBe(false);
+  });
+
+  it("brings back a post Buffer couldn't send, with the reason", async () => {
+    const { deps, scheduler, id } = await scheduled();
+    scheduler.statuses[id] = { kind: 'failed', reason: 'The account was disconnected' };
+    const { state, failed } = await checkScheduled(deps)('live');
+    expect(failed).toEqual([{ network: 'LinkedIn', reason: 'The account was disconnected' }]);
+    expect(state.networks.linkedin.status).toBe('ready');
+    expect('scheduled' in state.networks.linkedin).toBe(false);
+  });
+
+  it('brings back a post Buffer no longer has', async () => {
+    const { deps, scheduler, id } = await scheduled();
+    scheduler.waiting.delete(id);
+    const { state, failed } = await checkScheduled(deps)('live');
+    expect(failed).toEqual([{ network: 'LinkedIn', reason: "it's no longer in Buffer" }]);
+    expect(state.networks.linkedin.status).toBe('ready');
+  });
+
+  it('writes nothing while posts are waiting', async () => {
+    const { deps, share } = await scheduled();
+    const update = share.update.bind(share);
+    let writes = 0;
+    share.update = (...args) => { writes++; return update(...args); };
+    const { state } = await checkScheduled(deps)('live');
+    expect(writes).toBe(0);
+    expect(state.networks.linkedin.status).toBe('scheduled');
+  });
+
+  it('leaves a post unscheduled meanwhile alone', async () => {
+    const { deps, scheduler, id } = await scheduled();
+    scheduler.statuses[id] = { kind: 'sent', url: 'https://www.linkedin.com/feed/update/1', at: '2026-11-26T12:00:03.000Z' };
+    const status = scheduler.status.bind(scheduler);
+    scheduler.status = async (ids) => {
+      const found = await status(ids);
+      await unschedulePost(deps)('live', 'linkedin');
+      return found;
+    };
+    const { state, failed } = await checkScheduled(deps)('live');
+    expect(failed).toEqual([]);
+    expect(state.networks.linkedin.status).toBe('ready');
   });
 });

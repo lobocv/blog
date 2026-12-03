@@ -184,12 +184,17 @@ export interface ShortLinks {
 /** One network's post handed to the service that schedules it. */
 export type Outgoing = { service: string; label: string; text: string; imageUrl?: string; at: Date };
 
+/** What the scheduler says about a post it was handed. `gone` is a post it no longer knows (eg deleted in Buffer). */
+export type QueueStatus = { kind: 'waiting' } | { kind: 'sent'; url: string; at: string } | { kind: 'failed'; reason: string } | { kind: 'gone' };
+
 /** Schedules posts to go out without the editor running. */
 export interface Scheduler {
   /** Returns the service's id for the queued post. */
   schedule(post: Outgoing): Promise<string>;
   /** Removes a queued post; resolves when it is gone, including if it was already absent. */
   cancel(id: string): Promise<void>;
+  /** Where each post is now, with an answer for every id asked about. Rejects only when the service can't be reached. */
+  status(ids: string[]): Promise<Record<string, QueueStatus>>;
 }
 
 /**

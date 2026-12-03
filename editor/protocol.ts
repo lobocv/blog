@@ -30,6 +30,7 @@ export function shareRoutes(kind: ShareKind) {
   return {
     share: at,
     preflight: (key: string) => `${at(key)}/preflight`,
+    scheduled: (key: string) => `${at(key)}/scheduled`,
     /** PUT saves an edit. Add /copied, /restore or /posted (POST, and DELETE for /posted), /link, or /image. */
     socialPost: (key: string, network: string) => `${at(key)}/${encodeURIComponent(network)}`,
     /** GET the share thread, POST a message to Claude in it. */
@@ -210,6 +211,10 @@ export type Share = z.infer<typeof Share>;
 /** GET /api/share/:slug/preflight: the live page's checks. For information only. */
 export const Preflight = z.object({ checks: z.array(z.object({ ok: z.boolean(), message: z.string(), code: z.string().optional() })) });
 export type Preflight = z.infer<typeof Preflight>;
+
+/** POST .../share/:slug/scheduled: records scheduled posts Buffer sent, and brings back any it couldn't. */
+export const ScheduledCheck = ShareState.extend({ failed: z.array(z.object({ network: z.string(), reason: z.string() })) });
+export type ScheduledCheck = z.infer<typeof ScheduledCheck>;
 
 /** PUT .../share/:slug/:network: what Calvin typed or chose. Answers with the ShareState. */
 export const SaveSocialPost = z.object({
