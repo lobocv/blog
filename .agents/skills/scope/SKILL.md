@@ -32,7 +32,7 @@ working title, and the idea is already out of `writing/ideas.md`. Keep that slug
 and write only the brief.
 
 - Pick a snake_case slug that matches the working title (eg `communicating_effectively_with_agents`) and confirm it. It becomes the URL, so rename it before publishing if the title changes
-- `writing/briefs/<slug>.md`, using Calvin's own words from the interview:
+- `writing/articles/<slug>/brief.md`, using Calvin's own words from the interview:
 
   ```markdown
   # <working title>

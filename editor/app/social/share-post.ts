@@ -29,7 +29,7 @@ export const blogSubjects = (library: PostLibrary): ShareSubjects => ({
       postUrl: postUrl(slug),
       image: previewImageUrl(slug),
       figures: postFigures(file.text, library.pathOf(slug)),
-      source: { kind: 'post', postPath: library.pathOf(slug), briefPath: `writing/briefs/${slug}.md` },
+      source: { kind: 'post', postPath: library.pathOf(slug), briefPath: `writing/articles/${slug}/brief.md` },
     };
   },
 });

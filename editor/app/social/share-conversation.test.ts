@@ -25,7 +25,7 @@ describe('share conversation', () => {
     const [turn] = agent.turns;
     expect(turn.system).toBe('SHARE');
     expect(turn.allow).toEqual(['mcp__editor__write_social_post']);
-    expect(turn.prompt).toContain('read the post, its brief (writing/briefs/live.md, if it exists) and docs/voice.md');
+    expect(turn.prompt).toContain('read the post, its brief (writing/articles/live/brief.md, if it exists) and docs/voice.md');
     expect(turn.prompt).toContain('- component:src/components/post/Tree.astro: Tree');
     expect(turn.prompt.endsWith('Calvin: Draft the LinkedIn post.')).toBe(true);
     expect((await threads.load('live'))[0].messages.map((m) => [m.author, m.text])).toEqual([

@@ -102,7 +102,7 @@ test('comments on text selected in the preview, and the thread floats beside it'
   await page.getByLabel('Comment').press('Enter');
 
   // Stored against the source text, on the paragraph's line (front matter is 4 lines, then a blank).
-  const stored = async () => JSON.parse(await readFile(join(root, 'writing/threads/long.json'), 'utf8').catch(() => '{"threads":[]}')).threads;
+  const stored = async () => JSON.parse(await readFile(join(root, 'writing/articles/long/local/threads.json'), 'utf8').catch(() => '{"threads":[]}')).threads;
   await expect.poll(async () => (await stored())[0]?.anchor).toEqual({ quote: 'Paragraph 3.', line: 10 });
 
   // The thread floats level with its paragraph, and the paragraph is highlighted.
@@ -123,7 +123,7 @@ test('clicking a figure or an image in the preview picks it for ⌘K', async ({ 
   await page.goto(`http://127.0.0.1:${port}/?post=figs`);
   await expect(page.getByLabel('Post source')).toContainText('<ContextStack />');
   await page.keyboard.press('ControlOrMeta+Backslash');
-  const stored = async () => JSON.parse(await readFile(join(root, 'writing/threads/figs.json'), 'utf8').catch(() => '{"threads":[]}')).threads;
+  const stored = async () => JSON.parse(await readFile(join(root, 'writing/articles/figs/local/threads.json'), 'utf8').catch(() => '{"threads":[]}')).threads;
 
   // The thread quotes the line that places the figure.
   const figure = frame(page).locator('[data-figure="ContextStack"]');

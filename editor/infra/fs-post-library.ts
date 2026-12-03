@@ -5,6 +5,8 @@ import type { PostLibrary } from '../app/ports.ts';
 
 /** Where articles live, relative to the repo root. */
 export const ARTICLES_FOLDER = 'src/content/articles';
+/** Each article's writing that never ships (its brief, share state and threads in local/), relative to the repo root. */
+export const ARTICLE_WRITING_FOLDER = 'writing/articles';
 
 /**
  * Articles as `src/content/articles/<slug>/index.md` (or `.mdx`) under the repo
@@ -86,7 +88,7 @@ export class FsPostLibrary implements PostLibrary {
   async remove(slug: string) {
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     const trash = join(this.root, '.trash', `${slug}-${stamp}`);
-    const owned = [`${ARTICLES_FOLDER}/${slug}`, `writing/briefs/${slug}.md`, `writing/threads/${slug}.json`, `public/posts/${slug}`];
+    const owned = [`${ARTICLES_FOLDER}/${slug}`, `${ARTICLE_WRITING_FOLDER}/${slug}`, `public/posts/${slug}`];
     for (const rel of owned) {
       const from = join(this.root, rel);
       if (!existsSync(from)) continue;

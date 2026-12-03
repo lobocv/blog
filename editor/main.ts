@@ -43,8 +43,9 @@ import { FsSocialStore } from './infra/social/fs-social-store.ts';
 import { AstroPreview } from './infra/astro-preview.ts';
 import { FsIdeasFile, FsThoughtsFile } from './infra/fs-ideas-file.ts';
 import { ClaudeAgent } from './infra/claude-agent.ts';
-import { FsPostLibrary } from './infra/fs-post-library.ts';
+import { ARTICLE_WRITING_FOLDER, FsPostLibrary } from './infra/fs-post-library.ts';
 import { JsonThreadStore } from './infra/json-thread-store.ts';
+import { moveFromEarlierLayout } from './infra/earlier-layout.ts';
 import { createMcpHandler, createShareMcpHandler, SHARE_TOOL_NAMES } from './infra/mcp-tools.ts';
 import { createApi, type ShareUseCases } from './server/http.ts';
 
@@ -78,8 +79,11 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   });
 }
 
+const layout = await moveFromEarlierLayout(root);
+if (layout.moved.length) console.log(`Moved ${layout.moved.length} files into ${ARTICLE_WRITING_FOLDER}/.`);
+for (const old of layout.kept) console.warn(`Left ${old} where it is: its new file already exists. Merge or delete it by hand.`);
 const library = new FsPostLibrary(root);
-const threads = new JsonThreadStore(root);
+const threads = new JsonThreadStore(root, (slug) => `${ARTICLE_WRITING_FOLDER}/${slug}/local/threads.json`);
 const ideasFile = new FsIdeasFile(root);
 const thoughtsFile = new FsThoughtsFile(root);
 const voiceLog = new FsVoiceLog(root);
@@ -101,9 +105,9 @@ const conversation = createConversation({
 // thoughts). Each has its own subjects, files, threads, Claude sessions and tool endpoint; the code
 // is the same. Claude there has only write_social_post (and note_voice_feedback), and
 // docs/voice.md as the one file it may edit (when Calvin agrees to a voice rule).
-function sharePage(o: { subjects: ShareSubjects; store: FsShareStore; threadsFolder: string; surface: SocialSurface; tools: string; system: string }) {
+function sharePage(o: { subjects: ShareSubjects; store: FsShareStore; threadsFile: (key: string) => string; surface: SocialSurface; tools: string; system: string }) {
   const page = { subjects: o.subjects, share: o.store, clock, voice: voiceLog, surface: o.surface };
-  const pageThreads = new JsonThreadStore(root, o.threadsFolder);
+  const pageThreads = new JsonThreadStore(root, o.threadsFile);
   const conversation = createShareConversation({
     ...page,
     voicePrompt,
@@ -136,12 +140,12 @@ function sharePage(o: { subjects: ShareSubjects; store: FsShareStore; threadsFol
   };
   return { useCases, mcp, threads: pageThreads };
 }
-const blogShare = sharePage({ subjects: blogSubjects(library), store: blogShares, threadsFolder: 'writing/threads/share', surface: 'share', tools: 'mcp-share', system: SHARE_SYSTEM_PROMPT });
+const blogShare = sharePage({ subjects: blogSubjects(library), store: blogShares, threadsFile: (slug) => `${ARTICLE_WRITING_FOLDER}/${slug}/local/share-threads.json`, surface: 'share', tools: 'mcp-share', system: SHARE_SYSTEM_PROMPT });
 const standaloneShares = new FsShareStore(root, 'writing/social');
 const standaloneShare = sharePage({
   subjects: standaloneSubjects(social),
   store: standaloneShares,
-  threadsFolder: 'writing/threads/social',
+  threadsFile: (id) => `writing/threads/social/${id}.json`,
   surface: 'social',
   tools: 'mcp-standalone',
   system: STANDALONE_SYSTEM_PROMPT,

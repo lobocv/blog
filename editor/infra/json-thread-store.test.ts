@@ -7,17 +7,17 @@ import { JsonThreadStore } from './json-thread-store.ts';
 import { testTempDir } from './test-temp.ts';
 
 threadStoreContract('memory', async () => new MemoryThreadStore());
-threadStoreContract('json files', async () => new JsonThreadStore(await testTempDir('threads-')));
+threadStoreContract('json files', async () => new JsonThreadStore(await testTempDir('threads-'), (key) => `threads/${key}.json`));
 
-it('writes writing/threads/<slug>.json', async () => {
+it('writes the file the caller names', async () => {
   const root = await testTempDir('threads-');
-  await new JsonThreadStore(root).save('a', []);
-  expect(await readFile(join(root, 'writing/threads/a.json'), 'utf8')).toBe('{\n  "threads": []\n}\n');
+  await new JsonThreadStore(root, (key) => `writing/articles/${key}/local/threads.json`).save('a', []);
+  expect(await readFile(join(root, 'writing/articles/a/local/threads.json'), 'utf8')).toBe('{\n  "threads": []\n}\n');
 });
 
-it('keeps the share threads in their own folder', async () => {
+it('keeps the share threads in their own file', async () => {
   const root = await testTempDir('threads-');
-  await new JsonThreadStore(root, 'writing/threads/share').save('a', []);
-  expect(await readFile(join(root, 'writing/threads/share/a.json'), 'utf8')).toBe('{\n  "threads": []\n}\n');
-  expect(await new JsonThreadStore(root).load('a')).toEqual([]);
+  await new JsonThreadStore(root, (key) => `writing/articles/${key}/local/share-threads.json`).save('a', []);
+  expect(await readFile(join(root, 'writing/articles/a/local/share-threads.json'), 'utf8')).toBe('{\n  "threads": []\n}\n');
+  expect(await new JsonThreadStore(root, (key) => `writing/articles/${key}/local/threads.json`).load('a')).toEqual([]);
 });
