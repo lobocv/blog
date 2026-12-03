@@ -77,6 +77,7 @@ export const x: Network = {
   // X wraps every link in t.co and counts it as 23 characters, so a short link saves nothing.
   defaultLink: 'tagged',
   utmSource: 'x',
+  bufferService: 'twitter',
 
   guide: [
     'Plain text, no Markdown. 280 characters in all, where the link counts as 23 whatever its length',

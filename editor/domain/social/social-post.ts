@@ -13,7 +13,7 @@ export type Media = { kind: 'link-card' } | { kind: 'text-only' } | ImageChoice;
 export type Rendered = { key: string; shape: string; width: number; height: number; at: string };
 /** Tagged or short. A network's short link code stays with it when Calvin switches back to tagged, so switching again reuses it. */
 export type LinkChoice = { kind: 'tagged' | 'short'; code?: string };
-export type Status = 'draft' | 'ready' | 'posted';
+export type Status = 'draft' | 'ready' | 'scheduled' | 'posted';
 
 /**
  * A saved copy of the text. Claude's versions can carry `flags`: claims it couldn't find in the post
@@ -32,8 +32,13 @@ export type SocialPost = {
   versions: Version[];
   /** What went out, as posted, so later edits don't change the record. */
   posted?: { url: string; at: string; text: string };
+  /** Set while the scheduler holds this post. */
+  scheduled?: Scheduled;
   rendered?: Rendered;
 };
+
+/** The scheduler id and copy of the text handed over, with the chosen time. */
+export type Scheduled = { at: string; id: string; text: string };
 
 export type ShareState = { schemaVersion: number; networks: Record<string, SocialPost> };
 
@@ -90,6 +95,18 @@ export function markPosted(post: SocialPost, posted: { url: string; at: string; 
 
 export function clearPosted(post: SocialPost): SocialPost {
   const { posted: _, ...rest } = post;
+  void _;
+  return { ...rest, status: 'ready' };
+}
+
+/** Records the version held by the scheduler. */
+export function markScheduled(post: SocialPost, scheduled: Scheduled): SocialPost {
+  return { ...post, status: 'scheduled', scheduled };
+}
+
+/** Returns a cancelled scheduled post to ready. */
+export function clearScheduled(post: SocialPost): SocialPost {
+  const { scheduled: _, ...rest } = post;
   void _;
   return { ...rest, status: 'ready' };
 }

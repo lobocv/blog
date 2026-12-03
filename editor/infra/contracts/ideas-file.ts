@@ -13,5 +13,11 @@ export function ideasFileContract(name: string, make: () => Promise<IdeasFile>) 
       await file.write('# Ideas\n\n- 2026-11-26: naïve 👋\n');
       expect(await file.read()).toBe('# Ideas\n\n- 2026-11-26: naïve 👋\n');
     });
+
+    it('keeps the last of two writes made at once', async () => {
+      const file = await make();
+      await Promise.all([file.write('one'), file.write('two')]);
+      expect(await file.read()).toBe('two');
+    });
   });
 }

@@ -44,6 +44,7 @@ export const linkedin: Network = {
 
   defaultLink: 'tagged',
   utmSource: 'linkedin',
+  bufferService: 'linkedin',
 
   guide: [
     'Plain text: LinkedIn shows no Markdown, so no **bold**, headings or bullet syntax.',
