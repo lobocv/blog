@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, watch } from 'node:fs';
-import { cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { basename, dirname, join, relative } from 'node:path';
+import { cp, mkdir, readdir, readFile, rm, stat } from 'node:fs/promises';
+import { dirname, join, relative } from 'node:path';
 import type { PostLibrary } from '../app/ports.ts';
+import { replaceFile, WriteQueue } from './file-writes.ts';
 
 /**
  * Posts as `src/content/posts/<slug>/index.md` (or `.mdx`) under the repo
@@ -13,6 +14,8 @@ export class FsPostLibrary implements PostLibrary {
   private posts: string;
   /** What this library last wrote to each post, so watchers can tell its writes from others'. */
   private written = new Map<string, string>();
+  /** One write at a time per article. */
+  private writes = new WriteQueue();
 
   constructor(root: string) {
     this.root = root;
@@ -43,16 +46,14 @@ export class FsPostLibrary implements PostLibrary {
     return relative(this.root, this.file(slug) ?? join(this.posts, slug, 'index.md'));
   }
 
-  // Write a temporary file and rename it over the post, so the dev server and
-  // other editors never see a half-written file.
-  async write(slug: string, text: string) {
-    const path = this.file(slug) ?? join(this.posts, slug, 'index.md');
-    const tmp = join(dirname(path), `.${basename(path)}.${process.pid}.tmp`);
-    this.written.set(slug, text);
-    // A new post gets its own folder.
-    await mkdir(dirname(path), { recursive: true });
-    await writeFile(tmp, text, 'utf8');
-    await rename(tmp, path);
+  write(slug: string, text: string) {
+    return this.writes.run(slug, async () => {
+      const path = this.file(slug) ?? join(this.posts, slug, 'index.md');
+      this.written.set(slug, text);
+      // A new post gets its own folder.
+      await mkdir(dirname(path), { recursive: true });
+      await replaceFile(path, text);
+    });
   }
 
   // Watches the post's folder rather than the file: editors (and this library) replace the file

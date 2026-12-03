@@ -41,6 +41,13 @@ export function threadStoreContract(name: string, make: () => Promise<ThreadStor
       expect(await store.session('a')).toBe('s2');
     });
 
+    it('keeps both threads and a session saved at once', async () => {
+      const store = await make();
+      await Promise.all([store.save('a', [thread]), store.saveSession('a', 's1')]);
+      expect(await store.load('a')).toEqual([thread]);
+      expect(await store.session('a')).toBe('s1');
+    });
+
     it("doesn't share objects with the caller", async () => {
       const store = await make();
       const saved = [structuredClone(thread)];

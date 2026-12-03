@@ -1,10 +1,12 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { IdeasFile, ThoughtsFile } from '../app/ports.ts';
+import { replaceFile, WriteQueue } from './file-writes.ts';
 
 /** `writing/ideas.md` under the repo `root` (or `file`, another list in the same format). */
 export class FsIdeasFile implements IdeasFile {
   readonly #path: string;
+  readonly #writes = new WriteQueue();
 
   constructor(root: string, file = 'writing/ideas.md') {
     this.#path = join(root, file);
@@ -17,12 +19,11 @@ export class FsIdeasFile implements IdeasFile {
     });
   }
 
-  // Through a temporary file, so /idea in a terminal never reads a half-written file.
-  async write(text: string) {
-    await mkdir(dirname(this.#path), { recursive: true });
-    const tmp = `${this.#path}.${process.pid}.tmp`;
-    await writeFile(tmp, text, 'utf8');
-    await rename(tmp, this.#path);
+  write(text: string) {
+    return this.#writes.run(this.#path, async () => {
+      await mkdir(dirname(this.#path), { recursive: true });
+      await replaceFile(this.#path, text);
+    });
   }
 }
 

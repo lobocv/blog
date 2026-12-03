@@ -1,0 +1,21 @@
+import { randomUUID } from 'node:crypto';
+import { rename, writeFile } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
+
+/** Writes `data` to a hidden temporary file beside `path`, named for this write alone, then renames it over `path`. */
+export async function replaceFile(path: string, data: string | Uint8Array): Promise<void> {
+  const tmp = join(dirname(path), `.${basename(path)}.${randomUUID()}.tmp`);
+  await writeFile(tmp, data);
+  await rename(tmp, path);
+}
+
+/** Runs work one at a time per key (eg an article's slug), in the order asked. A failure doesn't stop the queue. */
+export class WriteQueue {
+  #last = new Map<string, Promise<unknown>>();
+
+  run<T>(key: string, work: () => Promise<T>): Promise<T> {
+    const next = (this.#last.get(key) ?? Promise.resolve()).then(work, work);
+    this.#last.set(key, next);
+    return next;
+  }
+}

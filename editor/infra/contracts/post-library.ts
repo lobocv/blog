@@ -30,6 +30,12 @@ export function postLibraryContract<L extends PostLibrary>(
       }
     });
 
+    it('keeps the last of two writes made at once', async () => {
+      const lib = await make({ a: 'old' });
+      await Promise.all([lib.write('a', 'one'), lib.write('a', 'two')]);
+      expect((await lib.read('a'))?.text).toBe('two');
+    });
+
     it('writes a new post', async () => {
       const lib = await make({ a: 'A' });
       await lib.write('fresh', 'New');

@@ -1,10 +1,11 @@
 // writing/voice/feedback.jsonl: one piece of feedback per line, only ever appended. Gitignored,
 // since it can quote drafts about private projects and this repo is public.
-import { appendFile, mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
 import type { VoiceLog } from '../app/ports.ts';
 import type { Feedback } from '../domain/voice/feedback.ts';
+import { replaceFile, WriteQueue } from './file-writes.ts';
 
 const Link = z.looseObject({
   surface: z.enum(['share', 'post']),
@@ -30,25 +31,23 @@ const Line = z.discriminatedUnion('type', [
 
 export class FsVoiceLog implements VoiceLog {
   readonly #path: string;
-  #queue: Promise<unknown> = Promise.resolve();
+  readonly #writes = new WriteQueue();
 
   constructor(root: string) {
     this.#path = join(root, 'writing/voice/feedback.jsonl');
   }
 
-  // One at a time, so lines from adds made at once never interleave. A last line cut short (no
-  // newline) gets one first, so it doesn't swallow the next line.
+  // A last line cut short (no newline) gets one first, so it doesn't swallow the next line.
   add(entries: Feedback[]): Promise<void> {
     const run = async () => {
       if (!entries.length) return;
       await mkdir(dirname(this.#path), { recursive: true });
       const current = await this.#read();
       const gap = current && !current.endsWith('\n') ? '\n' : '';
-      await appendFile(this.#path, gap + entries.map((e) => `${JSON.stringify(e)}\n`).join(''), 'utf8');
+      const lines = entries.map((e) => `${JSON.stringify(e)}\n`).join('');
+      await replaceFile(this.#path, current + gap + lines);
     };
-    const next = this.#queue.then(run, run);
-    this.#queue = next;
-    return next;
+    return this.#writes.run(this.#path, run);
   }
 
   // A line that can't be read (eg cut short, or edited by hand) is skipped rather than failing:

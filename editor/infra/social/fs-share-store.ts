@@ -2,13 +2,13 @@
 // a diff, since the folder is committed), and a ready-to-paste <network>.txt per network. Rendered
 // images live in public/share/<slug>/<network>.png so the site can serve them. Standalone posts use
 // the same state and text files in writing/social/<id>/.
-import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { Refused } from '../../app/errors.ts';
 import type { ShareStore, ShareUpdate } from '../../app/ports.ts';
 import { SCHEMA_VERSION, type ShareState } from '../../domain/social/social-post.ts';
+import { replaceFile, WriteQueue } from '../file-writes.ts';
 
 // The file's shape. Loose objects keep fields this version doesn't know (eg ones a later milestone
 // adds), and defaults fill in fields older files lack.
@@ -32,7 +32,7 @@ export class FsShareStore implements ShareStore {
   readonly #root: string;
   readonly #folder: string;
   readonly #images: string;
-  #queue = new Map<string, Promise<unknown>>();
+  readonly #writes = new WriteQueue();
 
   /**
    * Both folders are relative to the repo. `folder` holds share.json and text files; `images` holds
@@ -71,28 +71,25 @@ export class FsShareStore implements ShareStore {
   }
 
   update(slug: string, change: (current: ShareState | undefined) => ShareUpdate): Promise<ShareState> {
-    const run = async () => {
+    // One at a time per post, each reading what the last one wrote.
+    return this.#writes.run(slug, async () => {
       const { state, texts } = change(await this.load(slug));
       const bad = Object.keys(texts).find((id) => !isNetworkId(id));
       if (bad) throw new Error(`"${bad}" can't be a file name.`);
       const dir = this.#dir(slug);
       await mkdir(dir, { recursive: true });
       // The texts first: if a write fails part way, share.json still describes the last good state.
-      for (const [id, text] of Object.entries(texts)) await this.#write(join(dir, `${id}.txt`), text.endsWith('\n') || !text ? text : `${text}\n`);
-      await this.#write(join(dir, 'share.json'), `${JSON.stringify({ ...state, schemaVersion: SCHEMA_VERSION }, null, 2)}\n`);
+      for (const [id, text] of Object.entries(texts)) await replaceFile(join(dir, `${id}.txt`), text.endsWith('\n') || !text ? text : `${text}\n`);
+      await replaceFile(join(dir, 'share.json'), `${JSON.stringify({ ...state, schemaVersion: SCHEMA_VERSION }, null, 2)}\n`);
       return structuredClone(state);
-    };
-    // One at a time per post, each reading what the last one wrote. A failure doesn't stop the queue.
-    const next = (this.#queue.get(slug) ?? Promise.resolve()).then(run, run);
-    this.#queue.set(slug, next);
-    return next;
+    });
   }
 
   async writeImage(slug: string, network: string, png: Uint8Array) {
     if (!isNetworkId(network)) throw new Error(`"${network}" can't be a file name.`);
     const dir = join(this.#root, this.#images, slug);
     await mkdir(dir, { recursive: true });
-    await this.#write(join(dir, `${network}.png`), png);
+    await this.#writes.run(slug, () => replaceFile(join(dir, `${network}.png`), png));
   }
 
   async readImage(slug: string, network: string) {
@@ -104,13 +101,5 @@ export class FsShareStore implements ShareStore {
         throw err;
       },
     );
-  }
-
-  // A temporary file then rename, so a crash mid-write never leaves half a file. A unique name per
-  // write, so two writes never share one.
-  async #write(path: string, data: string | Uint8Array) {
-    const tmp = `${path}.${randomUUID()}.tmp`;
-    await writeFile(tmp, data);
-    await rename(tmp, path);
   }
 }

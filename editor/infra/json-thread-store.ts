@@ -1,10 +1,10 @@
 // Threads and the post's Claude session as writing/threads/<slug>.json: pretty printed, so they
 // are easy to read by hand. The folder is gitignored.
-import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { ThreadStore } from '../app/ports.ts';
 import type { Thread } from '../domain/thread.ts';
+import { replaceFile, WriteQueue } from './file-writes.ts';
 
 /** The file's shape. `session` is the post's Claude session id. */
 type File = { threads: Thread[]; session?: string };
@@ -12,6 +12,7 @@ type File = { threads: Thread[]; session?: string };
 export class JsonThreadStore implements ThreadStore {
   readonly #root: string;
   readonly #folder: string;
+  readonly #writes = new WriteQueue();
 
   /** `folder` is relative to the repo: writing/threads for the posts, writing/threads/share for the share page. */
   constructor(root: string, folder = 'writing/threads') {
@@ -36,7 +37,8 @@ export class JsonThreadStore implements ThreadStore {
   }
 
   async save(slug: string, threads: Thread[]) {
-    await this.#write(slug, { ...(await this.#read(slug)), threads });
+    // Read and write as one queued step, so a session saved at the same moment isn't lost.
+    await this.#writes.run(slug, async () => this.#write(slug, { ...(await this.#read(slug)), threads }));
   }
 
   async session(slug: string) {
@@ -44,17 +46,13 @@ export class JsonThreadStore implements ThreadStore {
   }
 
   async saveSession(slug: string, session: string) {
-    await this.#write(slug, { ...(await this.#read(slug)), session });
+    await this.#writes.run(slug, async () => this.#write(slug, { ...(await this.#read(slug)), session }));
   }
 
-  // Temporary file then rename, so a crash mid-write never leaves half a file. A unique name per
-  // write, so two writes at once never share one.
   async #write(slug: string, file: File) {
     const { threads, session } = file;
     const path = this.#path(slug);
     await mkdir(dirname(path), { recursive: true });
-    const tmp = `${path}.${randomUUID()}.tmp`;
-    await writeFile(tmp, `${JSON.stringify({ threads, session }, null, 2)}\n`, 'utf8');
-    await rename(tmp, path);
+    await replaceFile(path, `${JSON.stringify({ threads, session }, null, 2)}\n`);
   }
 }
