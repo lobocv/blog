@@ -2,6 +2,9 @@ import { signal } from '@preact/signals';
 
 export type SaveState = 'saved' | 'saving' | 'failed';
 
+/** A save that found the file changed since the editor last knew it, so wrote nothing. `fileText` is what the file holds. */
+export type FileChanged = { fileText: string };
+
 /**
  * Saves the latest text `delayMs` after typing stops, one save at a time.
  * `flush` saves straight away (on a view or window change). A failed save is
@@ -10,9 +13,6 @@ export type SaveState = 'saved' | 'saving' | 'failed';
  * Each save carries it as its base; a save the file has moved past writes nothing and its file text goes to `onFileChanged`.
  * While held (an outside edit clashed with Calvin's typing), nothing saves until `resume`.
  */
-/** A save that found the file changed since the editor last knew it, so wrote nothing. `fileText` is what the file holds. */
-export type FileChanged = { fileText: string };
-
 export function createAutosave(
   save: (text: string, base: string) => Promise<FileChanged | void>,
   { initial, onFileChanged, delayMs = 500, retryMs = 3000 }: { initial: string; onFileChanged?: (fileText: string) => void; delayMs?: number; retryMs?: number },
