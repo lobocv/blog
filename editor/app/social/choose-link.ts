@@ -24,12 +24,17 @@ export const chooseLink = (deps: LinkDeps) => async (slug: string, networkId: st
     // A code made for another post (eg the data file was edited by hand) isn't this post's to reuse.
     if (!code || all[code]?.post !== slug) {
       const to = sitePath(resolvePost(network, current, post).link!.tagged);
-      for (let tries = 0; ; tries++) {
-        code = codeFrom(deps.randomBytes(6));
-        if (!all[code]) break;
-        if (tries > 20) throw new Error("Couldn't find an unused short link code.");
+      // The code goes in the data file before the share state, so a post never has a short link with no
+      // page. If saving the share state then fails, the next try finds this code by where it goes.
+      code = Object.keys(all).find((c) => all[c].post === slug && all[c].to === to);
+      if (!code) {
+        for (let tries = 0; ; tries++) {
+          code = codeFrom(deps.randomBytes(6));
+          if (!all[code]) break;
+          if (tries > 20) throw new Error("Couldn't find an unused short link code.");
+        }
+        await deps.links.add(code, { post: slug, to });
       }
-      await deps.links.add(code, { post: slug, to });
     }
   }
   return changePost(deps, slug, network.id, (p) => edit(p, { link: { kind, ...(code && { code }) } }));

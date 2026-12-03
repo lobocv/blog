@@ -1,5 +1,5 @@
 import { blogSubjects } from './share-post.ts';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NotFound, Refused } from '../errors.ts';
 import { markPosted, unmarkPosted } from './mark-posted.ts';
 import { openShare, preflight } from './open-share.ts';
@@ -275,6 +275,14 @@ describe('chooseLink', () => {
     const { choose, links } = setupLinks();
     await choose('live', 'linkedin', 'short');
     expect((await choose('live', 'linkedin', 'tagged')).networks.linkedin.link).toEqual({ kind: 'tagged', code: 'aaaaaa' });
+    expect((await choose('live', 'linkedin', 'short')).networks.linkedin.link).toEqual({ kind: 'short', code: 'aaaaaa' });
+    expect(Object.keys(links.links)).toEqual(['taken1', 'aaaaaa']);
+  });
+
+  it('reuses the code a failed try added', async () => {
+    const { choose, links, share } = setupLinks();
+    vi.spyOn(share, 'update').mockRejectedValueOnce(new Error('disk full'));
+    await expect(choose('live', 'linkedin', 'short')).rejects.toThrow('disk full');
     expect((await choose('live', 'linkedin', 'short')).networks.linkedin.link).toEqual({ kind: 'short', code: 'aaaaaa' });
     expect(Object.keys(links.links)).toEqual(['taken1', 'aaaaaa']);
   });
