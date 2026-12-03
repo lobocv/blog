@@ -75,10 +75,11 @@ decoration.
 | `Figure` | The frame every figure sits in. Pass your own `class` for scoped styles, and `label` when the figure is one picture (it becomes `role="img"`) |
 | `ReplayButton` | Circular arrow in the top-right corner. Listen for clicks on `.fig-replay` |
 | `InfoTip` | A `?` button with a short explanation in its slot. Put it in a header with `position: relative` |
+| `Steps` | Reader-paced steps: a track naming each step, prev/next and dots. Mark each step's content `data-s="<i>"` inside `.fig-panels`; one shows at a time. Use it when a figure would otherwise show a whole chain at once |
 | `Legend` | A colour key: `items={[{ label, color: 'good' }]}`, `bar` for line or block marks |
 
 Styles live in `src/styles/figure.css` (`.fig`, `.fig-chip`, `.fig-replay`,
-`.fig-info`, `.fig-pop`, `.fig-legend`). Elements rendered by a shared component
+`.fig-info`, `.fig-pop`, `.fig-legend`, `.fig-track`, `.fig-panels`, `.fig-say`). Elements rendered by a shared component
 don't carry your component's scope, so style them with `:global(.fig-pop)` and
 the like.
 

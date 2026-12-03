@@ -1,0 +1,84 @@
+---
+// How an explanation is written from one root topic, one step at a time (Steps): the root and its
+// part-of descendants, the files their anchors point to, then the explanation the agent writes, with a
+// section per part listing its code. Used on the from_concept_to_code_with_topic_graphs post.
+import Figure from '../figure/Figure.astro';
+import Steps from '../figure/Steps.astro';
+
+const topics = [
+  { id: 'orders', root: true, files: ['orders/order.go'] },
+  { id: 'checkout', files: ['orders/checkout.go', 'orders/checkout_test.go'] },
+  { id: 'payments', files: ['payments/charge.go', 'payments/stripe.go'] },
+  { id: 'refunds', files: ['refunds/refund.go'] },
+];
+const sections = [
+  { heading: 'Checkout', code: 'orders/checkout.go' },
+  { heading: 'Payments', code: 'payments/' },
+  { heading: 'Refunds', code: 'refunds/refund.go' },
+];
+---
+<Figure class="re" aria-label="The root topic orders has three part-of children: checkout, payments and refunds. Each topic's anchors point to its files, such as orders/checkout.go and payments/stripe.go. The agent reads those files and writes one explanation, orders.md, with an overview and a section each for checkout, payments and refunds. Every section lists its code and the revision it was checked against.">
+  <Steps labels={['root topic', 'anchored files', 'explanation']}>
+    <div class="fig-panels">
+      <div data-s="0" class="on">
+        <p class="fig-say">Start at the root and follow <code>part-of</code> links down to every descendant.</p>
+        <ul class="re-tree">
+          {topics.map(t => <li class:list={{ root: t.root }}><span class:list={['fig-chip', { lit: t.root }]}>{t.id}</span></li>)}
+        </ul>
+      </div>
+      <div data-s="1">
+        <p class="fig-say">Their anchors give the list of files to read, and nothing more.</p>
+        <ul class="re-files">
+          {topics.map(t => (
+            <li>
+              <span class="fig-chip">{t.id}</span>
+              <span class="re-arrow" aria-hidden="true">→</span>
+              <span class="re-list">{t.files.map(f => <span>{f}</span>)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div data-s="2">
+        <p class="fig-say">The agent writes one explanation, with a section per part that lists its code.</p>
+        <div class="re-doc">
+          <p class="re-docname">orders.md</p>
+          <div class="re-sec"><span class="re-h">Overview</span></div>
+          {sections.map(s => (
+            <div class="re-sec">
+              <span class="re-h">## {s.heading}</span>
+              <span class="re-meta">code: {s.code} · revision: 8e1f0c4</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </Steps>
+</Figure>
+
+<style>
+  .re .fig-say code { font-size: .9em; }
+
+  /* the tree: children indented, with part-of guide lines up to the root */
+  .re-tree { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .re .re-tree li { position: relative; margin: 0; padding-left: 26px; }
+  .re .re-tree li.root { padding-left: 0; }
+  .re-tree li:not(.root)::before { content: ""; position: absolute; left: 10px; top: -24px; bottom: 50%; width: 12px; border-left: 1.25px solid var(--fig-muted); border-bottom: 1.25px solid var(--fig-muted); opacity: .6; }
+
+  .re-files { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .re .re-files li { display: grid; grid-template-columns: 96px 18px minmax(0, 1fr); align-items: center; margin: 0; }
+  .re-files .fig-chip { justify-self: start; }
+  .re-arrow { font: 12px "JetBrains Mono", monospace; color: var(--fig-muted); }
+  .re-list { display: flex; flex-wrap: wrap; gap: 0 14px; min-width: 0; font: 12px/1.6 "JetBrains Mono", monospace; color: var(--ink-2); }
+
+  .re-doc { display: flex; flex-direction: column; gap: 6px; max-width: 460px; padding: 10px 12px; border: 1px solid var(--fig-good); border-radius: 10px; background: var(--fig-good-soft); }
+  .re-docname { margin: 0 0 2px; font: 600 13px "JetBrains Mono", monospace; color: var(--ink); }
+  .re-sec { display: flex; flex-direction: column; min-width: 0; padding: 4px 8px; border-radius: 6px; background: var(--sheet); }
+  .re-h { font: 600 12px/1.5 "JetBrains Mono", monospace; color: var(--ink); }
+  .re-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px/1.45 "JetBrains Mono", monospace; color: var(--fig-muted); }
+
+  @media (max-width: 560px) {
+    .re .re-files li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .re-arrow { display: none; }
+    .re-list { padding-left: 8px; }
+  }
+</style>

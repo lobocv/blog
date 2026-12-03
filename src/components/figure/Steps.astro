@@ -1,0 +1,48 @@
+---
+// Reader-paced steps for a figure: a track naming every step (current one lit), and prev/next buttons
+// with step dots. Put it inside a Figure, and mark each step's content with `data-s="<index>"` inside
+// a `.fig-panels` element: only the current step's panel shows, all stacked in one cell so the height
+// never jumps. Without JS every panel shows, one after another. See docs/figures.md.
+interface Props { labels: string[] }
+const { labels } = Astro.props;
+---
+<ol class="fig-track" aria-hidden="true">
+  {labels.map((l, i) => <li data-s={i} class:list={{ on: i === 0 }}>{l}</li>)}
+</ol>
+<slot />
+<div class="fig-nav">
+  <button type="button" class="fig-arrow fig-prev" aria-label="Previous step"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="fig-dots" role="group" aria-label="Steps">
+    {labels.map((l, i) => <button type="button" data-s={i} aria-label={l} aria-pressed={i === 0 ? 'true' : 'false'}></button>)}
+  </div>
+  <button type="button" class="fig-arrow fig-next" aria-label="Next step"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.fig-nav').forEach(nav => {
+    const fig = nav.closest<HTMLElement>('.fig');
+    if (!fig || fig.classList.contains('fig-stepped')) return;
+    fig.classList.add('fig-stepped');
+    const n = fig.querySelectorAll('.fig-dots button').length;
+    let step = 0;
+    const go = (s: number) => {
+      step = Math.max(0, Math.min(n - 1, s));
+      fig.dataset.step = String(step);
+      fig.querySelectorAll<HTMLElement>('.fig-track [data-s], .fig-panels [data-s]').forEach(el => {
+        const i = Number(el.dataset.s);
+        el.classList.toggle('on', i === step);
+        el.classList.toggle('past', i < step);
+      });
+      fig.querySelectorAll<HTMLButtonElement>('.fig-dots button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === step)));
+      fig.querySelector<HTMLButtonElement>('.fig-prev')!.disabled = step === 0;
+      fig.querySelector<HTMLButtonElement>('.fig-next')!.disabled = step === n - 1;
+    };
+    nav.querySelector('.fig-prev')!.addEventListener('click', () => go(step - 1));
+    nav.querySelector('.fig-next')!.addEventListener('click', () => go(step + 1));
+    nav.querySelector('.fig-dots')!.addEventListener('click', e => {
+      const b = (e.target as Element).closest<HTMLButtonElement>('button');
+      if (b) go(Number(b.dataset.s));
+    });
+    go(0);
+  });
+</script>

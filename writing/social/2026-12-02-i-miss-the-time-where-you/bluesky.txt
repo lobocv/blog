@@ -1,0 +1,7 @@
+I miss the time when you had no choice but to learn while writing code.
+
+With generative AI, learning is something you can opt out of. Technical debt now has a new flavour: cognitive debt.
+
+Still, learning hasn't stopped, it's just changed. How has the way you learn changed?
+
+#programming

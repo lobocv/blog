@@ -1,0 +1,5 @@
+I miss when you had no choice but to learn while writing code. With AI, learning is something you can opt out of, and cognitive debt is the new technical debt.
+
+But learning hasn't stopped, it's just changed. How has the way you learn changed?
+
+#SoftwareDevelopment
