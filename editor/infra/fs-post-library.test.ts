@@ -53,8 +53,9 @@ describe('FsPostLibrary', () => {
 
   it('writes in place and leaves no temporary file', async () => {
     const root = await repo(postFiles({ a: 'old' }));
-    await new FsPostLibrary(root).write('a', 'new');
-    expect(await readFile(join(root, 'src/content/articles/a/index.md'), 'utf8')).toBe('new');
+    const lib = new FsPostLibrary(root);
+    await Promise.all([lib.write('a', 'one'), lib.write('a', 'two')]);
+    expect(await readFile(join(root, 'src/content/articles/a/index.md'), 'utf8')).toBe('two');
     expect(await readdir(join(root, 'src/content/articles/a'))).toEqual(['index.md']);
   });
 

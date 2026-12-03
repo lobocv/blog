@@ -1,18 +1,18 @@
 // The short link codes as src/data/short-links.json, which the blog's build reads. Sorted by code
 // and pretty printed, so a new code is a one-line diff.
-import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
 import { Refused } from '../../app/errors.ts';
 import type { ShortLinks } from '../../app/ports.ts';
 import type { ShortLink } from '../../domain/social/links.ts';
+import { replaceFile, WriteQueue } from '../file-writes.ts';
 
 const File = z.record(z.string(), z.looseObject({ post: z.string(), to: z.string() }));
 
 export class FsShortLinks implements ShortLinks {
   readonly #path: string;
-  #queue: Promise<unknown> = Promise.resolve();
+  readonly #writes = new WriteQueue();
 
   constructor(root: string) {
     this.#path = join(root, 'src/data/short-links.json');
@@ -41,12 +41,8 @@ export class FsShortLinks implements ShortLinks {
       if (code in all) throw new Refused(`The short link code "${code}" is taken.`);
       const next = Object.fromEntries(Object.entries({ ...all, [code]: link }).sort(([a], [b]) => a.localeCompare(b)));
       await mkdir(dirname(this.#path), { recursive: true });
-      const tmp = `${this.#path}.${randomUUID()}.tmp`;
-      await writeFile(tmp, `${JSON.stringify(next, null, 2)}\n`);
-      await rename(tmp, this.#path);
+      await replaceFile(this.#path, `${JSON.stringify(next, null, 2)}\n`);
     };
-    const next = this.#queue.then(run, run);
-    this.#queue = next;
-    return next;
+    return this.#writes.run(this.#path, run);
   }
 }
