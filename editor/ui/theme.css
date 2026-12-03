@@ -205,6 +205,8 @@ button.status-keys:hover, button.status-keys:focus-visible { color: var(--ink); 
 .fm-label { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
 .fm-draft { cursor: pointer; gap: 6px; }
 .fm-draft input { accent-color: var(--amber); margin: 0; }
+.fm-draft input:disabled { cursor: not-allowed; }
+.fm-hint { color: var(--ink-3); font-size: 12px; }
 .front-matter input[type="date"] { color-scheme: dark; }
 .fm-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; border: 1px solid var(--border); border-radius: 6px; color: var(--ink-2); }
 .fm-chip button { all: unset; cursor: pointer; padding: 0 4px; color: var(--ink-3); }

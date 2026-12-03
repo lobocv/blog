@@ -64,10 +64,28 @@ export function writeFrontMatter(text: string, fm: FrontMatter): string {
 export function problems(fm: FrontMatter): Partial<Record<'title' | 'date' | 'summary', string>> {
   const out: Partial<Record<'title' | 'date' | 'summary', string>> = {};
   if (!fm.title.trim()) out.title = 'Required';
-  if (fm.date && !/^\d{4}-\d{2}-\d{2}/.test(fm.date)) out.date = 'Not a date';
+  if (fm.date && !isDate(fm.date)) out.date = 'Not a date';
   if (!fm.draft && !fm.date) out.date = 'Needed to publish';
   if (!fm.draft && !fm.summary.trim()) out.summary = 'Needed to publish';
   return out;
+}
+
+/** What stops publication, whether or not the article is a draft now. */
+export function publishProblems(fm: FrontMatter): Partial<Record<'title' | 'date' | 'summary', string>> {
+  return problems({ ...fm, draft: false });
+}
+
+/** Whether readable, published front matter has a problem the form can show. */
+export function publishedWithProblems(text: string): boolean {
+  const fm = readFrontMatter(text);
+  return Boolean(fm && !fm.draft && Object.keys(problems(fm)).length);
+}
+
+/** A real calendar day at the start, with anything after it parsing as a time. */
+function isDate(s: string): boolean {
+  const day = /^\d{4}-\d{2}-\d{2}/.exec(s)?.[0];
+  const parsed = day && new Date(`${day}T00:00:00Z`);
+  return Boolean(parsed && !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(day) && !Number.isNaN(new Date(s).getTime()));
 }
 
 // Front matter the split didn't find, but that's there (eg a typo before the first ---).

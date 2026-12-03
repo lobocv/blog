@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type FrontMatter, problems, readFrontMatter, writeFrontMatter } from './front-matter.ts';
+import { type FrontMatter, problems, publishProblems, publishedWithProblems, readFrontMatter, writeFrontMatter } from './front-matter.ts';
 
 const blank: FrontMatter = { title: '', draft: false, date: '', categories: [], summary: '', other: '' };
 
@@ -60,5 +60,22 @@ describe('problems', () => {
     expect(problems({ ...blank, draft: true, title: 'T' })).toEqual({});
     expect(problems({ ...blank })).toEqual({ title: 'Required', date: 'Needed to publish', summary: 'Needed to publish' });
     expect(problems({ ...blank, title: 'T', draft: true, date: 'soon' })).toEqual({ date: 'Not a date' });
+    expect(problems({ ...blank, title: 'T', draft: true, date: '2026-99-99' })).toEqual({ date: 'Not a date' });
+    expect(problems({ ...blank, title: 'T', draft: true, date: '2026-02-30' })).toEqual({ date: 'Not a date' });
+    expect(problems({ ...blank, title: 'T', draft: true, date: '2021-08-01T10:00:00Z' })).toEqual({});
+  });
+
+  it('lists what is missing to publish a draft', () => {
+    expect(publishProblems({ ...blank, title: 'T', draft: true, date: '2026-99-99', summary: 'S' })).toEqual({ date: 'Not a date' });
+  });
+
+  it('checks readable published front matter and leaves drafts and unreadable text alone', () => {
+    const good = '---\ntitle: T\ndraft: false\ndate: 2021-08-01\nsummary: "S"\n---\nBody';
+    expect(publishedWithProblems(good)).toBe(false);
+    expect(publishedWithProblems(good.replace('summary: "S"\n', ''))).toBe(true);
+    expect(publishedWithProblems(good.replace('2021-08-01', '2026-99-99'))).toBe(true);
+    expect(publishedWithProblems('---\ntitle: T\ndraft: true\n---\nBody')).toBe(false);
+    expect(publishedWithProblems('hh---\ntitle: T\n---\n')).toBe(false);
+    expect(publishedWithProblems('Body without front matter')).toBe(true);
   });
 });

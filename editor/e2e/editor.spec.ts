@@ -352,8 +352,10 @@ test('edits the front matter with fields, writing it in one format', async ({ pa
   await page.getByLabel('Title').fill('A "better" title');
   await page.getByLabel('Add a category').fill('Golang');
   await page.getByLabel('Add a category').press('Enter');
-  await page.getByLabel('Date').fill('2026-11-26');
-  await page.getByLabel('Summary').fill('One line.');
+  await expect(page.getByRole('checkbox', { name: /Draft/ })).toBeDisabled();
+  await expect(page.getByLabel('Front matter')).toContainText('Add a date and a summary to publish');
+  await page.getByLabel('Date', { exact: true }).fill('2026-11-26');
+  await page.getByLabel('Summary', { exact: true }).fill('One line.');
   await page.getByLabel('Draft').uncheck();
   await expect
     .poll(() => readFile(postPath('first'), 'utf8'))

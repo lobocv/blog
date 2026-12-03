@@ -34,8 +34,42 @@ describe('openPost', () => {
 describe('savePost', () => {
   it('writes the text', async () => {
     const lib = library();
-    await savePost(lib, new MemoryThreadStore())('a', 'new');
-    expect((await lib.read('a'))?.text).toBe('new');
+    const text = '---\ntitle: A draft\ndraft: true\n---\nnew';
+    await savePost(lib, new MemoryThreadStore())('a', text);
+    expect((await lib.read('a'))?.text).toBe(text);
+  });
+
+  it('refuses to newly publish an incomplete article or clear a live summary', async () => {
+    const lib = library();
+    const original = await lib.read('a');
+    const save = savePost(lib, new MemoryThreadStore());
+    const incomplete = [
+      '---\ntitle: T\ndraft: false\n---\nBody',
+      '---\ntitle: T\ndraft: false\ndate: 2026-99-99\nsummary: "S"\n---\nBody',
+      '---\ndraft: false\ndate: 2021-08-01\nsummary: "S"\n---\nBody',
+    ];
+    for (const text of incomplete) {
+      const refused = save('a', text);
+      await expect(refused).rejects.toBeInstanceOf(Refused);
+      await expect(refused).rejects.toThrow('A published article needs a title, a date and a summary, so "a" wasn\'t saved.');
+      expect((await lib.read('a'))?.text).toBe(original?.text);
+    }
+    expect(lib.writes).toEqual([]);
+
+    const liveText = '---\ntitle: T\ndraft: false\ndate: 2021-08-01\nsummary: "S"\n---\nBody';
+    await lib.write('a', liveText);
+    await expect(save('a', liveText.replace('summary: "S"\n', ''))).rejects.toBeInstanceOf(Refused);
+    expect((await lib.read('a'))?.text).toBe(liveText);
+    const repaired = `${liveText}More body`;
+    await save('a', repaired);
+    expect((await lib.read('a'))?.text).toBe(repaired);
+  });
+
+  it('saves an article that was already published without a summary', async () => {
+    const lib = new MemoryPostLibrary({ a: '---\ntitle: T\ndraft: false\n---\nBody' });
+    const updated = '---\ntitle: T\ndraft: false\n---\nMore body';
+    await savePost(lib, new MemoryThreadStore())('a', updated);
+    expect((await lib.read('a'))?.text).toBe(updated);
   });
 
   it("doesn't recreate a deleted post", async () => {
