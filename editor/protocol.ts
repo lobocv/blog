@@ -33,7 +33,7 @@ export function shareRoutes(kind: ShareKind) {
     share: at,
     preflight: (key: string) => `${at(key)}/preflight`,
     scheduled: (key: string) => `${at(key)}/scheduled`,
-    /** PUT saves an edit. Add /copied, /restore or /posted (POST, and DELETE for /posted), /link, or /image. */
+    /** PUT saves an edit. Add /copied, /restore or /posted (POST, and DELETE for /posted), /link, /image, or /reschedule. */
     socialPost: (key: string, network: string) => `${at(key)}/${encodeURIComponent(network)}`,
     /** GET the share thread, POST a message to Claude in it. */
     shareThread: (key: string) => `${at(key)}/thread`,
@@ -43,6 +43,8 @@ export function shareRoutes(kind: ShareKind) {
     socialImage: (key: string, network: string) => `${at(key)}/${encodeURIComponent(network)}/image`,
     /** POST schedules a network's post for an ISO date and time; DELETE unschedules it. */
     schedule: (key: string, network: string) => `${at(key)}/${encodeURIComponent(network)}/schedule`,
+    /** POST moves a scheduled post to a new ISO date and time. */
+    reschedule: (key: string, network: string) => `${at(key)}/${encodeURIComponent(network)}/reschedule`,
   };
 }
 export type ShareRoutes = ReturnType<typeof shareRoutes>;
@@ -242,7 +244,7 @@ export type Restore = z.infer<typeof Restore>;
 /** POST .../posted records the post's URL; DELETE takes it back off. */
 export const Posted = z.object({ url: z.url({ protocol: /^https?$/ }) });
 export type Posted = z.infer<typeof Posted>;
-/** POST .../schedule hands a post to Buffer for a chosen time; DELETE takes it back off. */
+/** POST .../schedule hands a post to Buffer for a chosen time; DELETE takes it back off; POST .../reschedule moves it to a new time. */
 export const Schedule = z.object({ at: z.iso.datetime({ offset: true }) });
 export type Schedule = z.infer<typeof Schedule>;
 

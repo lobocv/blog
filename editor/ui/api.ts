@@ -202,6 +202,7 @@ export function shareApi(kind: ShareKind) {
     unmarkPosted: async (key: string, network: string) => shareState(await fetch(`${r.socialPost(key, network)}/posted`, json('DELETE')), "Couldn't undo posted"),
     schedule: async (key: string, network: string, at: { at: string }) => shareState(await fetch(r.schedule(key, network), json('POST', at)), "Couldn't schedule it"),
     unschedule: async (key: string, network: string) => shareState(await fetch(r.schedule(key, network), json('DELETE')), "Couldn't unschedule it"),
+    reschedule: async (key: string, network: string, at: { at: string }) => shareState(await fetch(r.reschedule(key, network), json('POST', at)), "Couldn't move it"),
     /** Renders the network's image again from its current choices. */
     renderImage: async (key: string, network: string) => shareState(await fetch(r.socialImage(key, network), json('POST', {})), "Couldn't render the image"),
     /** The share thread: Calvin's messages to Claude on the share page, and its replies. */

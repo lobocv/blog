@@ -14,7 +14,7 @@ import type { settleSuggestion } from '../app/suggestions.ts';
 import type { watchPost } from '../app/watch-post.ts';
 import type { addComment, listThreads, replyToThread, resolveThread } from '../app/threads.ts';
 import type { markPosted, unmarkPosted } from '../app/social/mark-posted.ts';
-import type { checkScheduled, schedulePost, unschedulePost } from '../app/social/schedule-post.ts';
+import type { checkScheduled, reschedulePost, schedulePost, unschedulePost } from '../app/social/schedule-post.ts';
 import type { upcoming } from '../app/social/schedule-list.ts';
 import type { openShare, preflight } from '../app/social/open-share.ts';
 import type { copiedSocialPost, restoreSocialPost, saveSocialPost } from '../app/social/save-social-post.ts';
@@ -105,6 +105,7 @@ export type ShareUseCases = {
   unmarkPosted: ReturnType<typeof unmarkPosted>;
   schedulePost: ReturnType<typeof schedulePost>;
   unschedulePost: ReturnType<typeof unschedulePost>;
+  reschedulePost: ReturnType<typeof reschedulePost>;
   checkScheduled: ReturnType<typeof checkScheduled>;
   renderShareImage: ReturnType<typeof renderShareImage>;
   shareImage: ReturnType<typeof shareImage>;
@@ -325,6 +326,11 @@ function shareRoutes(api: Hono, base: string, uc: ShareUseCases) {
     return c.json(shared(await uc.schedulePost(c.req.param('slug'), c.req.param('network'), new Date(body.data.at))));
   });
   api.delete(`${base}/:slug/:network/schedule`, async (c) => c.json(shared(await uc.unschedulePost(c.req.param('slug'), c.req.param('network')))));
+  api.post(`${base}/:slug/:network/reschedule`, async (c) => {
+    const body = Schedule.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: 'expected { at } as an ISO date and time with its offset' }, 400);
+    return c.json(shared(await uc.reschedulePost(c.req.param('slug'), c.req.param('network'), new Date(body.data.at))));
+  });
   // Claude on the share page: its thread, its work as it happens, and the state when it writes a version.
   api.get(`${base}/:slug/thread`, async (c) => c.json(threads(await uc.conversation.list(c.req.param('slug')))));
   api.post(`${base}/:slug/thread`, async (c) => {

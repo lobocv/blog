@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Upcoming } from '../../protocol.ts';
 import { ScheduleView } from './ScheduleView.tsx';
@@ -22,8 +22,10 @@ const schedule: Upcoming = {
 const setup = (s: Upcoming = schedule) => {
   const onOpen = vi.fn();
   const go = vi.fn();
-  render(<ScheduleView schedule={s} now={now} onOpen={onOpen} go={go} />);
-  return { onOpen, go };
+  const onMove = vi.fn(async () => {});
+  const onUnschedule = vi.fn(async () => {});
+  render(<ScheduleView schedule={s} now={now} onOpen={onOpen} onMove={onMove} onUnschedule={onUnschedule} go={go} />);
+  return { onOpen, onMove, onUnschedule, go };
 };
 
 describe('ScheduleView', () => {
@@ -59,6 +61,28 @@ describe('ScheduleView', () => {
     expect(onOpen).toHaveBeenCalledWith('standalone', 'reviews');
     fireEvent.click(screen.getAllByText('Why I stopped writing design docs')[0]);
     expect(onOpen).toHaveBeenCalledWith('share', 'design-docs');
+  });
+
+  it('moves and unschedules a post', async () => {
+    const { onOpen, onMove, onUnschedule } = setup();
+    fireEvent.click(screen.getAllByText('Move')[0]);
+    fireEvent.input(screen.getByLabelText('New day'), { target: { value: '2026-12-04' } });
+    fireEvent.input(screen.getByLabelText('New time'), { target: { value: '12:30' } });
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(onMove).toHaveBeenCalledTimes(1));
+    expect(onMove).toHaveBeenCalledWith(schedule.posts[0], new Date(2026, 11, 4, 12, 30).toISOString());
+
+    fireEvent.click(screen.getAllByText('Unschedule')[1]);
+    await waitFor(() => expect(onUnschedule).toHaveBeenCalledWith(schedule.posts[1]));
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("shows the server's message when a move fails", async () => {
+    const { onMove } = setup();
+    onMove.mockRejectedValueOnce(new Error("Pick a time in the future."));
+    fireEvent.click(screen.getAllByText('Move')[0]);
+    fireEvent.click(screen.getByText('Save'));
+    expect(await screen.findByText('Pick a time in the future.')).toBeTruthy();
   });
 
   it('goes to the other pages with P, I and T', () => {
