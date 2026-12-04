@@ -17,7 +17,7 @@ import { Composer } from '../components/Composer.tsx';
 import { LiveReply } from '../components/ThreadCard.tsx';
 import { createAutosave } from '../autosave.ts';
 import { KeySheet } from '../components/KeySheet.tsx';
-import { formatAgo, formatNumber } from '../format.ts';
+import { formatAgo, formatNumber, formatScheduled } from '../format.ts';
 import { describeKey } from '../keymap.ts';
 import { previews } from '../share/previews/index.ts';
 import { ShareText, type ShareTextHandle } from '../share/ShareText.tsx';
@@ -43,13 +43,6 @@ const tomorrow = () => {
   const date = new Date();
   date.setDate(date.getDate() + 1);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-};
-
-const scheduledFor = (at: string) => {
-  const date = new Date(at);
-  const day = date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date);
-  return `Scheduled for ${day}, ${time}`;
 };
 
 type Props = {
@@ -735,7 +728,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                 </button>
                 {isScheduled && saved?.scheduled && (
                   <div class="share-scheduled">
-                    <span>{scheduledFor(saved.scheduled.at)}</span>
+                    <span>{formatScheduled(saved.scheduled.at)}</span>
                     <button type="button" class="share-unschedule" onClick={() => void actions.current.unschedule()}>Unschedule</button>
                   </div>
                 )}
@@ -837,7 +830,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
         </div>
         <div class="status-stats">
           {autosave.state.value === 'failed' && <span class="status-error">Not saved, retrying</span>}
-          {saved?.status === 'scheduled' && saved.scheduled && <span>{scheduledFor(saved.scheduled.at)}</span>}
+          {saved?.status === 'scheduled' && saved.scheduled && <span>{formatScheduled(saved.scheduled.at)}</span>}
           {saved?.status === 'ready' && <span>Copied, not posted yet</span>}
           <button type="button" class="status-keys" onClick={() => (s.sheetOpen.value = true)} title="Keyboard shortcuts (H)">
             Keys

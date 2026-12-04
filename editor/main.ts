@@ -23,6 +23,7 @@ import { addComment, listThreads, replyToThread, resolveThread } from './app/thr
 import { watchPost } from './app/watch-post.ts';
 import { markPosted, unmarkPosted } from './app/social/mark-posted.ts';
 import { checkScheduled, schedulePost, unschedulePost } from './app/social/schedule-post.ts';
+import { listScheduled, type SubjectKind, upcoming } from './app/social/schedule-list.ts';
 import { openShare, preflight } from './app/social/open-share.ts';
 import { copiedSocialPost, restoreSocialPost, saveSocialPost } from './app/social/save-social-post.ts';
 import { FsShareStore } from './infra/social/fs-share-store.ts';
@@ -114,7 +115,7 @@ const conversation = createConversation({
 // thoughts). Each has its own subjects, files, threads, Claude sessions and tool endpoint; the code
 // is the same. Claude there has only write_social_post (and note_voice_feedback), and
 // docs/voice.md as the one file it may edit (when Calvin agrees to a voice rule).
-function sharePage(o: { subjects: ShareSubjects; store: FsShareStore; threadsFile: (key: string) => string; surface: SocialSurface; tools: string; system: string }) {
+function sharePage(o: { kind: SubjectKind; subjects: ShareSubjects; store: FsShareStore; threadsFile: (key: string) => string; surface: SocialSurface; tools: string; system: string }) {
   const page = { subjects: o.subjects, share: o.store, clock, voice: voiceLog, surface: o.surface };
   const pageThreads = new JsonThreadStore(root, o.threadsFile);
   const conversation = createShareConversation({
@@ -150,11 +151,13 @@ function sharePage(o: { subjects: ShareSubjects; store: FsShareStore; threadsFil
     shareImage: shareImage(page),
     conversation,
   };
-  return { useCases, mcp, threads: pageThreads };
+  const scheduled = listScheduled({ ...page, kind: o.kind, check: useCases.checkScheduled });
+  return { useCases, mcp, threads: pageThreads, scheduled };
 }
-const blogShare = sharePage({ subjects: blogSubjects(library), store: blogShares, threadsFile: (slug) => `${ARTICLE_WRITING_FOLDER}/${slug}/local/share-threads.json`, surface: 'share', tools: 'mcp-share', system: SHARE_SYSTEM_PROMPT });
+const blogShare = sharePage({ kind: 'share', subjects: blogSubjects(library), store: blogShares, threadsFile: (slug) => `${ARTICLE_WRITING_FOLDER}/${slug}/local/share-threads.json`, surface: 'share', tools: 'mcp-share', system: SHARE_SYSTEM_PROMPT });
 const standaloneShares = new FsShareStore(root, 'writing/social');
 const standaloneShare = sharePage({
+  kind: 'standalone',
   subjects: standaloneSubjects(social),
   store: standaloneShares,
   threadsFile: (id) => `writing/threads/social/${id}.json`,
@@ -195,6 +198,7 @@ const api = createApi({
   watchFigures: (onChange) => preview?.watchFigures(onChange) ?? (() => {}),
   share: blogShare.useCases,
   standalone: standaloneShare.useCases,
+  upcoming: upcoming([blogShare.scheduled, standaloneShare.scheduled]),
   listStandalones: listStandalones({ social, share: standaloneShares }),
   startStandalone: startStandalone({ thoughts: thoughtsFile, social, threads: standaloneShare.threads, clock }),
   setStandaloneLink: setStandaloneLink({ social, share: standaloneShares, checker: new HttpLiveChecker() }),

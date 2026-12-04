@@ -24,3 +24,11 @@ const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', y
 
 /** "Aug 1, 2021", from a front matter date like 2021-08-01. */
 export const formatDate = (iso: string) => day.format(new Date(`${iso}T00:00:00Z`));
+
+/** "Scheduled for Tue, 1 Dec, 09:00", in local time. */
+export const formatScheduled = (at: string) => {
+  const date = new Date(at);
+  const day = date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date);
+  return `Scheduled for ${day}, ${time}`;
+};

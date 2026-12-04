@@ -15,6 +15,7 @@ import type { watchPost } from '../app/watch-post.ts';
 import type { addComment, listThreads, replyToThread, resolveThread } from '../app/threads.ts';
 import type { markPosted, unmarkPosted } from '../app/social/mark-posted.ts';
 import type { checkScheduled, schedulePost, unschedulePost } from '../app/social/schedule-post.ts';
+import type { upcoming } from '../app/social/schedule-list.ts';
 import type { openShare, preflight } from '../app/social/open-share.ts';
 import type { copiedSocialPost, restoreSocialPost, saveSocialPost } from '../app/social/save-social-post.ts';
 import type { renderShareImage, shareImage } from '../app/social/render-share-image.ts';
@@ -52,6 +53,7 @@ import {
   Share,
   ShareEvent,
   ScheduledCheck,
+  Upcoming,
   ShareState,
   Threads,
 } from '../protocol.ts';
@@ -88,6 +90,8 @@ export type UseCases = {
   listStandalones: ReturnType<typeof listStandalones>;
   startStandalone: ReturnType<typeof startStandalone>;
   setStandaloneLink: ReturnType<typeof setStandaloneLink>;
+  /** Every scheduled social post across articles and thoughts, after checking each with Buffer. */
+  upcoming: ReturnType<typeof upcoming>;
 };
 
 /** One share page's use cases. Wired once for blog posts and once for standalone posts. */
@@ -179,6 +183,7 @@ export function createApi(uc: UseCases) {
     if (!body.success) return c.json({ error: 'expected a thought' }, 400);
     return c.json(thoughts(await uc.removeThought(body.data)));
   });
+  api.post('/api/schedule/check', async (c) => c.json(Upcoming.parse(await uc.upcoming())));
   api.post('/api/thoughts/to-ideas', async (c) => {
     const body = Idea.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ error: 'expected a thought' }, 400);

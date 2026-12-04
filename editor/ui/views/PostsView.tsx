@@ -17,6 +17,8 @@ type Props = {
   onIdeas?: () => void;
   /** The social page (T). */
   onSocial?: () => void;
+  /** The schedule page (W). */
+  onSchedule?: () => void;
   /** The share page for a published post (S). */
   onShare?: (slug: string) => void;
 };
@@ -25,7 +27,7 @@ type Props = {
  * The first page: drafts, then published posts. J/K or arrows to move, Enter to open, ⌫ to delete
  * a draft, N (or the + button) to start one, S to share a published post.
  */
-export function PostsView({ posts, onOpen, onDelete, onCreate, onIdeas, onSocial, onShare }: Props) {
+export function PostsView({ posts, onOpen, onDelete, onCreate, onIdeas, onSocial, onSchedule, onShare }: Props) {
   // Signals, not state: a key handler must see the previous key's effect even
   // before the next render (eg ⌫ then Enter typed quickly).
   const selected = useSignal(0);
@@ -33,20 +35,25 @@ export function PostsView({ posts, onOpen, onDelete, onCreate, onIdeas, onSocial
   const error = useSignal<string | undefined>(undefined);
   // Typing the title of a new draft.
   const naming = useSignal(false);
-  const props = useRef({ posts, onOpen, onDelete, onIdeas, onSocial, onShare });
-  props.current = { posts, onOpen, onDelete, onIdeas, onSocial, onShare };
+  const props = useRef({ posts, onOpen, onDelete, onIdeas, onSocial, onSchedule, onShare });
+  props.current = { posts, onOpen, onDelete, onIdeas, onSocial, onSchedule, onShare };
 
   const index = Math.min(selected.value, posts.length - 1);
 
   // Layout effect so keys pressed right after the page appears aren't lost.
   useLayoutEffect(() => {
     function onKey(e: KeyboardEvent) {
-      const { posts, onOpen, onDelete, onIdeas, onSocial, onShare } = props.current;
+      const { posts, onOpen, onDelete, onIdeas, onSocial, onSchedule, onShare } = props.current;
       const current = posts[Math.min(selected.value, posts.length - 1)];
       if (e.metaKey || e.ctrlKey || e.altKey || naming.value) return;
       if (e.code === 'KeyI' && onIdeas && !confirming.value) {
         e.preventDefault();
         onIdeas();
+        return;
+      }
+      if (e.code === 'KeyW' && onSchedule && !confirming.value) {
+        e.preventDefault();
+        onSchedule();
         return;
       }
       if (e.code === 'KeyT' && onSocial && !confirming.value) {
@@ -169,7 +176,7 @@ export function PostsView({ posts, onOpen, onDelete, onCreate, onIdeas, onSocial
         </div>
       </main>
       <footer class="status">
-        <PageTabs on="posts" go={(page) => (page === 'ideas' ? onIdeas?.() : page === 'social' && onSocial?.())} />
+        <PageTabs on="posts" go={(page) => (page === 'ideas' ? onIdeas?.() : page === 'social' ? onSocial?.() : page === 'schedule' && onSchedule?.())} />
         <div class="status-stats">
           <span>N new</span>
           {posts.length > 0 && <span>↵ open</span>}

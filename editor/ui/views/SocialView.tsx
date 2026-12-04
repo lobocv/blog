@@ -86,6 +86,7 @@ export function SocialView({ thoughts, posts, onAdd, onRemove, onToIdeas, onStar
       if (e.code === 'KeyN' || e.code === 'Slash') doing(() => box.current?.focus());
       else if (e.code === 'Escape' || e.code === 'KeyP') doing(() => go('posts'));
       else if (e.code === 'KeyI') doing(() => go('ideas'));
+      else if (e.code === 'KeyW') doing(() => go('schedule'));
       else if (e.code === 'KeyJ' || e.code === 'ArrowDown') doing(() => move(1));
       else if (e.code === 'KeyK' || e.code === 'ArrowUp') doing(() => move(-1));
       else if (e.code === 'Enter' && row) doing(() => (row.kind === 'thought' ? start(row.thought) : onOpen(row.post.id)));
