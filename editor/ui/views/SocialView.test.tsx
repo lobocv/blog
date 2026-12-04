@@ -112,3 +112,12 @@ describe('SocialView', () => {
     expect(document.activeElement).toBe(box);
   });
 });
+
+describe('SocialView schedule key', () => {
+  it('W goes to the schedule page once the box is left', () => {
+    const { go, box } = setup();
+    fireEvent.keyDown(box, { key: 'Escape' });
+    key('KeyW');
+    expect(go).toHaveBeenCalledWith('schedule');
+  });
+});

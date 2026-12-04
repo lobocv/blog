@@ -19,6 +19,8 @@ export const routes = {
   standalones: '/api/standalone',
   /** POST sets or clears the page a standalone post links to. */
   standaloneLink: (id: string) => `/api/standalone/${encodeURIComponent(id)}/link`,
+  /** POST checks every scheduled post with Buffer and answers with what is still waiting. */
+  schedule: '/api/schedule/check',
 } as const;
 
 /** Which share page: a published blog post's (by slug), or a standalone post's (by id). */
@@ -271,3 +273,12 @@ export type ChooseLink = z.infer<typeof ChooseLink>;
 
 /** Any failed request */
 export const Failure = z.object({ error: z.string() });
+
+const SubjectKind = z.enum(['share', 'standalone']);
+
+/** POST /api/schedule/check: every scheduled social post, after recording any Buffer sent. */
+export const Upcoming = z.object({
+  posts: z.array(z.object({ kind: SubjectKind, key: z.string(), title: z.string(), network: z.string(), label: z.string(), at: z.string(), text: z.string() })),
+  failed: z.array(z.object({ kind: SubjectKind, key: z.string(), title: z.string(), network: z.string(), reason: z.string() })),
+});
+export type Upcoming = z.infer<typeof Upcoming>;

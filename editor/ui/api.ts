@@ -26,6 +26,7 @@ import {
   type SaveSocialPost,
   type ScopeIdea,
   Thoughts,
+  Upcoming,
   type Settle,
   Share,
   ScheduledCheck,
@@ -76,6 +77,13 @@ async function changeIdeas(method: 'POST' | 'DELETE', body: unknown, fallback: s
 
 export const addIdea = (text: string) => changeIdeas('POST', { text } satisfies NewIdea, "Couldn't add the idea");
 export const removeIdea = (idea: Ideas['ideas'][number]) => changeIdeas('DELETE', idea, "Couldn't remove the idea");
+
+/** Asks Buffer about every scheduled post (recording the ones it sent), then lists what's still waiting. */
+export async function checkSchedule(): Promise<Upcoming> {
+  const res = await fetch(routes.schedule, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  if (!res.ok) throw await failure(res, "Couldn't check the schedule");
+  return Upcoming.parse(await res.json());
+}
 
 export async function loadThoughts(): Promise<Thoughts['thoughts']> {
   const res = await fetch(routes.thoughts);

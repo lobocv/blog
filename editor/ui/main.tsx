@@ -7,6 +7,7 @@ import { useState } from 'preact/hooks';
 import {
   addIdea,
   addThought,
+  checkSchedule,
   createDraft,
   deleteDraft,
   loadIdeas,
@@ -27,9 +28,10 @@ import { SocialView } from './views/SocialView.tsx';
 import { PostsView } from './views/PostsView.tsx';
 import { EditorView } from './views/EditorView.tsx';
 import { ShareView } from './views/ShareView.tsx';
+import { ScheduleView } from './views/ScheduleView.tsx';
 
 // `/` lists the posts (drafts first), `/?post=<slug>` edits a post (`&page` opens its page thread),
-// `/?share=<slug>` shares a published post, `/?ideas` lists the ideas, `/?social` the thoughts to turn
+// `/?share=<slug>` shares a published post, `/?ideas` lists the ideas, `/?schedule` lists the scheduled social posts, `/?social` the thoughts to turn
 // into social posts and the posts made from them, and `/?standalone=<id>` shares one of those. Each is a full page load, so the browser's back button and reload work as expected.
 const params = new URLSearchParams(location.search);
 const slug = params.get('post');
@@ -50,6 +52,7 @@ function Posts({ initial }: { initial: Awaited<ReturnType<typeof loadPosts>> }) 
       onCreate={async (title) => void go(await createDraft(title))}
       onIdeas={() => goPage('ideas')}
       onSocial={() => goPage('social')}
+      onSchedule={() => goPage('schedule')}
       onDelete={async (s) => {
         await deleteDraft(s);
         setPosts(await loadPosts());
@@ -68,6 +71,7 @@ function Ideas({ initial }: { initial: Awaited<ReturnType<typeof loadIdeas>> }) 
       onScope={async (idea, title) => void (location.href = `/?post=${encodeURIComponent(await scopeIdea(idea, title))}&page`)}
       onPosts={() => go()}
       onSocial={() => goPage('social')}
+      onSchedule={() => goPage('schedule')}
     />
   );
 }
@@ -91,7 +95,11 @@ function Social({ initial, posts }: { initial: Awaited<ReturnType<typeof loadTho
 }
 
 try {
-  if (params.has('social')) {
+  if (params.has('schedule')) {
+    document.title = 'Schedule';
+    const schedule = await checkSchedule();
+    render(<ScheduleView schedule={schedule} now={new Date()} onOpen={(kind, key) => (location.href = `/?${kind}=${encodeURIComponent(key)}`)} go={goPage} />, app);
+  } else if (params.has('social')) {
     document.title = 'Thoughts';
     const [thoughts, posts] = await Promise.all([loadThoughts(), loadStandalones()]);
     render(<Social initial={thoughts} posts={posts} />, app);

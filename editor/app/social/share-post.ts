@@ -16,6 +16,9 @@ import type { PostLibrary, ShareStore, ShareSubjects, ShareUpdate, SocialStore }
 
 /** Published blog posts, by slug. Drafts are refused: they can't be shared until they're live. */
 export const blogSubjects = (library: PostLibrary): ShareSubjects => ({
+  async keys() {
+    return (await library.list()).filter((file) => !isDraft(file.text)).map((file) => file.slug);
+  },
   async get(slug) {
     const file = isSlug(slug) ? await library.read(slug) : undefined;
     if (!file) throw new NotFound(`No post named "${slug}".`);
@@ -36,6 +39,9 @@ export const blogSubjects = (library: PostLibrary): ShareSubjects => ({
 
 /** Standalone posts, by id. */
 export const standaloneSubjects = (social: SocialStore): ShareSubjects => ({
+  async keys() {
+    return (await social.standalones()).map((s) => s.id);
+  },
   async get(id) {
     const s = isSlug(id) ? await social.standalone(id) : undefined;
     if (!s) throw new NotFound(`No standalone post "${id}".`);

@@ -120,3 +120,12 @@ describe('PostsView', () => {
     expect(onShare).toHaveBeenLastCalledWith('event_folding');
   });
 });
+
+describe('PostsView schedule key', () => {
+  it('W opens the schedule page', () => {
+    const onSchedule = vi.fn();
+    render(<PostsView posts={drafts} onOpen={vi.fn()} onDelete={async () => {}} onCreate={async () => {}} onSchedule={onSchedule} />);
+    key('KeyW');
+    expect(onSchedule).toHaveBeenCalledOnce();
+  });
+});

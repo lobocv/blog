@@ -115,6 +115,8 @@ export type ShareUpdate = { state: ShareState; texts: Record<string, string> };
 export interface ShareSubjects {
   /** Rejects with NotFound when there's no such key, or Refused when it can't be shared yet (eg a draft). */
   get(key: string): Promise<ShareSubject>;
+  /** Every key that can be shared now (published articles, or every standalone post), for lists across subjects. */
+  keys(): Promise<string[]>;
 }
 
 /** Standalone posts, one folder each in writing/social/ (their share state sits next to them). */

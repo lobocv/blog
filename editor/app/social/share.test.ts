@@ -303,3 +303,10 @@ describe('chooseLink', () => {
     expect((await check('live')).at(-1)).toEqual({ ok: true, message: '/s/aaaaaa/ goes to /posts/live/?utm_source=linkedin&utm_medium=social', code: 'aaaaaa' });
   });
 });
+
+describe('blogSubjects', () => {
+  it('lists published articles only', async () => {
+    const { deps } = setup();
+    expect(await deps.subjects.keys()).toEqual(['live']);
+  });
+});
