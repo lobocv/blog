@@ -68,6 +68,20 @@ export const unschedulePost = (deps: UnscheduleDeps) => async (key: string, netw
   return changePost(deps, key, network.id, clearScheduled);
 };
 
+/**
+ * Moves a scheduled post to `at`: takes it off the scheduler's queue, then schedules the same text
+ * again. If scheduling again fails, the post stays unscheduled (ready) and the error says so.
+ */
+export const reschedulePost = (deps: ScheduleDeps) => async (key: string, networkId: string, at: Date): Promise<ShareState> => {
+  if (at <= deps.clock.now()) throw new Refused('Pick a time in the future.');
+  await unschedulePost(deps)(key, networkId);
+  try {
+    return await schedulePost(deps)(key, networkId, at);
+  } catch (err) {
+    throw new Refused(`${(err as Error).message} It's unscheduled now: schedule it again from its share page.`, { cause: err });
+  }
+};
+
 /** What became of a subject's scheduled posts: the state after recording them, and why any came back. */
 export type ScheduledCheck = { state: ShareState; failed: { network: string; reason: string }[] };
 

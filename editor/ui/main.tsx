@@ -94,11 +94,32 @@ function Social({ initial, posts }: { initial: Awaited<ReturnType<typeof loadTho
   );
 }
 
+function Schedule({ initial }: { initial: Awaited<ReturnType<typeof checkSchedule>> }) {
+  const [schedule, setSchedule] = useState(initial);
+  // Moving or unscheduling reloads the whole list with the Buffer check, even when the change failed.
+  const reload = async (change: () => Promise<unknown>) => {
+    try {
+      await change();
+    } finally {
+      setSchedule(await checkSchedule());
+    }
+  };
+  return (
+    <ScheduleView
+      schedule={schedule}
+      now={new Date()}
+      onOpen={(kind, key) => (location.href = `/?${kind}=${encodeURIComponent(key)}`)}
+      onMove={(p, at) => reload(() => shareApi(p.kind).reschedule(p.key, p.network, { at }))}
+      onUnschedule={(p) => reload(() => shareApi(p.kind).unschedule(p.key, p.network))}
+      go={goPage}
+    />
+  );
+}
+
 try {
   if (params.has('schedule')) {
     document.title = 'Schedule';
-    const schedule = await checkSchedule();
-    render(<ScheduleView schedule={schedule} now={new Date()} onOpen={(kind, key) => (location.href = `/?${kind}=${encodeURIComponent(key)}`)} go={goPage} />, app);
+    render(<Schedule initial={await checkSchedule()} />, app);
   } else if (params.has('social')) {
     document.title = 'Thoughts';
     const [thoughts, posts] = await Promise.all([loadThoughts(), loadStandalones()]);

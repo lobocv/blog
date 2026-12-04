@@ -22,7 +22,7 @@ import { writeFirstDraft } from './app/first-draft.ts';
 import { addComment, listThreads, replyToThread, resolveThread } from './app/threads.ts';
 import { watchPost } from './app/watch-post.ts';
 import { markPosted, unmarkPosted } from './app/social/mark-posted.ts';
-import { checkScheduled, schedulePost, unschedulePost } from './app/social/schedule-post.ts';
+import { checkScheduled, reschedulePost, schedulePost, unschedulePost } from './app/social/schedule-post.ts';
 import { listScheduled, type SubjectKind, upcoming } from './app/social/schedule-list.ts';
 import { openShare, preflight } from './app/social/open-share.ts';
 import { copiedSocialPost, restoreSocialPost, saveSocialPost } from './app/social/save-social-post.ts';
@@ -142,6 +142,7 @@ function sharePage(o: { kind: SubjectKind; subjects: ShareSubjects; store: FsSha
     unmarkPosted: unmarkPosted(page),
     schedulePost: schedulePost({ ...page, scheduler, checker: liveChecker, origin: args['check-origin'] }),
     unschedulePost: unschedulePost({ ...page, scheduler }),
+    reschedulePost: reschedulePost({ ...page, scheduler, checker: liveChecker, origin: args['check-origin'] }),
     checkScheduled: checkScheduled({ ...page, scheduler }),
     renderShareImage: renderShareImage({
       ...page,
