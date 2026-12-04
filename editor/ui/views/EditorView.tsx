@@ -42,7 +42,8 @@ export function EditorView({
       text,
       threads,
       postStats: computed(() => stats(text.value)),
-      autosave: createAutosave((t) => savePost(post.slug, t), undefined, undefined, post.text),
+      // A save the file has moved past comes back as an outside edit: merged in, or Calvin chooses.
+      autosave: createAutosave((t, base) => savePost(post.slug, t, base), { initial: post.text, onFileChanged: (t) => outsideEdit(t) }),
       // The file's text after an outside edit that clashed with Calvin's typing, until he chooses.
       clash: signal<string | undefined>(undefined),
       sheetOpen: signal(false),
@@ -199,6 +200,8 @@ export function EditorView({
   // Something else changed the file: reload it, or merge it with typing that isn't saved yet.
   const outsideEdit = (theirs: string) => {
     const base = autosave.saved();
+    // Eg the watcher reporting a change a refused save already brought in.
+    if (theirs === base) return;
     const mine = text.value;
     if (theirs === mine) return autosave.markSaved(theirs);
     const merged = mine === base && !autosave.unsaved() ? theirs : merge(base, mine, theirs);

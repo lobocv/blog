@@ -4,7 +4,7 @@
 import type { PostFile } from '../../domain/post.ts';
 import type { Thread } from '../../domain/thread.ts';
 import type { ShareState } from '../../domain/social/social-post.ts';
-import { Refused } from '../errors.ts';
+import { NotFound, PostChanged, Refused } from '../errors.ts';
 import type { Size } from '../../domain/social/network.ts';
 import type { Theme } from '../../domain/social/social-post.ts';
 import type { ShortLink } from '../../domain/social/links.ts';
@@ -33,7 +33,10 @@ export class MemoryPostLibrary implements PostLibrary {
     return `src/content/articles/${slug}/index.mdx`;
   }
 
-  async write(slug: string, text: string) {
+  async write(slug: string, text: string, base?: string) {
+    const current = this.posts.get(slug);
+    if (base !== undefined && !current) throw new NotFound(`No post named "${slug}".`);
+    if (base !== undefined && current?.text !== base) throw new PostChanged(current?.text ?? '');
     this.posts.set(slug, { slug, text, modified: new Date() });
     this.writes.push([slug, text]);
   }

@@ -1,6 +1,7 @@
 // The behaviour every PostLibrary must have. Runs against the in-memory fake
 // and the real file library, so the fake can't drift from reality.
 import { describe, expect, it, vi } from 'vitest';
+import { PostChanged } from '../../app/errors.ts';
 import type { PostLibrary } from '../../app/ports.ts';
 
 export function postLibraryContract<L extends PostLibrary>(
@@ -34,6 +35,26 @@ export function postLibraryContract<L extends PostLibrary>(
       const lib = await make({ a: 'old' });
       await Promise.all([lib.write('a', 'one'), lib.write('a', 'two')]);
       expect((await lib.read('a'))?.text).toBe('two');
+    });
+
+    it('refuses a write over text the file no longer holds', async () => {
+      const lib = await make({ a: 'one' });
+      const refused = lib.write('a', 'two', 'stale');
+      await expect(refused).rejects.toBeInstanceOf(PostChanged);
+      await expect(refused).rejects.toMatchObject({ text: 'one' });
+      expect((await lib.read('a'))?.text).toBe('one');
+      await lib.write('a', 'two', 'one');
+      expect((await lib.read('a'))?.text).toBe('two');
+    });
+
+    it('writes one post one write at a time', async () => {
+      const lib = await make({ a: 'one' });
+      const [first, second] = await Promise.allSettled([lib.write('a', 'mine', 'one'), lib.write('a', 'other', 'one')]);
+      expect(first.status).toBe('fulfilled');
+      expect(second.status).toBe('rejected');
+      expect((second as PromiseRejectedResult).reason).toBeInstanceOf(PostChanged);
+      expect((second as PromiseRejectedResult).reason.text).toBe('mine');
+      expect((await lib.read('a'))?.text).toBe('mine');
     });
 
     it('writes a new post', async () => {

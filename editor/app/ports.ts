@@ -19,7 +19,11 @@ export interface PostLibrary {
   read(slug: string): Promise<PostFile | undefined>;
   /** The post's path relative to the repo, for display. */
   pathOf(slug: string): string;
-  write(slug: string, text: string): Promise<void>;
+  /**
+   * Writes one post's file, one write at a time, each seeing the last one's result. With `base`, writes
+   * only if the file still holds it, and otherwise throws `PostChanged` with the text it holds.
+   */
+  write(slug: string, text: string, base?: string): Promise<void>;
   /** Moves the post, its brief, images and threads somewhere they can be restored from. */
   remove(slug: string): Promise<void>;
   /**

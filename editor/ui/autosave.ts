@@ -2,14 +2,21 @@ import { signal } from '@preact/signals';
 
 export type SaveState = 'saved' | 'saving' | 'failed';
 
+/** A save that found the file changed since the editor last knew it, so wrote nothing. `fileText` is what the file holds. */
+export type FileChanged = { fileText: string };
+
 /**
  * Saves the latest text `delayMs` after typing stops, one save at a time.
  * `flush` saves straight away (on a view or window change). A failed save is
  * retried after `retryMs`, and the status line shows it until one succeeds.
  * `saved` is the text the file holds as far as the editor knows, starting at `initial`.
+ * Each save carries it as its base; a save the file has moved past writes nothing and its file text goes to `onFileChanged`.
  * While held (an outside edit clashed with Calvin's typing), nothing saves until `resume`.
  */
-export function createAutosave(save: (text: string) => Promise<void>, delayMs = 500, retryMs = 3000, initial: string) {
+export function createAutosave(
+  save: (text: string, base: string) => Promise<FileChanged | void>,
+  { initial, onFileChanged, delayMs = 500, retryMs = 3000 }: { initial: string; onFileChanged?: (fileText: string) => void; delayMs?: number; retryMs?: number },
+) {
   const state = signal<SaveState>('saved');
   let saved = initial;
   let pending: string | undefined;
@@ -37,9 +44,12 @@ export function createAutosave(save: (text: string) => Promise<void>, delayMs = 
     const text = pending;
     pending = undefined;
     state.value = 'saving';
-    inFlight = save(text).then(
-      () => {
-        saved = text;
+    const base = saved;
+    inFlight = save(text, base).then(
+      (changed) => {
+        if (changed) onFileChanged?.(changed.fileText);
+        // Unless an outside edit arrived during the save: its newer text stays known.
+        else if (saved === base) saved = text;
         if (pending === undefined) state.value = 'saved';
       },
       () => {

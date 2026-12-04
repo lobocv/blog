@@ -99,9 +99,11 @@ export const CreatedDraft = z.object({ slug: z.string() });
 export const Post = z.object({ slug: z.string(), name: z.string(), text: z.string() });
 export type Post = z.infer<typeof Post>;
 
-/** PUT /api/posts/:slug. DELETE on the same route deletes a draft. */
-export const SavePost = z.object({ text: z.string() });
+/** PUT /api/posts/:slug, over `base`: the text the editor last knew the file to hold. DELETE on the same route deletes a draft. */
+export const SavePost = z.object({ text: z.string(), base: z.string() });
 export type SavePost = z.infer<typeof SavePost>;
+/** PUT /api/posts/:slug refused with 409: the file no longer holds the save's base, and holds `text`. */
+export const SaveConflict = z.object({ error: z.string(), text: z.string() });
 
 const Anchor = z.object({ quote: z.string(), line: z.number().int().min(1) });
 const Suggestion = z.object({
