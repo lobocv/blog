@@ -85,6 +85,14 @@ describe('ScheduleView', () => {
     expect(await screen.findByText('Pick a time in the future.')).toBeTruthy();
   });
 
+  it('keeps the keys for typing while picking a new time', () => {
+    const { go } = setup();
+    fireEvent.click(screen.getAllByText('Move')[0]);
+    fireEvent.keyDown(screen.getByLabelText('New time'), { code: 'KeyP' });
+    fireEvent.keyDown(screen.getByLabelText('New day'), { code: 'Escape' });
+    expect(go).not.toHaveBeenCalled();
+  });
+
   it('goes to the other pages with P, I and T', () => {
     const { go } = setup();
     fireEvent.keyDown(window, { code: 'KeyP' });
