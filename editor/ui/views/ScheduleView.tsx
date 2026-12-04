@@ -56,6 +56,7 @@ export function ScheduleView({ schedule, now, onOpen, onMove, onUnschedule, go }
   useLayoutEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof HTMLInputElement) return; // typing a new day or time
       const { go } = props.current;
       const to: Record<string, Page> = { Escape: 'posts', KeyP: 'posts', KeyI: 'ideas', KeyT: 'social' };
       if (!to[e.code]) return;
