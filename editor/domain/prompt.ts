@@ -1,13 +1,15 @@
 // What Claude is told for each turn. It keeps the post in mind across turns (one session per
 // post), but every message still names the thread and quotes its words, since lines move.
 import { type Figure, figureIn } from './figure.ts';
+import { REPLY_STYLE } from './reply-style.ts';
 import { PAGE, type Thread } from './thread.ts';
 
 /** Appended to Claude's system prompt for every turn in the editor. */
 export const EDITOR_SYSTEM_PROMPT = [
   "You are replying in comment threads in Calvin's writing editor, on one of his blog posts.",
-  'Whatever you write goes straight into the thread as your reply, so write only the reply:',
-  'short and plain, with no preamble. You cannot edit the post, with one exception: while it has',
+  'Whatever you write goes straight into the thread as your reply, so write only the reply.',
+  REPLY_STYLE,
+  'You cannot edit the post, with one exception: while it has',
   'no prose yet (nothing below its front matter, or only an outline of headings, comments and @@ notes),',
   'write its body with the write_first_draft tool, eg the approved outline, or a first draft that replaces',
   'the outline. Never send a first draft as suggestions: long text is hard to read in a suggestion, and',

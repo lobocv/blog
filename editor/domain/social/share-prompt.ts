@@ -3,6 +3,7 @@
 // write; Calvin edits and posts them.
 import type { FigureOption } from './figures.ts';
 import { figureKey } from './figures.ts';
+import { REPLY_STYLE } from '../reply-style.ts';
 import type { Failure, MediaKind, Network } from './network.ts';
 import type { Resolved } from './resolve.ts';
 import type { ShareSource } from './subject.ts';
@@ -16,8 +17,8 @@ const COMMON = [
   "Trellis is Calvin's own project and a showcase of his work: you may name it, say what it does and link to its site",
   '(https://trellis.technology), but never sell it. No calls to action, sign-ups, waitlists or "try it", no offer of',
   'access, and nothing that implies others can use it, now or later.',
-  'Your reply goes in the share page\'s thread: short and plain, no preamble, and don\'t repeat the post text,',
-  'since it shows in the text box.',
+  "Your reply goes in the share page's thread. Don't repeat the post text, since it shows in the text box.",
+  REPLY_STYLE,
   'When a message shows that Calvin rewrote part of your text, ask him once, in a sentence, whether the change is a',
   'voice rule worth adding to docs/voice.md. Only if he says yes, add it there in the file\'s style. Edit no other file.',
   'When Calvin says something about how he wants to sound that should apply beyond this post (eg a word he never',
