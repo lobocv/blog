@@ -399,6 +399,12 @@ button.status-keys:hover, button.status-keys:focus-visible { color: var(--ink); 
 .sched-day { border-top: 1px solid var(--line); padding: 12px 0; }
 .sched-day-head { display: flex; justify-content: space-between; margin: 0 0 6px; font: 600 14px/1.5 var(--ui); color: var(--ink-2); }
 .sched-empty { font-weight: 400; font-style: italic; color: var(--ink-3); }
+.sched-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 8px 12px; border-radius: 8px; background: var(--raised); border: 1px solid var(--border); }
+.sched-row:hover, .sched-row:focus-within { border-color: var(--ink-3); }
+.sched-row .sched-post { margin-top: 0; padding: 0; flex: 1; min-width: 0; border: 0; background: none; }
+.sched-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.sched-action { all: unset; box-sizing: border-box; cursor: pointer; color: var(--ink-2); font-size: 12px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 6px; }
+.sched-action:hover, .sched-action:focus-visible { color: var(--ink); border-color: var(--ink-3); }
 .sched-post { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 56px 80px 1fr; gap: 10px; align-items: center; width: 100%; margin-top: 6px; padding: 8px 12px; border-radius: 8px; background: var(--raised); border: 1px solid var(--border); }
 .sched-post:hover, .sched-post:focus-visible { border-color: var(--ink-3); }
 .sched-time { font: 13px var(--mono); color: var(--amber); }

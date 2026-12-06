@@ -3,7 +3,7 @@ import { FakeClock, FakeLiveChecker, FakeScheduler, MemoryPostLibrary, MemorySha
 import type { Deps } from './share-post.ts';
 import { blogSubjects } from './share-post.ts';
 import { saveSocialPost } from './save-social-post.ts';
-import { checkScheduled, schedulePost, unschedulePost } from './schedule-post.ts';
+import { checkScheduled, reschedulePost, schedulePost, unschedulePost } from './schedule-post.ts';
 
 const live = '---\ntitle: "Live post"\nsummary: "What it says."\ndraft: false\ndate: 2026-11-24\ncategories: ["AI", "Architecture"]\n---\nBody.';
 
@@ -104,6 +104,38 @@ describe('unschedulePost', () => {
     const { deps, share } = setup();
     await share.update('live', () => ({ state: { schemaVersion: 1, networks: { linkedin: { text: 'Post text.', status: 'scheduled', versions: [], scheduled: { at: '2026-11-26T12:00:00.000Z', id: 'gone', text: 'Post text.' } } } }, texts: {} }));
     await expect(unschedulePost(deps)('live', 'linkedin')).resolves.toMatchObject({ networks: { linkedin: { status: 'ready' } } });
+  });
+});
+
+describe('reschedulePost', () => {
+  async function scheduled() {
+    const ctx = setup();
+    await saveSocialPost(ctx.deps)('live', 'linkedin', { text: 'Post text.', hashtags: [], media: { kind: 'link-card' } });
+    const first = await schedulePost(ctx.deps)('live', 'linkedin', new Date('2026-11-26T14:00:00Z'));
+    return { ...ctx, first: first.networks.linkedin.scheduled! };
+  }
+
+  it('moves the same text to the new time', async () => {
+    const { deps, scheduler, first } = await scheduled();
+    const at = new Date('2026-11-28T17:30:00Z');
+    const state = await reschedulePost(deps)('live', 'linkedin', at);
+    expect(scheduler.waiting.has(first.id)).toBe(false);
+    expect([...scheduler.waiting.values()]).toEqual([expect.objectContaining({ text: first.text, at })]);
+    expect(state.networks.linkedin).toMatchObject({ status: 'scheduled', scheduled: { at: at.toISOString(), text: first.text } });
+  });
+
+  it('refuses a past time first', async () => {
+    const { deps, scheduler, first } = await scheduled();
+    await expect(reschedulePost(deps)('live', 'linkedin', new Date('2026-11-24T12:00:00Z'))).rejects.toThrow('Pick a time in the future.');
+    expect(scheduler.waiting.has(first.id)).toBe(true);
+  });
+
+  it('leaves the post ready when scheduling again fails', async () => {
+    const { deps, scheduler, share } = await scheduled();
+    scheduler.refuse = 'Buffer said no.';
+    await expect(reschedulePost(deps)('live', 'linkedin', new Date('2026-11-28T17:30:00Z'))).rejects.toThrow("Buffer said no. It's unscheduled now: schedule it again from its share page.");
+    expect(scheduler.waiting.size).toBe(0);
+    expect(JSON.stringify((await share.load('live'))?.networks.linkedin)).not.toContain('"scheduled"');
   });
 });
 

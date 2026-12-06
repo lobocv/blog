@@ -12,7 +12,7 @@ import { addThought, listThoughts, moveThoughtToIdeas, removeThought } from '../
 import { chooseLink } from '../app/social/choose-link.ts';
 import { FakeAgent, FakeClock, FakeLiveChecker, FakeRenderer, FakeScheduler, MemoryIdeasFile, MemorySocialStore, MemoryShortLinks, MemoryPostLibrary, MemoryShareStore, MemoryThreadStore, MemoryVoiceLog } from '../app/testing/fakes.ts';
 import { markPosted, unmarkPosted } from '../app/social/mark-posted.ts';
-import { checkScheduled, schedulePost, unschedulePost } from '../app/social/schedule-post.ts';
+import { checkScheduled, reschedulePost, schedulePost, unschedulePost } from '../app/social/schedule-post.ts';
 import { listScheduled, upcoming } from '../app/social/schedule-list.ts';
 import { openShare, preflight } from '../app/social/open-share.ts';
 import { copiedSocialPost, restoreSocialPost, saveSocialPost } from '../app/social/save-social-post.ts';
@@ -55,6 +55,7 @@ function setup() {
     unmarkPosted: unmarkPosted(d),
     schedulePost: schedulePost({ ...d, checker, scheduler }),
     unschedulePost: unschedulePost({ ...d, scheduler }),
+    reschedulePost: reschedulePost({ ...d, checker, scheduler }),
     checkScheduled: checkScheduled({ ...d, scheduler }),
     renderShareImage: renderShareImage({ ...d, renderer: new FakeRenderer(), origin: async () => 'http://127.0.0.1:4402' }),
     shareImage: shareImage(d),
@@ -306,6 +307,16 @@ describe('editor API', () => {
       expect((await scheduled.json()).state.networks.linkedin).toMatchObject({ status: 'scheduled', scheduled: { id: 'buffer-1' } });
       expect((await api.request(path, send('POST', { at: 'tomorrow' }))).status).toBe(400);
       expect(await (await api.request(path, send('DELETE'))).json()).toMatchObject({ state: { networks: { linkedin: { status: 'ready' } } } });
+    });
+
+    it('moves a scheduled post to a new time and rejects a malformed one', async () => {
+      const { api } = setup();
+      await api.request('/api/share/live/linkedin', send('PUT', { text: 'Scheduled copy.', media: { kind: 'link-card' } }));
+      await api.request('/api/share/live/linkedin/schedule', send('POST', { at: '2026-11-26T09:00:00-05:00' }));
+      const path = '/api/share/live/linkedin/reschedule';
+      const moved = await api.request(path, send('POST', { at: '2026-11-27T12:30:00-05:00' }));
+      expect((await moved.json()).state.networks.linkedin).toMatchObject({ status: 'scheduled', scheduled: { at: '2026-11-27T17:30:00.000Z' } });
+      expect((await api.request(path, send('POST', { at: 'tomorrow' }))).status).toBe(400);
     });
 
     it('answers POST /api/schedule/check with every scheduled post', async () => {
