@@ -88,13 +88,14 @@ export function createConversation({ library, threads, clock, agent, toolsUrl, p
     if (result.session) await threads.saveSession(slug, result.session);
     const body = result.text.trim();
     if (!body) return;
-    const next = reply(await threads.load(slug), threadId, {
-      author: 'claude',
-      text: result.stopped ? `${body} (stopped)` : body,
-      at: clock.now().toISOString(),
-    });
+    const next = await threads.update(slug, (current) =>
+      reply(current, threadId, {
+        author: 'claude',
+        text: result.stopped ? `${body} (stopped)` : body,
+        at: clock.now().toISOString(),
+      }),
+    );
     if (!next) return;
-    await threads.save(slug, next);
     publish(slug, { type: 'threads', threads: next });
   }
 

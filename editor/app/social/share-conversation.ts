@@ -88,8 +88,7 @@ export function createShareConversation(deps: Deps) {
     /** Calvin's message, passed on to Claude. Resolves once it's saved; `replied` once Claude's turn ends. */
     async send(slug: string, text: string): Promise<{ threads: Thread[]; replied: Promise<void> }> {
       await subjects.get(slug);
-      const next = comment(await threads.load(slug), { id: PAGE, text, at: clock.now().toISOString() });
-      await threads.save(slug, next);
+      const next = await threads.update(slug, (current) => comment(current, { id: PAGE, text, at: clock.now().toISOString() }));
       return { threads: next, replied: conversation.ask(slug, PAGE) };
     },
 

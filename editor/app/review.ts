@@ -9,8 +9,9 @@ export const reportReview =
   ({ library, threads }: { library: PostLibrary; threads: ThreadStore }) =>
   async (slug: string, review: Review): Promise<Thread[]> => {
     if (!isSlug(slug) || !(await library.read(slug))) throw new NotFound(`No post named "${slug}".`);
-    const result = setReview(await threads.load(slug), review);
-    if ('error' in result) throw new Refused(result.error);
-    await threads.save(slug, result.threads);
-    return result.threads;
+    return threads.update(slug, (current) => {
+      const result = setReview(current, review);
+      if ('error' in result) throw new Refused(result.error);
+      return result.threads;
+    });
   };

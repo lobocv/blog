@@ -101,7 +101,7 @@ describe('proposals on blog posts', () => {
   async function suggesting(replies = ['wait']) {
     const s = setup(replies);
     const conversation = createConversation({ ...s.deps, agent: s.agent });
-    await s.threads.save('draft', comment([], { id: 't1', anchor: { quote: 'incredible', line: 4 }, text: 'Plainer?', at: '' }));
+    await s.threads.update('draft', () => comment([], { id: 't1', anchor: { quote: 'incredible', line: 4 }, text: 'Plainer?', at: '' }));
     const replied = conversation.ask('draft', 't1');
     await vi.waitFor(() => expect(s.agent.turns).toHaveLength(1));
     const suggest = suggestEdit({ ...s.deps, turnOf: conversation.turnOf });
@@ -188,7 +188,7 @@ describe('createVoicePrompt', () => {
     const s = setup(['ok']);
     await s.voice.add([remark('a', 't')]);
     const conversation = createConversation({ ...s.deps, agent: s.agent, voicePrompt: s.voicePrompt });
-    await s.threads.save('draft', comment([], { id: 't1', anchor: { quote: 'incredible', line: 4 }, text: 'Better word?', at: '' }));
+    await s.threads.update('draft', () => comment([], { id: 't1', anchor: { quote: 'incredible', line: 4 }, text: 'Better word?', at: '' }));
     await conversation.ask('draft', 't1');
     expect(s.agent.turns[0].prompt).toContain('- "quote a" (x)');
   });

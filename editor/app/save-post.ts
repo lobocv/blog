@@ -19,6 +19,5 @@ export const savePost = (library: PostLibrary, threads: ThreadStore) => async (s
   }
   // Only on top of the text the editor last knew; the library refuses it otherwise.
   await library.write(slug, text, base);
-  const current = await threads.load(slug);
-  if (current.length) await threads.save(slug, reanchor(current, text));
+  await threads.update(slug, (current) => (current.length ? reanchor(current, text) : undefined));
 };

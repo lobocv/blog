@@ -18,15 +18,15 @@ export function threadStoreContract(name: string, make: () => Promise<ThreadStor
 
     it('loads what was saved, per post', async () => {
       const store = await make();
-      await store.save('a', [thread]);
+      await store.update('a', () => [thread]);
       expect(await store.load('a')).toEqual([thread]);
       expect(await store.load('b')).toEqual([]);
     });
 
     it('replaces what was saved before', async () => {
       const store = await make();
-      await store.save('a', [thread]);
-      await store.save('a', []);
+      await store.update('a', () => [thread]);
+      await store.update('a', () => []);
       expect(await store.load('a')).toEqual([]);
     });
 
@@ -34,7 +34,7 @@ export function threadStoreContract(name: string, make: () => Promise<ThreadStor
       const store = await make();
       expect(await store.session('a')).toBeUndefined();
       await store.saveSession('a', 's1');
-      await store.save('a', [thread]);
+      await store.update('a', () => [thread]);
       expect(await store.session('a')).toBe('s1');
       await store.saveSession('a', 's2');
       expect(await store.load('a')).toEqual([thread]);
@@ -43,15 +43,34 @@ export function threadStoreContract(name: string, make: () => Promise<ThreadStor
 
     it('keeps both threads and a session saved at once', async () => {
       const store = await make();
-      await Promise.all([store.save('a', [thread]), store.saveSession('a', 's1')]);
+      await Promise.all([store.update('a', () => [thread]), store.saveSession('a', 's1')]);
       expect(await store.load('a')).toEqual([thread]);
       expect(await store.session('a')).toBe('s1');
+    });
+
+    it('keeps both of two changes made at once', async () => {
+      const store = await make();
+      const other = { ...thread, id: 't2' };
+      await Promise.all([store.update('a', (t) => [...t, thread]), store.update('a', (t) => [...t, other])]);
+      expect((await store.load('a')).map((t) => t.id)).toEqual(['t1', 't2']);
+    });
+
+    it('saves nothing when the change returns undefined or throws', async () => {
+      const store = await make();
+      await store.update('a', () => [thread]);
+      expect(await store.update('a', () => undefined)).toBeUndefined();
+      await expect(
+        store.update('a', () => {
+          throw new Error('no');
+        }),
+      ).rejects.toThrow('no');
+      expect(await store.load('a')).toEqual([thread]);
     });
 
     it("doesn't share objects with the caller", async () => {
       const store = await make();
       const saved = [structuredClone(thread)];
-      await store.save('a', saved);
+      await store.update('a', () => saved);
       saved[0].resolved = true;
       expect((await store.load('a'))[0].resolved).toBe(false);
     });
