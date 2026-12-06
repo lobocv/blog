@@ -26,6 +26,15 @@ describe('thread use cases', () => {
     ]);
   });
 
+  it('keeps both of two comments added at once', async () => {
+    const { add, list } = setup();
+    await Promise.all([
+      add('a', { anchor: { quote: 'Three', line: 5 }, text: 'one' }),
+      add('a', { anchor: { quote: 'One two', line: 4 }, text: 'two' }),
+    ]);
+    expect((await list('a')).map((t) => t.messages[0].text).sort()).toEqual(['one', 'two']);
+  });
+
   it('adds comments without an anchor to the page thread', async () => {
     const { add } = setup();
     await add('a', { text: 'overall?' });

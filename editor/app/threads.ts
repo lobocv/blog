@@ -1,4 +1,4 @@
-// Use cases for comment threads. One file because they share the same load, change, save shape.
+// Use cases for comment threads. One file because they change threads the same way, through the store's `update`.
 import type { Anchor } from '../domain/anchor.ts';
 import { isSlug } from '../domain/post.ts';
 import { comment, PAGE, reanchor, reply, resolve, type Thread } from '../domain/thread.ts';
@@ -23,23 +23,20 @@ export const addComment =
   async (slug: string, c: { anchor?: Anchor; text: string }): Promise<{ threads: Thread[]; id: string }> => {
     await postText(deps, slug);
     const id = c.anchor ? deps.clock.id() : PAGE;
-    const next = comment(await deps.threads.load(slug), { ...c, id, at: deps.clock.now().toISOString() });
-    await deps.threads.save(slug, next);
+    const next = await deps.threads.update(slug, (current) => comment(current, { ...c, id, at: deps.clock.now().toISOString() }));
     return { threads: next, id };
   };
 
 export const replyToThread = (deps: Deps) => async (slug: string, id: string, text: string): Promise<Thread[]> => {
   await postText(deps, slug);
-  const next = reply(await deps.threads.load(slug), id, { author: 'calvin', text, at: deps.clock.now().toISOString() });
+  const next = await deps.threads.update(slug, (current) => reply(current, id, { author: 'calvin', text, at: deps.clock.now().toISOString() }));
   if (!next) throw new NotFound(`No thread "${id}" on "${slug}".`);
-  await deps.threads.save(slug, next);
   return next;
 };
 
 export const resolveThread = (deps: Deps) => async (slug: string, id: string): Promise<Thread[]> => {
   await postText(deps, slug);
-  const next = resolve(await deps.threads.load(slug), id);
+  const next = await deps.threads.update(slug, (current) => resolve(current, id));
   if (!next) throw new NotFound(`No thread "${id}" on "${slug}".`);
-  await deps.threads.save(slug, next);
   return next;
 };

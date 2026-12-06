@@ -49,7 +49,12 @@ export interface Preview {
 export interface ThreadStore {
   /** An empty list when the post has no threads yet. */
   load(slug: string): Promise<Thread[]>;
-  save(slug: string, threads: Thread[]): Promise<void>;
+  /**
+   * Runs `change` on the subject's threads as they are now, one change at a time per subject, and saves
+   * what it returns. Returning undefined saves nothing; throwing saves nothing and rejects with that
+   * error. Resolves with what `change` returned.
+   */
+  update<R extends Thread[] | undefined>(slug: string, change: (current: Thread[]) => R): Promise<R>;
   /** The Claude session for the post, so each turn resumes the same conversation. */
   session(slug: string): Promise<string | undefined>;
   saveSession(slug: string, session: string): Promise<void>;

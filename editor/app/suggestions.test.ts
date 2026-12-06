@@ -12,7 +12,7 @@ async function setup() {
     voice: new MemoryVoiceLog(),
     turnOf: () => undefined,
   };
-  await deps.threads.save('a', comment([], { id: 't1', anchor: { quote: 'incredible', line: 4 }, text: 'x', at: '' }));
+  await deps.threads.update('a', () => comment([], { id: 't1', anchor: { quote: 'incredible', line: 4 }, text: 'x', at: '' }));
   return deps;
 }
 

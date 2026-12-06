@@ -11,13 +11,13 @@ threadStoreContract('json files', async () => new JsonThreadStore(await testTemp
 
 it('writes the file the caller names', async () => {
   const root = await testTempDir('threads-');
-  await new JsonThreadStore(root, (key) => `writing/articles/${key}/local/threads.json`).save('a', []);
+  await new JsonThreadStore(root, (key) => `writing/articles/${key}/local/threads.json`).update('a', () => []);
   expect(await readFile(join(root, 'writing/articles/a/local/threads.json'), 'utf8')).toBe('{\n  "threads": []\n}\n');
 });
 
 it('keeps the share threads in their own file', async () => {
   const root = await testTempDir('threads-');
-  await new JsonThreadStore(root, (key) => `writing/articles/${key}/local/share-threads.json`).save('a', []);
+  await new JsonThreadStore(root, (key) => `writing/articles/${key}/local/share-threads.json`).update('a', () => []);
   expect(await readFile(join(root, 'writing/articles/a/local/share-threads.json'), 'utf8')).toBe('{\n  "threads": []\n}\n');
   expect(await new JsonThreadStore(root, (key) => `writing/articles/${key}/local/threads.json`).load('a')).toEqual([]);
 });

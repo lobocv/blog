@@ -30,7 +30,7 @@ export const startStandalone =
     // The post first: if taking the thought off fails, the thought is in both places rather than neither.
     await deps.social.saveStandalone(post);
     await deps.thoughts.write(after);
-    await deps.threads.save(post.id, comment(await deps.threads.load(post.id), { id: PAGE, text: FIRST_ASK, at: now.toISOString() }));
+    await deps.threads.update(post.id, (current) => comment(current, { id: PAGE, text: FIRST_ASK, at: now.toISOString() }));
     return { id: post.id, threadId: PAGE };
   };
 

@@ -14,7 +14,7 @@ async function setup(replies: string[]) {
   };
   let threads = comment([], { id: 't1', anchor: { quote: 'One', line: 4 }, text: 'why one?', at });
   threads = comment(threads, { id: 'x', text: 'overall?', at });
-  await deps.threads.save('a', threads);
+  await deps.threads.update('a', () => threads);
   const conversation = createConversation({ ...deps, toolsUrl: (slug) => `http://127.0.0.1:4401/mcp/${slug}` });
   const events: ConversationEvent[] = [];
   conversation.subscribe('a', (e) => events.push(e));

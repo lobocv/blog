@@ -27,11 +27,13 @@ export const suggestEdit =
     const { library, threads, clock } = deps;
     const text = await postText(library, slug);
     const id = clock.id();
-    const result = suggest(await threads.load(slug), text, { ...s, id, at: clock.now().toISOString() });
-    if ('error' in result) throw new Refused(result.error);
-    await threads.save(slug, result.threads);
+    const next = await threads.update(slug, (current) => {
+      const result = suggest(current, text, { ...s, id, at: clock.now().toISOString() });
+      if ('error' in result) throw new Refused(result.error);
+      return result.threads;
+    });
     await logSuggestion(deps, slug, { id, find: s.find, replace: s.replace, mechanical: s.mechanical });
-    return result.threads;
+    return next;
   };
 
 /** From Calvin, after the editor has applied an accepted edit to the text. Logs how the proposal turned out. */
@@ -39,9 +41,8 @@ export const settleSuggestion =
   ({ library, threads, clock, voice }: Deps & { voice: VoiceLog }) =>
   async (slug: string, id: string, status: 'accepted' | 'rejected', replace?: string): Promise<Thread[]> => {
     await postText(library, slug);
-    const next = settle(await threads.load(slug), id, status, replace);
+    const next = await threads.update(slug, (current) => settle(current, id, status, replace));
     if (!next) throw new NotFound(`No suggestion "${id}" on "${slug}".`);
-    await threads.save(slug, next);
     await logSettle({ voice, clock }, slug, { id, status, replace });
     return next;
   };
