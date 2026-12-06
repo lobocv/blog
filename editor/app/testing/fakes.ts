@@ -145,8 +145,9 @@ export class MemoryIdeasFile implements IdeasFile {
     return this.text;
   }
 
-  async write(text: string) {
-    this.text = text;
+  async update(change: (current: string) => string) {
+    this.text = change(this.text);
+    return this.text;
   }
 }
 

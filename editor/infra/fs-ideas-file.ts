@@ -19,10 +19,14 @@ export class FsIdeasFile implements IdeasFile {
     });
   }
 
-  write(text: string) {
+  update(change: (current: string) => string) {
     return this.#writes.run(this.#path, async () => {
+      const current = await this.read();
+      const next = change(current);
+      if (next === current) return next;
       await mkdir(dirname(this.#path), { recursive: true });
-      await replaceFile(this.#path, text);
+      await replaceFile(this.#path, next);
+      return next;
     });
   }
 }

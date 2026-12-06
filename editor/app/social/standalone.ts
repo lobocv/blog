@@ -29,7 +29,7 @@ export const startStandalone =
     const post: Standalone = { id: standaloneId(dayOf(now), thought.text, taken), source: { kind: 'thought', thought }, created: now.toISOString() };
     // The post first: if taking the thought off fails, the thought is in both places rather than neither.
     await deps.social.saveStandalone(post);
-    await deps.thoughts.write(after);
+    await deps.thoughts.update((current) => removeThought(current, thought));
     await deps.threads.update(post.id, (current) => comment(current, { id: PAGE, text: FIRST_ASK, at: now.toISOString() }));
     return { id: post.id, threadId: PAGE };
   };

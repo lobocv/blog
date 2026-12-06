@@ -10,14 +10,25 @@ export function ideasFileContract(name: string, make: () => Promise<IdeasFile>) 
 
     it('reads back what was written', async () => {
       const file = await make();
-      await file.write('# Ideas\n\n- 2026-11-26: naïve 👋\n');
+      await file.update(() => '# Ideas\n\n- 2026-11-26: naïve 👋\n');
       expect(await file.read()).toBe('# Ideas\n\n- 2026-11-26: naïve 👋\n');
     });
 
-    it('keeps the last of two writes made at once', async () => {
+    it('keeps both of two changes made at once', async () => {
       const file = await make();
-      await Promise.all([file.write('one'), file.write('two')]);
-      expect(await file.read()).toBe('two');
+      await Promise.all([file.update((t) => `${t}a\n`), file.update((t) => `${t}b\n`)]);
+      expect(await file.read()).toBe('a\nb\n');
+    });
+
+    it('writes nothing when the change throws', async () => {
+      const file = await make();
+      await file.update(() => 'kept');
+      await expect(
+        file.update(() => {
+          throw new Error('no');
+        }),
+      ).rejects.toThrow('no');
+      expect(await file.read()).toBe('kept');
     });
   });
 }
