@@ -123,6 +123,9 @@ test('comments on a selection, replies, resolves, and shows @@ notes as threads'
   await page.getByLabel('Reply').fill('maybe "argues"');
   await page.getByLabel('Reply').press('Enter');
   await expect.poll(async () => (await stored())[0].messages.length).toBe(2);
+  // The file is written before the browser hears back, so wait for the reply box to close
+  // before ⌥D, or the key reaches the box instead of the editor.
+  await expect(page.getByLabel('Reply')).toBeHidden();
   await page.keyboard.press('Alt+d');
   await expect.poll(async () => (await stored())[0].resolved).toBe(true);
   await expect(margin).not.toContainText('needs a stronger verb');
