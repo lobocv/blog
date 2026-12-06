@@ -64,7 +64,11 @@ export interface ThreadStore {
 export interface IdeasFile {
   /** An empty string when there is no file yet. */
   read(): Promise<string>;
-  write(text: string): Promise<void>;
+  /**
+   * Runs `change` on the file's text as it is now, one change at a time, and writes what it returns
+   * unless it's the same text. Throwing writes nothing and rejects with that error. Resolves with the text after.
+   */
+  update(change: (current: string) => string): Promise<string>;
 }
 
 /** writing/thoughts.md, the social page's thoughts. The same kind of file as the ideas. */

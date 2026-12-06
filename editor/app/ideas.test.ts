@@ -14,6 +14,13 @@ describe('ideas', () => {
     expect(await removeIdea(file)(added[1])).toEqual([added[0]]);
   });
 
+  it('keeps both of two ideas added at once', async () => {
+    const file = new MemoryIdeasFile(md);
+    const clock = new FakeClock();
+    await Promise.all([addIdea(file, clock)('One'), addIdea(file, clock)('Two')]);
+    expect(await listIdeas(file)()).toHaveLength(3);
+  });
+
   it('refuses an empty idea', async () => {
     await expect(addIdea(new MemoryIdeasFile(), new FakeClock())('  ')).rejects.toThrow('needs some words');
   });
