@@ -1,7 +1,7 @@
 import { PAGE } from '../../domain/thread.ts';
 import type { ThreadState } from '../thread-state.ts';
 import { Composer } from './Composer.tsx';
-import { LiveReply, MessageView } from './MessageView.tsx';
+import { LiveReply, MessageList, MessageView } from './MessageView.tsx';
 
 /** Comments on the whole post, and threads that lost their place when their words were edited away. */
 export function PageThread({ state, onClose }: { state: ThreadState; onClose: () => void }) {
@@ -26,7 +26,7 @@ export function PageThread({ state, onClose }: { state: ThreadState; onClose: ()
           </div>
         )}
       </div>
-      <div class="page-thread-body">
+      <MessageList class="page-thread-body">
         {state.lost.value.map((t) => (
           <div class="lost" key={t.id}>
             <div class="lost-quote">Lost its place: “{t.anchor!.quote}”</div>
@@ -49,7 +49,7 @@ export function PageThread({ state, onClose }: { state: ThreadState; onClose: ()
           <MessageView key={i} author={m.author} text={m.text} />
         ))}
         {state.working.value?.threadId === PAGE && <LiveReply {...state.working.value} />}
-      </div>
+      </MessageList>
       {state.error.value && <p class="margin-error">{state.error.value}</p>}
       <div class="page-thread-compose">
         <Composer label="Message about the whole page" onSend={(t) => {

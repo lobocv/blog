@@ -1,6 +1,6 @@
 import type { Message } from '../../domain/thread.ts';
 import { Composer } from './Composer.tsx';
-import { activity, LiveReply, MessageView } from './MessageView.tsx';
+import { activity, LiveReply, MessageList, MessageView } from './MessageView.tsx';
 import { type SuggestionActions, SuggestionView } from './SuggestionView.tsx';
 
 type Props = {
@@ -50,6 +50,7 @@ export function ThreadCard({ kind, messages, selected, keyPrefix, replying, work
 
   return (
     <div class="thread thread-on">
+      <MessageList class="thread-messages">
       {messages.map((m, i) =>
         m.suggestion ? (
           <SuggestionView key={i} s={m.suggestion} reason={m.text} keyPrefix={keyPrefix} act={suggestions} />
@@ -58,6 +59,7 @@ export function ThreadCard({ kind, messages, selected, keyPrefix, replying, work
         ),
       )}
       {working && <LiveReply {...working} />}
+      </MessageList>
       {kind === 'note' ? (
         <div class="thread-sub">Note in the post. Edit it there.</div>
       ) : replying ? (
