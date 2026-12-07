@@ -21,7 +21,7 @@ export class FsPostLibrary implements PostLibrary {
   private root: string;
   private articles: string;
   /** Each open watch's last known text of its post, by slug. This library's writes update it too, so a watch reports only others' changes. */
-  private watches = new Map<string, Set<{ known: string | undefined }>>();
+  private watches = new Map<string, Set<{ known: string | undefined; writing: boolean }>>();
   /** One write at a time per article. */
   private writes = new WriteQueue();
 
@@ -65,10 +65,17 @@ export class FsPostLibrary implements PostLibrary {
       }
       // A new post gets its own folder.
       await mkdir(dirname(path), { recursive: true });
-      // The rename causes the watch event, so each watch must already know this text by then.
-      await replaceFile(path, text, () => {
-        for (const w of this.watches.get(slug) ?? []) w.known = text;
-      });
+      // Each watch skips its checks while this write is in flight, so one that runs between the
+      // temporary file and the rename can't report the old text as an outside edit. The rename
+      // causes a watch event, so each watch must know this text by the time its check runs.
+      const open = [...(this.watches.get(slug) ?? [])];
+      for (const w of open) w.writing = true;
+      try {
+        await replaceFile(path, text);
+        for (const w of open) w.known = text;
+      } finally {
+        for (const w of open) w.writing = false;
+      }
     });
   }
 
@@ -77,13 +84,14 @@ export class FsPostLibrary implements PostLibrary {
   watch(slug: string, onOutsideEdit: (text: string) => void) {
     const file = this.file(slug);
     // Read now, so an edit made straight after this call still counts as a change.
-    const w = { known: file ? readFileSync(file, 'utf8') : undefined };
+    const w = { known: file ? readFileSync(file, 'utf8') : undefined, writing: false };
     const open = this.watches.get(slug) ?? new Set();
     this.watches.set(slug, open.add(w));
     let timer: ReturnType<typeof setTimeout> | undefined;
     const check = async () => {
+      if (w.writing) return;
       const post = await this.read(slug).catch(() => undefined);
-      if (!post || post.text === w.known) return;
+      if (!post || w.writing || post.text === w.known) return;
       w.known = post.text;
       onOutsideEdit(post.text);
     };
