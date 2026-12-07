@@ -1,73 +1,211 @@
 ---
-// Merge curation as a chain, one step at a time (Steps): the files a merge changed, the topic that
-// anchors them, the root above it (the affected root), the section whose code the merge touched
-// (stale), then the check that either updates its revision or rewrites it. Used on the
+// Merge curation as one animated walkthrough on the same graph as GraphQueries and RootToExplanation
+// (topic-graph.ts): a merge changes two files, the topics that anchor them light up, part-of lines
+// lead up to the affected root, the sections of its explanation whose code the merge touched turn
+// stale, then the agent checks each one: still accurate only moves its revision, otherwise the section
+// is rewritten. Plays once when scrolled into view; the dots jump to any stage and the replay button
+// starts over. Without JS, or with reduced motion, it shows the end state. Used on the
 // from_concept_to_code_with_topic_graphs post.
 import Figure from '../figure/Figure.astro';
-import Steps from '../figure/Steps.astro';
-import Legend from '../figure/Legend.astro';
+import ReplayButton from '../figure/ReplayButton.astro';
+import Walkthrough from '../figure/Walkthrough.astro';
+import { nodes, at, partOf, H } from './topic-graph';
+import './topic-graph.css';
+
+const ROOT = 'orders';
+const OLD = '8e1f0c4', NEW = 'a41d9b2';
+// the merge, one changed file per topic, in the order they're traced
+const changed = [
+  { path: 'refunds/refund.go', topic: 'refunds', add: 2, del: 2 },
+  { path: 'shipping/rates.go', topic: 'shipping', add: 14, del: 6 },
+];
+const STEP = 1.0;
+const touched = new Set(changed.map(c => c.topic));
+const scene = new Set([ROOT, 'checkout', ...touched]);
+const edges = partOf.map(([a, b]) => ({ x1: at(a).x, y1: at(a).y, x2: at(b).x, y2: at(b).y }));
+
+// orders.md as RootToExplanation leaves it, with each section's code as its folder
+type Section = { topic: string; heading: string; text: string; code: string; rev: boolean; outcome?: 'kept' | 'rewritten'; rewrite?: string };
+const sections: Section[] = [
+  { topic: 'orders', heading: 'Overview', text: 'An order’s life, cart to doorstep.', code: 'orders/order.go', rev: false },
+  { topic: 'checkout', heading: '## Checkout', text: 'Turns a cart into an order.', code: 'orders/', rev: true },
+  { topic: 'refunds', heading: '## Refunds', text: 'Reverses a paid charge.', code: 'refunds/', rev: true, outcome: 'kept' },
+  { topic: 'shipping', heading: '## Shipping', text: 'Prices the parcel, prints a label.', code: 'shipping/', rev: true, outcome: 'rewritten', rewrite: 'Prices by weight, prints a label.' },
+];
+// the check, one stale section after another: when it starts, and when its revision moves
+const checks = sections.filter(s => s.outcome);
+const checkAt = (s: Section) => 0.4 + checks.indexOf(s) * 2.2;
+const revAt = (s: Section) => checkAt(s) + (s.outcome === 'rewritten' ? 1.9 : 0.4);
+const stages = [
+  'A merge to main changes two files.',
+  'The topics that anchor them light up.',
+  'Following part-of up from each one finds the affected root and its explanation.',
+  'Sections whose code the merge touched are now stale.',
+  'Refunds is still accurate, so only its revision moves. Shipping is rewritten.',
+];
 ---
-<Figure class="mc" aria-label="A merge changes payments/stripe.go and payments/stripe_test.go. Both are anchored by the payments topic, which is part of the orders root, so orders is the affected root. In orders.md, the Payments section lists payments/ as its code, so it is stale; Checkout and Refunds stay current. The agent checks the Payments section against the new code. If it is still accurate, it updates the revision and leaves the text. If not, it rewrites just that section.">
-  <Steps labels={['merge', 'topics', 'affected roots', 'stale sections', 'check']}>
-    <div class="fig-panels">
-      <div data-s="0" class="on">
-        <p class="fig-say">A merge to main changes two files.</p>
-        <div class="mc-row"><span class="fig-chip">payments/stripe.go</span><span class="fig-chip">payments/stripe_test.go</span></div>
+<Figure class="mc at-1 at-2 at-3 at-4" data-stage="4" aria-label={`A merge, ${NEW}, changes refunds/refund.go and shipping/rates.go. The refunds and shipping topics anchor them, and both are part of orders, so orders is the affected root. In orders.md, the Refunds and Shipping sections list that code, so they turn stale; Overview and Checkout stay current. The agent checks each stale section. Refunds is still accurate, so its revision moves from ${OLD} to ${NEW} and its text stays. Shipping is rewritten to say it prices by weight, and its revision moves too.`}>
+  <ReplayButton label="Play it again" title="Play again" />
+  <div class="mc-grid">
+    <div class="mc-side">
+      <p class="mc-label mc-docname">orders.md</p>
+      <div class="mc-doc">
+        {sections.map(s => (
+          <div class:list={['mc-sec', { hit: touched.has(s.topic), rewritten: s.outcome === 'rewritten' }]} style={s.outcome ? `--c: ${checkAt(s)}s; --v: ${revAt(s)}s` : undefined}>
+            <p class="mc-h">{s.heading}{s.outcome && <span class="mc-tag">{s.outcome}</span>}</p>
+            <p class="mc-text">
+              <span class="mc-old">{s.text}</span>
+              {s.rewrite && <span class="mc-new">{s.rewrite}</span>}
+            </p>
+            <p class="mc-code">code: {s.code}</p>
+            {s.rev && (
+              <p class="mc-rev">revision: <span class="mc-swap">
+                <span class="mc-r-old">{OLD}</span>
+                {s.outcome && <span class="mc-r-new">{NEW}</span>}
+              </span></p>
+            )}
+          </div>
+        ))}
       </div>
-      <div data-s="1">
-        <p class="fig-say">The <span class="mc-em">payments</span> topic anchors both of them.</p>
-        <div class="mc-row"><span class="fig-chip lit">payments</span><span class="mc-arrow">→</span><span class="mc-files">payments/stripe.go<br />payments/stripe_test.go</span></div>
-      </div>
-      <div data-s="2">
-        <p class="fig-say">Walking up the tree, <span class="mc-em">payments</span> is part of <span class="mc-em">orders</span>, so that's the affected root.</p>
-        <div class="mc-row mc-up"><span class="fig-chip lit">orders</span><span class="mc-child"><span class="fig-chip">payments</span></span></div>
-      </div>
-      <div data-s="3">
-        <p class="fig-say">Only the section whose code the merge touched is stale.</p>
-        <div class="mc-doc">
-          <span class="mc-docname">orders.md</span>
-          <span class="mc-sec ok">## Checkout</span>
-          <span class="mc-sec stale">## Payments<span class="mc-why">code: payments/</span></span>
-          <span class="mc-sec ok">## Refunds</span>
-        </div>
-        <Legend items={[{ label: 'current', color: 'good' }, { label: 'stale', color: 'miss' }]} />
-      </div>
-      <div data-s="4">
-        <p class="fig-say">The agent checks ## Payments against the new code.</p>
-        <div class="mc-out">
-          <div class="mc-case"><span class="mc-if">still accurate</span><span>update the revision, keep the text</span><span class="mc-rev"><s>8e1f0c4</s> → a41d9b2</span></div>
-          <div class="mc-case"><span class="mc-if">not accurate</span><span>rewrite just that section</span></div>
+    </div>
+
+    <div class="mc-stage">
+      <svg class="tg-map" viewBox="0 0 480 330" aria-hidden="true">
+        {edges.map(e => <line class="tg-edge" x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} />)}
+        {changed.map((c, i) => <line class="mc-up" x1={at(c.topic).x} y1={at(c.topic).y} x2={at(ROOT).x} y2={at(ROOT).y} pathLength="1" style={`--u: ${0.3 + i * 0.7}s`} />)}
+        {nodes.map(n => {
+          const i = changed.findIndex(c => c.topic === n.id);
+          return (
+            <g class:list={['tg-node', { root: n.id === ROOT, hit: i >= 0, 'fig-dim': !scene.has(n.id) }]} style={i >= 0 ? `--t: ${0.6 + i * STEP}s` : undefined}>
+              <rect x={n.x - n.w / 2} y={n.y - H / 2} width={n.w} height={H} rx="7" />
+              <text x={n.x} y={n.y + 4.5}>{n.id}</text>
+            </g>
+          );
+        })}
+      </svg>
+      <div class="mc-merge">
+        <svg class="mc-git" viewBox="0 0 112 44" aria-hidden="true">
+          <line class="mc-main" x1="4" y1="12" x2="108" y2="12" />
+          <path class="mc-branch" d="M18,12 C30,12 28,34 42,34 H66 C80,34 78,12 92,12" pathLength="1" />
+          <circle class="mc-dot" cx="18" cy="12" r="4" />
+          <circle class="mc-dot mc-dot-b" cx="54" cy="34" r="4" />
+          <circle class="mc-dot mc-dot-m" cx="92" cy="12" r="5" />
+        </svg>
+        <div class="mc-what">
+          <p class="mc-label mc-merged">merged into main <span class="mc-hash">{NEW}</span></p>
+          {changed.map((c, i) => (
+            <p class="mc-file" style={`--d: ${1.7 + i * 0.5}s; --g: ${0.3 + i * STEP}s`}>
+              <span class="mc-path">{c.path}</span><span class="mc-add">+{c.add}</span><span class="mc-del">−{c.del}</span>
+            </p>
+          ))}
         </div>
       </div>
     </div>
-  </Steps>
+  </div>
+  <Walkthrough stages={stages} />
 </Figure>
 
+<script>
+  import { playStages } from '../figure/walkthrough';
+  document.querySelectorAll<HTMLElement>('.mc').forEach(fig => {
+    playStages(fig, {
+      holds: [1200, 2800, 3600, 2800],
+      // the branch merges into main and its files slide in before anything else happens
+      intro: (later, done) => {
+        fig.classList.add('pre');
+        void fig.offsetWidth;
+        fig.classList.remove('pre');
+        later(2700, done);
+      },
+    });
+    // until it plays, the merge panel waits empty; jumping to a stage shows it
+    if (fig.dataset.stage === '0') fig.classList.add('pre');
+    fig.querySelectorAll('.fig-stages button').forEach(b => b.addEventListener('click', () => fig.classList.remove('pre')));
+  });
+</script>
+
 <style>
-  .mc-em { font: 600 .9em "JetBrains Mono", monospace; color: var(--ink); }
-  .mc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
-  .mc-row .fig-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .mc-arrow { font: 12px "JetBrains Mono", monospace; color: var(--fig-muted); }
-  .mc-files { font: 12px/1.6 "JetBrains Mono", monospace; color: var(--ink-2); }
-  .mc-up { flex-direction: column; align-items: flex-start; gap: 10px; }
-  .mc-child { position: relative; padding-left: 26px; }
-  .mc-child::before { content: ""; position: absolute; left: 10px; top: -14px; bottom: 50%; width: 12px; border-left: 1.25px solid var(--fig-muted); border-bottom: 1.25px solid var(--fig-muted); opacity: .6; }
+  .mc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 20px; align-items: start; }
+  .mc-stage { min-width: 0; }
+  .mc-label { margin: 0 0 6px; font: 600 11px "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--fig-muted); }
+  .mc-hash { margin-left: 4px; text-transform: none; letter-spacing: 0; color: var(--ink); }
+  .mc-docname { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ink); }
 
-  .mc-doc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 460px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); }
-  .mc-docname { width: 100%; font: 600 12px "JetBrains Mono", monospace; color: var(--ink); }
-  .mc-sec { display: inline-flex; flex-direction: column; padding: 3px 8px; border: 1px solid; border-radius: 6px; font: 600 12px/1.5 "JetBrains Mono", monospace; color: var(--ink); }
-  .mc-sec.ok { border-color: var(--fig-good); background: var(--fig-good-soft); }
-  .mc-sec.stale { border-color: var(--fig-miss); border-style: dashed; }
-  .mc-why { font-weight: 400; font-size: 11px; color: var(--fig-miss); }
-  .mc :global(.fig-legend) { justify-content: flex-start; margin-top: 10px; }
+  /* the merge, under the graph: a branch joins main, then its changed files slide in with their diff
+     sizes, then each pulses as its topic is found */
+  .mc-merge { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 14px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); }
+  .mc-git { display: block; width: 112px; height: 44px; overflow: visible; }
+  .mc-main { stroke: var(--fig-muted); stroke-opacity: .5; stroke-width: 2; }
+  .mc-branch { fill: none; stroke: var(--fig-good); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 1s ease-in-out .2s; }
+  .mc-dot { fill: var(--sheet); stroke: var(--fig-muted); stroke-width: 2; }
+  .mc-dot-b { stroke: var(--fig-good); transition: opacity .4s .5s; }
+  .mc-dot-m { fill: var(--fig-good); stroke: var(--fig-good); transform-box: fill-box; transform-origin: center; transition: transform .5s cubic-bezier(.3, 1.6, .5, 1) 1.2s, opacity .3s 1.2s; }
+  .mc.pre .mc-branch { stroke-dashoffset: 1; transition: none; }
+  .mc.pre .mc-dot-b { opacity: 0; transition: none; }
+  .mc.pre .mc-dot-m { opacity: 0; transform: scale(.2); transition: none; }
+  .mc-merged { color: var(--fig-good); transition: opacity .5s 1.4s; }
+  .mc.pre .mc-merged { opacity: 0; transition: none; }
+  .mc-what { display: grid; gap: 4px; min-width: 0; }
+  .mc-what .mc-label { margin: 0 0 2px; }
+  .mc-file { display: flex; align-items: baseline; gap: 10px; justify-self: start; max-width: 100%; margin: 0; padding: 1px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--raise); font: 12px/1.6 "JetBrains Mono", monospace; color: var(--ink); opacity: 0; transform: translateX(16px); transition: opacity .6s, transform .6s; }
+  .mc-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mc-add { color: var(--fig-good); }
+  .mc-del { margin-left: -4px; color: var(--fig-muted); }
+  .mc:not(.pre) .mc-file { opacity: 1; transform: none; transition-delay: var(--d); }
+  .mc.pre .mc-file { transition: none; }
+  .mc[data-stage="1"] .mc-file { animation: fig-pulse-box .6s ease-in-out var(--g) 2 both; }
 
-  .mc-out { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 520px; }
-  .mc-case { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); font-size: 13.5px; line-height: 1.4; color: var(--ink-2); }
-  .mc-if { font: 600 11px "JetBrains Mono", monospace; color: var(--ink); }
-  .mc-rev { font: 11px "JetBrains Mono", monospace; color: var(--fig-good); }
-  .mc-rev s { color: var(--fig-muted); }
+  /* orders.md stays out of the way until the part-of lines reach orders, then opens (its space is
+     kept, so nothing jumps) */
+  .mc-docname, .mc-doc { opacity: 0; transform: translateY(8px); transition: opacity .8s, transform .8s; }
+  .mc.at-2 :is(.mc-docname, .mc-doc) { opacity: 1; transform: none; transition-delay: 1.9s; }
 
-  @media (max-width: 560px) {
-    .mc-out { grid-template-columns: minmax(0, 1fr); }
+  /* orders.md: every section current (green) until the merge */
+  .mc-doc { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--fig-good); border-radius: 10px; background: var(--fig-good-soft); }
+  .mc-sec { position: relative; min-width: 0; padding: 4px 8px; border: 1px solid transparent; border-radius: 7px; background: var(--sheet); }
+  .mc-sec p { margin: 0; }
+  .mc-h { display: flex; align-items: baseline; gap: 8px; font: 600 12.5px/1.6 "JetBrains Mono", monospace; color: var(--ink); }
+  .mc-text { display: grid; font-size: 13px; line-height: 1.5; color: var(--ink); }
+  .mc-text span { grid-area: 1 / 1; white-space: nowrap; }
+  .mc-code, .mc-rev { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px/1.55 "JetBrains Mono", monospace; color: var(--fig-muted); transition: color .6s; }
+  .mc-rev { color: var(--fig-good); }
+  .mc-swap { display: inline-grid; }
+  .mc-swap span { grid-area: 1 / 1; transition: opacity .6s; }
+
+  /* stale: a dashed red outline over the section, and its code turns red, until the check moves its revision */
+  .mc-sec::after { content: ""; position: absolute; inset: -1px; border: 1.5px dashed var(--fig-miss); border-radius: 7px; opacity: 0; transition: opacity .6s; pointer-events: none; }
+  .mc.at-3 .mc-sec.hit::after { opacity: 1; transition-delay: .3s; }
+  .mc.at-3 .mc-sec.hit .mc-code { color: var(--fig-miss); transition-delay: .3s; }
+  .mc.at-4 .mc-sec.hit::after { opacity: 0; transition-delay: var(--v); }
+  .mc.at-4 .mc-sec.hit .mc-code { color: var(--fig-muted); transition-delay: var(--v); }
+
+  /* the check: the old revision gives way to the new one; a rewritten section's sentence erases and writes again */
+  .mc-r-new { opacity: 0; }
+  .mc.at-4 .hit .mc-r-old { opacity: 0; transition-delay: var(--v); }
+  .mc.at-4 .mc-r-new { opacity: 1; transition-delay: var(--v); }
+  .mc-new { clip-path: inset(0 100% 0 0); transition: clip-path .9s linear; }
+  .mc-old { transition: clip-path .6s linear; }
+  .mc.at-4 .rewritten .mc-old { clip-path: inset(0 100% 0 0); transition-delay: calc(var(--c) + .3s); }
+  .mc.at-4 .rewritten .mc-new { clip-path: inset(0 0 0 0); transition-delay: calc(var(--c) + 1s); }
+  .mc-tag { font: 600 10px "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--fig-good); opacity: 0; transition: opacity .6s; }
+  .mc.at-4 .mc-tag { opacity: 1; transition-delay: var(--v); }
+  .mc.at-4 .mc-sec.hit { animation: fig-pulse-box .6s ease-in-out var(--c) 1 both; }
+
+  /* the graph: the touched topics light up one after another, then part-of leads up to the root */
+  .mc.at-1 .hit rect { fill: var(--tg-mid); stroke: var(--fig-good); transition-delay: var(--t); }
+  .mc.at-1 .hit text { fill: var(--ink); transition-delay: var(--t); }
+  .mc[data-stage="1"] .hit rect { animation: fig-pulse .6s ease-in-out var(--t) 2 both; }
+  .mc-up { stroke: var(--fig-good); stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .9s ease-out; }
+  .mc.at-2 .mc-up { stroke-dashoffset: 0; transition-delay: var(--u); }
+  .mc.at-2 .root rect { fill: var(--fig-good); stroke: var(--fig-good); transition-delay: 1.6s; }
+  .mc.at-2 .root text { fill: var(--sheet); font-weight: 600; transition-delay: 1.6s; }
+  .mc .tg-edge { stroke-opacity: .2; }
+
+  @media (max-width: 640px) {
+    .mc-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .mc-stage { order: 1; }
+    .mc-side { order: 2; }
+    .mc-merge { grid-template-columns: 84px minmax(0, 1fr); gap: 10px; }
+    .mc-git { width: 84px; height: 33px; }
   }
 </style>

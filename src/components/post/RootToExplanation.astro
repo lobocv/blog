@@ -7,7 +7,9 @@
 // or with reduced motion, it shows the end state. Used on the from_concept_to_code_with_topic_graphs post.
 import Figure from '../figure/Figure.astro';
 import ReplayButton from '../figure/ReplayButton.astro';
-import { nodes, at, partOf, readingTimes, H } from './topic-graph';
+import Walkthrough from '../figure/Walkthrough.astro';
+import { groupTimes } from '../figure/walkthrough';
+import { nodes, at, partOf, H } from './topic-graph';
 import './topic-graph.css';
 
 const ROOT = 'orders';
@@ -20,13 +22,13 @@ const walkDelay = (id: string) => 0.3 + kids.indexOf(id) * WALK;
 
 // the explanation: the overview covers the root's own files, then one section per child topic
 const sections = [
-  { topic: 'orders', heading: 'Overview', files: ['orders/order.go'] },
-  { topic: 'checkout', heading: '## Checkout', files: ['orders/checkout.go', 'orders/cart.go', 'orders/checkout_test.go'] },
-  { topic: 'refunds', heading: '## Refunds', files: ['refunds/refund.go'] },
-  { topic: 'shipping', heading: '## Shipping', files: ['shipping/rates.go', 'shipping/labels.go'] },
+  { topic: 'orders', heading: 'Overview', text: 'An order’s life, cart to doorstep.', files: ['orders/order.go'] },
+  { topic: 'checkout', heading: '## Checkout', text: 'Turns a cart into an order.', files: ['orders/checkout.go', 'orders/cart.go', 'orders/checkout_test.go'] },
+  { topic: 'refunds', heading: '## Refunds', text: 'Reverses a paid charge.', files: ['refunds/refund.go'] },
+  { topic: 'shipping', heading: '## Shipping', text: 'Prices the parcel, prints a label.', files: ['shipping/rates.go', 'shipping/labels.go'] },
 ];
 const files = sections.flatMap(s => s.files.map(path => ({ path, topic: s.topic })));
-const reading = readingTimes(files);
+const reading = groupTimes(files, f => f.topic);
 const delayOf = (path: string) => reading.delays[files.findIndex(f => f.path === path)];
 // writing: one section after another, seconds apart
 const WRITE = 1.1;
@@ -39,7 +41,7 @@ const stages = [
   'Each section records the commit it was last checked against.',
 ];
 ---
-<Figure class="re tg-fig at-1 at-2 at-3 at-4" data-stage="4" aria-label="The root topic orders lights up, then its part-of children checkout, refunds and shipping. Each topic's anchors give its files, such as orders/checkout.go and shipping/rates.go, which drop into a list one topic at a time. The list becomes one explanation, orders.md: an overview for the root's own file, then a section each for checkout, refunds and shipping listing its code. Each section ends with the revision it was checked against.">
+<Figure class="re at-1 at-2 at-3 at-4" data-stage="4" aria-label="The root topic orders lights up, then its part-of children checkout, refunds and shipping. Each topic's anchors give its files, such as orders/checkout.go and shipping/rates.go, which drop into a list one topic at a time. The list becomes one explanation, orders.md: an overview for the root's own file, then a section each for checkout, refunds and shipping listing its code. Each section ends with the revision it was checked against.">
   <ReplayButton label="Play it again" title="Play again" />
   <div class="re-grid">
     <div class="re-side">
@@ -48,6 +50,7 @@ const stages = [
         {sections.map((s, i) => (
           <div class="re-sec" style={`--w: ${writeDelay(i)}s; --r: ${0.3 + Math.max(0, i - 1) * 0.4}s`}>
             <div class="re-fold re-h"><span>{s.heading}</span></div>
+            <div class="re-fold re-text"><span>{s.text}</span></div>
             {s.files.map(f => <p class="re-file" style={`--d: ${delayOf(f)}s`}>{f}</p>)}
             {i > 0 && <div class="re-fold re-rev"><span>revision: 8e1f0c4</span></div>}
           </div>
@@ -63,7 +66,7 @@ const stages = [
           const g = reading.group(n.id);
           const sec = sections.findIndex(s => s.topic === n.id);
           return (
-            <g class:list={['tg-node', { root: n.id === ROOT, kid: kids.includes(n.id), dim: !tree.has(n.id) }]}
+            <g class:list={['tg-node', { root: n.id === ROOT, kid: kids.includes(n.id), 'fig-dim': !tree.has(n.id) }]}
               style={tree.has(n.id) ? `--k: ${n.id === ROOT ? 0 : walkDelay(n.id) + 0.4}s; --g: ${g!.start}s; --n: ${g!.n}; --w: ${writeDelay(sec)}s` : undefined}>
               <rect x={n.x - n.w / 2} y={n.y - H / 2} width={n.w} height={H} rx="7" />
               <text x={n.x} y={n.y + 4.5}>{n.id}</text>
@@ -73,14 +76,11 @@ const stages = [
       </svg>
     </div>
   </div>
-  <p class="tg-say" aria-live="polite">{stages.map((s, i) => <span data-s={i}>{s}</span>)}</p>
-  <div class="tg-dots" role="group" aria-label="Stages">
-    {stages.map((s, i) => <button type="button" data-s={i} aria-label={s} aria-pressed={i === stages.length - 1 ? 'true' : 'false'}></button>)}
-  </div>
+  <Walkthrough stages={stages} />
 </Figure>
 
 <script>
-  import { playStages } from './topic-graph';
+  import { playStages } from '../figure/walkthrough';
   document.querySelectorAll<HTMLElement>('.re').forEach(fig => playStages(fig, { holds: [1800, 3200, 8000, 5400] }));
 </script>
 
@@ -88,7 +88,7 @@ const stages = [
   .re-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 20px; align-items: start; }
   .re-stage { min-width: 0; }
   /* room for the finished document from the start, so the figure never grows */
-  .re-side { min-height: 322px; }
+  .re-side { min-height: 402px; }
 
   /* the label swaps from the list to the document's name once writing starts */
   .re-label { display: grid; margin: 0 0 8px; font: 600 11px "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--fig-muted); }
@@ -109,6 +109,10 @@ const stages = [
   .re-fold > span { min-height: 0; overflow: hidden; white-space: nowrap; }
   .re-h > span { font: 600 12.5px/1.8 "JetBrains Mono", monospace; color: var(--ink); }
   .re.at-3 .re-h { grid-template-rows: 1fr; opacity: 1; transition-delay: var(--w); }
+  /* each section's prose writes itself out under its heading, before the code it describes */
+  .re-text > span { font-size: 13px; line-height: 1.55; color: var(--ink); clip-path: inset(0 100% 0 0); transition: clip-path .9s linear; }
+  .re.at-3 .re-text { grid-template-rows: 1fr; opacity: 1; transition-delay: var(--w); }
+  .re.at-3 .re-text > span { clip-path: inset(0 0 0 0); transition-delay: calc(var(--w) + .35s); }
   .re-rev > span { padding-left: 10px; font: 11px/1.6 "JetBrains Mono", monospace; color: var(--fig-good); }
   .re.at-4 .re-rev { grid-template-rows: 1fr; opacity: 1; transition-delay: var(--r); }
 
@@ -122,13 +126,13 @@ const stages = [
   .re .tg-edge { stroke-opacity: .2; }
 
   /* each topic pulses once per file while its files drop into the list, then once as its section is written */
-  .re[data-stage="2"] :is(.root, .kid) rect { animation: tg-pulse .5s ease-in-out var(--g) var(--n) both; }
+  .re[data-stage="2"] :is(.root, .kid) rect { animation: fig-pulse .5s ease-in-out var(--g) var(--n) both; }
   .re[data-stage="3"] :is(.root, .kid) rect { animation: re-pulse .7s ease-in-out var(--w) both; }
   @keyframes re-pulse { 0% { stroke-width: 1.25; } 40% { stroke-width: 4; } 100% { stroke-width: 1.25; } }
 
   @media (max-width: 640px) {
     .re-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .re-stage { order: 1; }
-    .re-side { order: 2; min-height: 300px; }
+    .re-side { order: 2; min-height: 380px; }
   }
 </style>

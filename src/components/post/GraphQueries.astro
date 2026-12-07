@@ -5,10 +5,12 @@
 // through references, then reads the files each topic anchors into a reading list, one topic at a time.
 // Plays once when scrolled into view; the dots jump to any stage and the replay button starts over.
 // Without JS, or with reduced motion, it shows the end state. The graph is shared with
-// RootToExplanation (topic-graph.ts). Used on the from_concept_to_code_with_topic_graphs post.
+// RootToExplanation and MergeCuration (topic-graph.ts). Used on the from_concept_to_code_with_topic_graphs post.
 import Figure from '../figure/Figure.astro';
 import ReplayButton from '../figure/ReplayButton.astro';
-import { nodes, at, partOf, readingTimes, H } from './topic-graph';
+import Walkthrough from '../figure/Walkthrough.astro';
+import { groupTimes, zoomOn } from '../figure/walkthrough';
+import { nodes, at, partOf, H } from './topic-graph';
 import './topic-graph.css';
 
 const QUERY = 'How do discount codes work at checkout?';
@@ -29,9 +31,9 @@ const files = [
   { path: 'pricing/rules.go', topic: 'pricing' },
   { path: 'payments/charge.go', topic: 'payments' },
 ];
-const reading = readingTimes(files);
+const reading = groupTimes(files, f => f.topic);
 // zoomed in, the best hit sits at (120, 165) and is scaled up; the card fills the space to its right
-const Z = 1.7, ZX = 120 - Z * c.x, ZY = 165 - Z * c.y;
+const zoom = zoomOn(c, { x: 120, y: 165 }, 1.7);
 const stages = [
   'The agent searches topics with its question.',
   'Semantic search scores every topic. Darker green is a stronger hit.',
@@ -40,7 +42,7 @@ const stages = [
   'Then it reads every file those topics anchor.',
 ];
 ---
-<Figure class="gq tg-fig at-1 at-2 at-3 at-4" data-stage="4" style={`--zoom: translate(${ZX}px, ${ZY}px) scale(${Z})`} aria-label="An agent searches the topic graph with the question 'How do discount codes work at checkout?'. Topics light up by how well they match: checkout strongly, pricing less, payments and refunds weakly. It reads checkout's description, turns a cart into an order, and its anchored files. It follows checkout's references to pricing, which applies discounts, and payments, which charges the card. Then it reads all six files those three topics anchor.">
+<Figure class="gq at-1 at-2 at-3 at-4" data-stage="4" style={`--zoom: ${zoom}`} aria-label="An agent searches the topic graph with the question 'How do discount codes work at checkout?'. Topics light up by how well they match: checkout strongly, pricing less, payments and refunds weakly. It reads checkout's description, turns a cart into an order, and its anchored files. It follows checkout's references to pricing, which applies discounts, and payments, which charges the card. Then it reads all six files those three topics anchor.">
   <ReplayButton label="Play the search again" title="Play again" />
   <div class="gq-grid">
     <div class="gq-side">
@@ -57,12 +59,12 @@ const stages = [
         <defs>
           <marker id="gq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" /></marker>
         </defs>
-        <g class="gq-cam">
+        <g class="gq-cam fig-cam">
           {edges.map(s => <line class="tg-edge" x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} />)}
           {refs.map(r => (
             <g class="gq-ref">
               <path d={r.d} marker-end="url(#gq-arrow)" />
-              <text class="tg-halo" x={r.lx} y={r.ly}>{r.label}</text>
+              <text class="fig-halo" x={r.lx} y={r.ly}>{r.label}</text>
             </g>
           ))}
           {nodes.map(n => {
@@ -85,15 +87,11 @@ const stages = [
       </svg>
     </div>
   </div>
-  <p class="tg-say" aria-live="polite">{stages.map((s, i) => <span data-s={i}>{s}</span>)}</p>
-  <div class="tg-dots" role="group" aria-label="Stages">
-    {stages.map((s, i) => <button type="button" data-s={i} aria-label={s} aria-pressed={i === stages.length - 1 ? 'true' : 'false'}></button>)}
-  </div>
+  <Walkthrough stages={stages} />
 </Figure>
 
 <script>
-  import { playStages } from './topic-graph';
-  const TYPE_MS = 55;
+  import { playStages, typeText } from '../figure/walkthrough';
   document.querySelectorAll<HTMLElement>('.gq').forEach(fig => {
     const typed = fig.querySelector<HTMLElement>('.gq-typed')!;
     const count = fig.querySelector<HTMLElement>('.gq-count')!;
@@ -104,9 +102,7 @@ const stages = [
       // type the question, with a blinking caret
       intro: (later, done) => {
         fig.classList.add('typing');
-        typed.textContent = '';
-        [...query].forEach((_, i) => later(TYPE_MS * (i + 1), () => { typed.textContent = query.slice(0, i + 1); }));
-        later(TYPE_MS * query.length + 300, () => { fig.classList.remove('typing'); done(); });
+        typeText(typed, query, later, () => { fig.classList.remove('typing'); done(); });
       },
       // the reading count climbs with the list
       onShow: (s, later) => {
@@ -140,7 +136,6 @@ const stages = [
   .gq-stage { min-width: 0; }
 
   /* camera: zooms onto the best hit at stage 2 */
-  .gq-cam { transform-box: view-box; transform-origin: 0 0; transition: transform 1s cubic-bezier(.4, 0, .2, 1); }
   .gq[data-stage="2"] .gq-cam { transform: var(--zoom); }
 
   /* hits, shaded by strength, staggered so the strongest lands last */
@@ -172,7 +167,7 @@ const stages = [
   .gq-ref text { font: italic 11px "JetBrains Mono", monospace; fill: var(--fig-ref); text-anchor: middle; }
 
   /* reading: each topic pulses once per file while its files land in the list */
-  .gq[data-stage="4"] :is(.best, .near) rect { animation: tg-pulse .5s ease-in-out var(--g) var(--n) both; }
+  .gq[data-stage="4"] :is(.best, .near) rect { animation: fig-pulse .5s ease-in-out var(--g) var(--n) both; }
 
   @media (max-width: 640px) {
     .gq-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }

@@ -59,21 +59,7 @@ export function playStages(
     else run();
   };
 
-  dots.forEach((d, i) =>
-    d.addEventListener('click', () => {
-      clear();
-      show(i);
-    }),
-  );
-  fig.querySelector('.fig-replay')?.addEventListener('click', () => {
-    if (reduce()) {
-      clear();
-      show(last);
-    } else play();
-  });
-
-  if (reduce()) return show(last);
-  show(0);
+  // once the reader takes over (a dot or replay), it no longer starts by itself on scroll
   const seen = new IntersectionObserver(
     (es) => {
       if (es.some((e) => e.isIntersecting)) {
@@ -83,6 +69,23 @@ export function playStages(
     },
     { threshold: 0.5 },
   );
+  dots.forEach((d, i) =>
+    d.addEventListener('click', () => {
+      seen.disconnect();
+      clear();
+      show(i);
+    }),
+  );
+  fig.querySelector('.fig-replay')?.addEventListener('click', () => {
+    seen.disconnect();
+    if (reduce()) {
+      clear();
+      show(last);
+    } else play();
+  });
+
+  if (reduce()) return show(last);
+  show(0);
   seen.observe(fig);
 }
 

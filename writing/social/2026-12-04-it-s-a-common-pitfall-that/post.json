@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-04-it-s-a-common-pitfall-that",
+  "source": {
+    "kind": "thought",
+    "thought": {
+      "date": "2026-11-29",
+      "text": "it's a common pitfall that just because you have the right components and code structure in place that you have protected yourself from coupling across your stack. The biggest danger lies in not defining your domain entities in such a way that they are not influenced by the technology decisions you make in other layers of your codebase. Using table schemas for business entities is one of the most crippling things you can do to a codebase."
+    }
+  },
+  "created": "2026-12-04T15:11:36.228Z"
+}
