@@ -459,3 +459,15 @@ test('starts a post from an idea and runs /scope in its page thread', async ({ p
   expect(await readFile(file, 'utf8')).toBe('## Ideas\n\n- 2026-11-19: Review symptoms\n');
   expect(await readFile(postPath('how_the_topic_graph_works'), 'utf8')).toContain('draft: true');
 });
+
+test('the page thread opens at its newest message', async ({ page }) => {
+  const messages = Array.from({ length: 40 }, (_, i) => ({ author: i % 2 ? 'claude' : 'calvin', text: `Message ${i + 1}`, at: '' }));
+  await mkdir(join(root, 'writing/articles/first/local'), { recursive: true });
+  await writeFile(join(root, 'writing/articles/first/local/threads.json'), JSON.stringify({ threads: [{ id: 'page', resolved: false, messages }] }));
+  await page.goto(`${url}?post=first`);
+  await page.getByLabel('Post source').getByText('First line.').click();
+  await page.keyboard.press('Alt+Slash');
+  const thread = page.getByRole('complementary', { name: 'Page thread' });
+  await expect(thread.getByText('Message 40', { exact: true })).toBeInViewport();
+  await expect(thread.getByText('Message 1', { exact: true })).not.toBeInViewport();
+});

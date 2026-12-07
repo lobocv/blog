@@ -14,7 +14,7 @@ import type { Preflight, SaveSocialPost, Share, ShareKind } from '../../protocol
 import { ShareEvent } from '../../protocol.ts';
 import { setStandaloneLink, shareApi } from '../api.ts';
 import { Composer } from '../components/Composer.tsx';
-import { LiveReply, MessageView } from '../components/MessageView.tsx';
+import { LiveReply, MessageList, MessageView } from '../components/MessageView.tsx';
 import { createAutosave } from '../autosave.ts';
 import { KeySheet } from '../components/KeySheet.tsx';
 import { formatAgo, formatNumber, formatScheduled } from '../format.ts';
@@ -804,13 +804,13 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
             {working && <span class="page-thread-review">writing… ⌃C stops</span>}
           </div>
         </div>
-        <div class="page-thread-body">
+        <MessageList class="page-thread-body">
           {!shareThread && !working && <p class="share-thread-empty">D drafts the post. Or paste your own and press D for a critique.</p>}
           {shareThread?.messages.map((m, i) => (
             <MessageView key={i} author={m.author} text={m.text} />
           ))}
           {working && <LiveReply {...working} />}
-        </div>
+        </MessageList>
         {s.claudeError.value && <p class="margin-error">{s.claudeError.value}</p>}
         <div class="page-thread-compose">
           <Composer label="Message to Claude" autoFocus={false} onSend={send} onCancel={() => (document.activeElement as HTMLElement | null)?.blur()} />
