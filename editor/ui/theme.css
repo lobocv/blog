@@ -107,6 +107,14 @@ button.status-view:hover, button.status-view:focus-visible { color: var(--ink); 
 .message-who { font-size: 12px; color: var(--ink-3); }
 .message-who.claude { color: var(--green); }
 .message-text { color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.message-text.formatted { white-space: normal; }
+.formatted p, .formatted li { margin: 0; white-space: pre-line; }
+.formatted > * + *, .formatted li + li { margin-top: 6px; }
+.formatted ul, .formatted ol { margin: 0; padding-left: 18px; }
+.formatted code { font: 400 12.5px/1.5 var(--mono); }
+.formatted pre { margin: 0; padding: 8px 10px; background: #111316; border-radius: 7px; overflow-x: auto; }
+.formatted blockquote { margin: 0; padding-left: 10px; border-left: 2px solid var(--border); color: var(--ink-2); }
+.formatted a { color: var(--green); }
 .thread-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .btn { all: unset; display: inline-flex; align-items: center; font: 500 12.5px/1 var(--ui); border-radius: 7px; padding: 7px 10px; cursor: pointer; border: 1px solid #343a42; background: #23282e; color: var(--ink); }
 .btn:hover, .btn:focus-visible { border-color: var(--ink-3); }

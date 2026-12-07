@@ -1,5 +1,6 @@
 import type { Message } from '../../domain/thread.ts';
 import { Composer } from './Composer.tsx';
+import { activity, LiveReply, MessageView } from './MessageView.tsx';
 import { type SuggestionActions, SuggestionView } from './SuggestionView.tsx';
 
 type Props = {
@@ -20,19 +21,6 @@ type Props = {
 };
 
 const who = (m: Message) => (m.author === 'claude' ? 'claude' : 'you');
-
-/** What Claude is doing before any of its reply has arrived. */
-export const activity = (tool?: string) => (tool ? `using ${tool}…` : 'thinking…');
-
-/** Claude's reply as it streams in. */
-export function LiveReply({ text, tool }: { text: string; tool?: string }) {
-  return (
-    <div class="message claude-working" aria-live="polite">
-      <span class="message-who claude">claude</span>
-      <div class="message-text">{text || activity(tool)}</div>
-    </div>
-  );
-}
 
 /** A thread or note in the margin: one line until selected, then the whole conversation. */
 export function ThreadCard({ kind, messages, selected, keyPrefix, replying, working, suggestions, ...on }: Props) {
@@ -66,10 +54,7 @@ export function ThreadCard({ kind, messages, selected, keyPrefix, replying, work
         m.suggestion ? (
           <SuggestionView key={i} s={m.suggestion} reason={m.text} keyPrefix={keyPrefix} act={suggestions} />
         ) : (
-          <div class="message" key={i}>
-            <span class={`message-who ${m.author}`}>{who(m)}</span>
-            <div class="message-text">{m.text}</div>
-          </div>
+          <MessageView key={i} author={m.author} text={m.text} />
         ),
       )}
       {working && <LiveReply {...working} />}

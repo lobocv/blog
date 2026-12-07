@@ -1,22 +1,7 @@
-import { type Message, PAGE } from '../../domain/thread.ts';
+import { PAGE } from '../../domain/thread.ts';
 import type { ThreadState } from '../thread-state.ts';
 import { Composer } from './Composer.tsx';
-import { LiveReply } from './ThreadCard.tsx';
-
-const who = (m: Message) => (m.author === 'claude' ? 'claude' : 'you');
-
-function Messages({ messages }: { messages: Message[] }) {
-  return (
-    <>
-      {messages.map((m, i) => (
-        <div class="message" key={i}>
-          <span class={`message-who ${m.author}`}>{who(m)}</span>
-          <div class="message-text">{m.text}</div>
-        </div>
-      ))}
-    </>
-  );
-}
+import { LiveReply, MessageView } from './MessageView.tsx';
 
 /** Comments on the whole post, and threads that lost their place when their words were edited away. */
 export function PageThread({ state, onClose }: { state: ThreadState; onClose: () => void }) {
@@ -45,7 +30,9 @@ export function PageThread({ state, onClose }: { state: ThreadState; onClose: ()
         {state.lost.value.map((t) => (
           <div class="lost" key={t.id}>
             <div class="lost-quote">Lost its place: “{t.anchor!.quote}”</div>
-            <Messages messages={t.messages} />
+            {t.messages.map((m, i) => (
+              <MessageView key={i} author={m.author} text={m.text} />
+            ))}
             <button
               type="button"
               class="btn"
@@ -58,7 +45,9 @@ export function PageThread({ state, onClose }: { state: ThreadState; onClose: ()
             </button>
           </div>
         ))}
-        <Messages messages={state.page.value?.messages ?? []} />
+        {state.page.value?.messages.map((m, i) => (
+          <MessageView key={i} author={m.author} text={m.text} />
+        ))}
         {state.working.value?.threadId === PAGE && <LiveReply {...state.working.value} />}
       </div>
       {state.error.value && <p class="margin-error">{state.error.value}</p>}

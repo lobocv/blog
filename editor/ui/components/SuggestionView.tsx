@@ -1,5 +1,6 @@
 import type { Suggestion } from '../../domain/suggestion.ts';
 import { Composer } from './Composer.tsx';
+import { MessageText } from './MessageView.tsx';
 
 /** What a suggestion card needs from the editor. */
 export type SuggestionActions = {
@@ -22,7 +23,7 @@ export function SuggestionView({ s, reason, keyPrefix, act }: { s: Suggestion; r
       <div class="suggestion">
         <span class="del">{s.find}</span> <span class="ins">{s.replace}</span>
       </div>
-      {reason && <div class="message-text">{reason}</div>}
+      {reason && <MessageText author="claude" text={reason} />}
       {s.status !== 'open' ? (
         <div class="suggestion-status">{s.status === 'accepted' ? 'Accepted' : 'Rejected'}</div>
       ) : act.tweaking === s.id ? (
