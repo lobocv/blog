@@ -14,7 +14,7 @@ import type { Preflight, SaveSocialPost, Share, ShareKind } from '../../protocol
 import { ShareEvent } from '../../protocol.ts';
 import { setStandaloneLink, shareApi } from '../api.ts';
 import { Composer } from '../components/Composer.tsx';
-import { LiveReply } from '../components/ThreadCard.tsx';
+import { LiveReply, MessageView } from '../components/MessageView.tsx';
 import { createAutosave } from '../autosave.ts';
 import { KeySheet } from '../components/KeySheet.tsx';
 import { formatAgo, formatNumber, formatScheduled } from '../format.ts';
@@ -807,10 +807,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
         <div class="page-thread-body">
           {!shareThread && !working && <p class="share-thread-empty">D drafts the post. Or paste your own and press D for a critique.</p>}
           {shareThread?.messages.map((m, i) => (
-            <div class="message" key={i}>
-              <span class={`message-who ${m.author}`}>{m.author === 'claude' ? 'claude' : 'you'}</span>
-              <div class="message-text">{m.text}</div>
-            </div>
+            <MessageView key={i} author={m.author} text={m.text} />
           ))}
           {working && <LiveReply {...working} />}
         </div>
