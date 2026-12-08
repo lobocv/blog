@@ -1,4 +1,4 @@
-// The example topic graph shared by the animated walkthroughs on the from_concept_to_code_with_topic_graphs
+// The example topic graph shared by the animated walkthroughs on the documentation_that_keeps_itself_current
 // post (GraphQueries, RootToExplanation, MergeCuration), so readers see the same scene in each one.
 // Its look lives in topic-graph.css; the player is src/components/figure/walkthrough.ts.
 

@@ -1,0 +1,89 @@
+---
+title: "Documentation That Keeps Itself Current"
+draft: false
+summary: "Turning a topic graph into documentation that humans and agents both read."
+date: 2026-12-08
+---
+
+import GraphQueries from '../../../components/post/GraphQueries.astro';
+import RootToExplanation from '../../../components/post/RootToExplanation.astro';
+import MergeCuration from '../../../components/post/MergeCuration.astro';
+
+### Why the graph needed explanations
+
+In my [last post](https://www.lobocv.com/posts/communicating_effectively_with_agents/), I introduced the topic graph: an index from the concepts in a product to the files that implement them. My agent harness, [Trellis](https://www.trellis.technology/?utm_source=lobocv.com&utm_medium=blog&utm_campaign=documentation_that_keeps_itself_current), began by querying that graph over a set of MCP tools:
+
+<GraphQueries />
+
+While it was easy for the agent to build an understanding from the graph in this way, it wasn't for me. I wanted to read it naturally, as documentation, so I could check that the agents and I understood the system in the same way.
+
+Another problem of directly querying the graph was that every agent was recreating its own understanding of the code on every job. Given that Trellis uses separate focused jobs rather than long agent sessions, this ended up burning a lot of tokens and adding a source of variability, which I wanted to eliminate.
+
+The solution to both problems involved storing the agent's understanding of the code in markdown files called `explanations`. These explanations worked well, but became a liability as soon as they fell out of date. The remainder of this post goes through the mechanisms that reliably keep the explanations accurate and useful for agents working in complex codebases.
+
+### What the graph is made of
+
+The topic graph has three main building blocks: a `Resource`, which is usually a file in a repository, a `Topic`, which is a concept in the product, and an `Anchor`, which ties a topic to a resource. 
+
+A topic can anchor many resources, and a resource can be anchored by many topics. Topics relate to each other through references (`refs`), each carrying a sentence of context that says how the two topics relate. A special kind of ref, `part-of`, points to the topic's parent, the topic that contains it. A topic can have any number of refs but at most one parent, and that limit is what turns the graph into a collection of trees. A topic with no parent is a root, and the roots end up being the broad domains of the product.
+
+It is important that every file is anchored to a topic. When a file changes, its anchors are how curation finds which part of the product and which explanation it belongs to, so it can keep them fresh.
+
+### Deciding what counts as a topic
+
+The hardest part of the graph is deciding what deserves to be a topic. Agents default to the structure in front of them, so left alone they'll make a topic for every directory, package or type. That just mirrors the file system, and would provide no value over reading it directly. A topic should be something a human would search for, a concept they'd name when talking about the product, and it should avoid implementation details.
+
+To steer the agents into creating a useful graph, I give them specific instructions on how to decide the scope of a topic. The instructions start with:
+
+> Topics represent stable concepts a developer would search for when trying to understand the system. Select responsibilities, business rules, lifecycle boundaries, architectural decisions, and important workflows. A useful topic has a clear boundary, enough evidence to explain independently, and a reason to retrieve it separately from its neighbours.
+
+
+I also give explicit instructions to not mirror directories, packages, files or functions. A directory or package on its own is a lead worth looking into but never a reason to define its own topic. 
+
+The same instructions say when to change a topic once it exists. Split it when it starts to hold two responsibilities with different purposes or lifecycles. Merge two topics when they describe one responsibility. Rename one when the concept is still sound but the label hides its boundary. 
+
+I continue to evolve these instructions over time as I find the agents' understanding of the system doesn't quite match my own or the agents are not getting the context they need. Curation workflows (discussed further down in this post) keep the graph current with newly added code and adapt it to new instructions as I add them.
+
+### From a root topic to an explanation
+
+An explanation covers one root topic and everything under it. To write one, the agent starts at the root, follows its `part-of` links down to collect every descendant, then gathers all of their anchors. That gives it the list of files to read, and nothing more. It doesn't need to search the graph or follow refs, since the tree already says what belongs to this part of the product.
+
+<RootToExplanation />
+
+Each explanation opens with an overview, followed by one section per workflow or part of the system. Every section starts with a small metadata block listing the code it describes and the commit it was last checked against:
+
+```yaml title="A section's header"
+code:
+  - orders/checkout.go
+  - orders/cart.go
+  - orders/checkout_test.go
+revision: 8e1f0c4
+```
+
+The code list is the important part. It ties the prose back to the files it came from, and that is what makes the freshness check possible.
+
+Agents now read the explanation for the area they're working in before anything else, and only open the code when they need detail the prose leaves out.
+
+### Knowing when an explanation is out of date
+
+With a revision and a code list on every section, checking freshness becomes a question for git. For each section, Trellis takes the diff from its revision to the latest commit and intersect the changed files with its code list. If nothing overlaps, the code it describes hasn't changed since it was checked. If something does, the section is marked stale.
+
+Stale only means the explanation might be wrong. However, plenty of changes, such as a rename inside a function or a new test, leave the prose accurate. For an agent reading it, a stale section is only a hint to check the code before trusting what it says.
+
+### Keeping the graph and explanations current
+
+Two kinds of curation jobs keep both the topic graph and the explanations up to date. Merge curations run after every merge to `main` and give the agent the files the merge changed. The agent uses the files to find the topics that anchor them and walks the tree up to their root topics in order to find affected roots and their explanations. 
+
+For each one, a staleness check names the sections whose code the merge touched, and the agent validates them against the new code. If a section is still accurate, it updates the section's revision without touching its text. If it isn't, it rewrites just that section and stamps the new revision.
+
+<MergeCuration />
+
+Merge curation only looks at what changed within a topic cluster, so I also needed a mechanism that checks that all the topics and roots still best describe the entire product. Breadth curation is the second form of curation, which runs periodically (every three merges by default). It looks at the entire graph topology and decides if topics should be split, merged or renamed. It also reassesses the topic clustering, adding or removing relationships and root topics as required. This curation sometimes removes and replaces entire explanations in the process.
+
+Together, these two curation mechanisms have kept the topic graph up to date with my understanding of the product and how it is changing as I develop. They give me a way to understand the broader system and gives agents an efficient and stable understanding of the system. Having the graph and explanations be fully derived from the source code allows me to improve the instructions over time and react to both my own feedback and that of the agents working in the system.
+
+Since agents started reading explanations instead of the graph, they understand the codebase noticeably better and use far fewer tokens, especially on smaller tasks. 
+
+Explanations still only describe how the product works in the code. They don't cover the bigger picture around it, such as the architecture or the product vision. That needs different mechanisms that I will cover later on in the series.
+
+
