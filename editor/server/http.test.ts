@@ -32,6 +32,7 @@ function setup() {
   const ideasFile = new MemoryIdeasFile('## Ideas\n\n- 2026-11-21: Old\n');
   const thoughtsFile = new MemoryIdeasFile('## Thoughts\n\n- 2026-11-22: A thought\n');
   const deps = { library: lib, subjects: blogSubjects(lib), threads: new MemoryThreadStore(), clock: new FakeClock(), share: new MemoryShareStore(), links: new MemoryShortLinks(), voice: new MemoryVoiceLog() };
+  const shareThreads = new MemoryThreadStore();
   const social = new MemorySocialStore();
   const standaloneDeps = { ...deps, subjects: standaloneSubjects(social), social, share: new MemoryShareStore(), threads: new MemoryThreadStore(), surface: 'social' as const };
   const checker = new FakeLiveChecker({ 'https://www.lobocv.com/posts/live/': [{ ok: false, message: 'og:image: missing' }] });
@@ -91,14 +92,14 @@ function setup() {
     watchPost: watchPost(lib),
     previewOrigin: async () => 'http://127.0.0.1:4402',
     watchFigures: () => () => {},
-    share: sharePage({ ...deps, threads: new MemoryThreadStore() }),
+    share: sharePage({ ...deps, threads: shareThreads }),
     standalone: sharePage(standaloneDeps),
     listStandalones: listStandalones(standaloneDeps),
     startStandalone: startStandalone({ ...standaloneDeps, thoughts: thoughtsFile }),
     setStandaloneLink: setStandaloneLink({ ...standaloneDeps, checker }),
     upcoming: upcoming([listScheduled({ ...deps, kind: 'share', check: checkScheduled({ ...deps, scheduler }) })]),
   };
-  return { lib, uc, asked, listeners, share: deps.share, standaloneDeps, thoughtsFile, api: createApi(uc) };
+  return { lib, uc, asked, listeners, share: deps.share, shareThreads, standaloneDeps, thoughtsFile, api: createApi(uc) };
 }
 
 const put = (body: unknown) => ({ method: 'PUT', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
@@ -304,6 +305,47 @@ describe('editor API', () => {
       expect(await state(await api.request('/api/share/live/linkedin/restore', send('POST', { index: 0, current: { text: 'Three.' } })))).toMatchObject({ text: 'Two.' });
       expect(await state(await api.request('/api/share/live/linkedin/posted', send('POST', { url: 'https://www.linkedin.com/feed/update/1/' })))).toMatchObject({ status: 'posted' });
       expect(await state(await api.request('/api/share/live/linkedin/posted', send('DELETE')))).toMatchObject({ status: 'ready' });
+    });
+
+    it('replies to, resolves and decides a suggestion through the share review routes', async () => {
+      const { api, shareThreads } = setup();
+      const base = 'The hook.';
+      await api.request('/api/share/live/linkedin', send('PUT', { text: base }));
+      const thread = {
+        id: 'thread-1',
+        network: 'linkedin',
+        anchor: { quote: 'hook', line: 1 },
+        resolved: false,
+        messages: [
+          { author: 'calvin' as const, text: 'Can this be stronger?', at: '2026-11-25T00:00:00Z' },
+          { author: 'claude' as const, text: 'More direct.', at: '2026-11-25T00:00:01Z', suggestion: { id: 'suggestion-1', find: 'hook', replace: 'strong hook', line: 1, status: 'open' as const } },
+        ],
+      };
+      await shareThreads.update('live', () => [thread]);
+
+      const decided = await api.request('/api/share/live/linkedin/suggestions/suggestion-1', send('POST', { status: 'accepted', base }));
+      expect(decided.status).toBe(200);
+      expect(await decided.json()).toMatchObject({
+        state: { networks: { linkedin: { text: 'The strong hook.' } } },
+        threads: [
+          {
+            id: 'thread-1',
+            anchor: { quote: 'strong hook', line: 1 },
+            messages: [
+              { author: 'calvin', text: 'Can this be stronger?', at: '2026-11-25T00:00:00Z' },
+              { author: 'claude', text: 'More direct.', at: '2026-11-25T00:00:01Z', suggestion: { id: 'suggestion-1', find: 'hook', replace: 'strong hook', line: 1, status: 'accepted' } },
+            ],
+          },
+        ],
+      });
+
+      const replied = await api.request('/api/share/live/linkedin/threads/thread-1/replies', send('POST', { text: 'Keep that.' }));
+      expect(replied.status).toBe(200);
+      expect((await replied.json()).threads[0].messages.at(-1).text).toBe('Keep that.');
+
+      const resolved = await api.request('/api/share/live/linkedin/threads/thread-1/resolve', send('POST', {}));
+      expect(resolved.status).toBe(200);
+      expect((await resolved.json()).threads[0].resolved).toBe(true);
     });
 
     it('schedules a network post and rejects a malformed time', async () => {
