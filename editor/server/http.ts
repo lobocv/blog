@@ -21,6 +21,7 @@ import type { copiedSocialPost, restoreSocialPost, saveSocialPost } from '../app
 import type { renderShareImage, shareImage } from '../app/social/render-share-image.ts';
 import type { chooseLink } from '../app/social/choose-link.ts';
 import type { ShareConversation } from '../app/social/share-conversation.ts';
+import type { decideShareSuggestion, replyToShareThread, resolveShareThread } from '../app/social/share-review.ts';
 import type { listStandalones, setStandaloneLink, startStandalone } from '../app/social/standalone.ts';
 import {
   ChooseLink,
@@ -49,7 +50,10 @@ import {
   SaveSocialPost,
   ScopeIdea,
   Settle,
+  DecideShareSuggestion,
   NewShareMessage,
+  NewShareReply,
+  ShareReviewResult,
   Share,
   ShareEvent,
   ScheduledCheck,
@@ -111,8 +115,11 @@ export type ShareUseCases = {
   renderShareImage: ReturnType<typeof renderShareImage>;
   shareImage: ReturnType<typeof shareImage>;
   chooseLink: ReturnType<typeof chooseLink>;
+  replyToShareThread: ReturnType<typeof replyToShareThread>;
+  resolveShareThread: ReturnType<typeof resolveShareThread>;
+  decideShareSuggestion: ReturnType<typeof decideShareSuggestion>;
   /** Claude on the share page. Every message Calvin sends there is passed on to Claude. */
-  conversation: Pick<ShareConversation, 'ask' | 'list' | 'send' | 'stop' | 'subscribe' | 'subscribeState'>;
+  conversation: Pick<ShareConversation, 'ask' | 'list' | 'send' | 'stop' | 'subscribe' | 'subscribeState' | 'publishState' | 'changed'>;
 };
 
 type Schema<E> = { parse: (e: unknown) => E };
@@ -337,8 +344,34 @@ function shareRoutes(api: Hono, base: string, uc: ShareUseCases) {
   api.get(`${base}/:slug/thread`, async (c) => c.json(threads(await uc.conversation.list(c.req.param('slug')))));
   api.post(`${base}/:slug/thread`, async (c) => {
     const body = NewShareMessage.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: 'expected { text, network?, anchor? }' }, 400);
+    const { text, network, anchor } = body.data;
+    return c.json(threads((await uc.conversation.send(c.req.param('slug'), text, network ? { network, anchor } : undefined)).threads));
+  });
+  // Review of one network's draft: replies and resolving in its anchored threads, and Calvin's decision on a suggestion.
+  api.post(`${base}/:slug/:network/threads/:id/replies`, async (c) => {
+    const body = NewShareReply.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ error: 'expected { text }' }, 400);
-    return c.json(threads((await uc.conversation.send(c.req.param('slug'), body.data.text)).threads));
+    const { slug, network, id } = c.req.param();
+    const sent = await uc.replyToShareThread(slug, network, id, body.data.text);
+    uc.conversation.changed(slug, sent.threads);
+    return c.json(threads(sent.threads));
+  });
+  api.post(`${base}/:slug/:network/threads/:id/resolve`, async (c) => {
+    const { slug, network, id } = c.req.param();
+    const list = await uc.resolveShareThread(slug, network, id);
+    uc.conversation.changed(slug, list);
+    return c.json(threads(list));
+  });
+  api.post(`${base}/:slug/:network/suggestions/:id`, async (c) => {
+    const body = DecideShareSuggestion.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: 'expected { status: "accepted", base, replace? } or { status: "rejected" }' }, 400);
+    const { slug, network, id } = c.req.param();
+    const { state, threads: list } = await uc.decideShareSuggestion(slug, network, id, body.data);
+    // The share state first, then the threads, so the page never shows a settled card beside the old text.
+    uc.conversation.publishState(slug, state);
+    uc.conversation.changed(slug, list);
+    return c.json(ShareReviewResult.parse({ state, threads: list }));
   });
   api.post(`${base}/:slug/stop`, (c) => {
     uc.conversation.stop(c.req.param('slug'));

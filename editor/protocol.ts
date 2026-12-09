@@ -37,6 +37,11 @@ export function shareRoutes(kind: ShareKind) {
     socialPost: (key: string, network: string) => `${at(key)}/${encodeURIComponent(network)}`,
     /** GET the share thread, POST a message to Claude in it. */
     shareThread: (key: string) => `${at(key)}/thread`,
+    /** POST a reply in, or resolve, an anchored thread of a network. */
+    shareReply: (key: string, network: string, id: string) => `${at(key)}/${encodeURIComponent(network)}/threads/${encodeURIComponent(id)}/replies`,
+    shareResolve: (key: string, network: string, id: string) => `${at(key)}/${encodeURIComponent(network)}/threads/${encodeURIComponent(id)}/resolve`,
+    /** POST Calvin's decision on a suggestion (DecideShareSuggestion). Answers with a ShareReviewResult. */
+    shareSuggestion: (key: string, network: string, id: string) => `${at(key)}/${encodeURIComponent(network)}/suggestions/${encodeURIComponent(id)}`,
     shareEvents: (key: string) => `${at(key)}/events`,
     shareStop: (key: string) => `${at(key)}/stop`,
     /** GET the rendered PNG (?download=1 to save it), POST to render it again. */
@@ -119,6 +124,7 @@ const Suggestion = z.object({
 const Message = z.object({ author: z.enum(['calvin', 'claude']), text: z.string(), at: z.string(), suggestion: Suggestion.optional() });
 const Thread = z.object({
   id: z.string(),
+  network: z.string().optional(),
   anchor: Anchor.optional(),
   resolved: z.boolean(),
   lost: z.boolean().optional(),
@@ -225,6 +231,8 @@ export type ScheduledCheck = z.infer<typeof ScheduledCheck>;
 /** PUT .../share/:slug/:network: what Calvin typed or chose. Answers with the ShareState. */
 export const SaveSocialPost = z.object({
   text: z.string().optional(),
+  /** The saved text the browser's copy started from: the save is refused (409 with the saved text) when it has moved on. */
+  baseText: z.string().optional(),
   hashtags: z.array(z.string()).optional(),
   media: z
     .discriminatedUnion('kind', [
@@ -255,8 +263,25 @@ export const StandaloneLink = z.object({ url: Posted.shape.url.nullable() });
 export type StandaloneLink = z.infer<typeof StandaloneLink>;
 
 /** POST /api/share/:slug/thread: Calvin's message to Claude. Answers with the share thread (as Threads). */
-export const NewShareMessage = z.object({ text: z.string().min(1) });
+export const NewShareMessage = z
+  .object({ text: z.string().min(1), network: z.string().optional(), anchor: Anchor.optional() })
+  .refine((m) => m.anchor === undefined || m.network !== undefined, { message: 'an anchor needs a network' });
 export type NewShareMessage = z.infer<typeof NewShareMessage>;
+
+/** POST .../:network/threads/:id/replies: Calvin's reply in an anchored thread. Answers with the share thread (as Threads). */
+export const NewShareReply = z.object({ text: z.string().min(1) });
+export type NewShareReply = z.infer<typeof NewShareReply>;
+
+/** POST .../:network/suggestions/:id: accept (with the text Calvin reviewed, and his tweak if any) or reject. */
+export const DecideShareSuggestion = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('accepted'), base: z.string(), replace: z.string().optional() }),
+  z.object({ status: z.literal('rejected') }),
+]);
+export type DecideShareSuggestion = z.infer<typeof DecideShareSuggestion>;
+
+/** The answer to a decision: the share state and the threads, both after it. */
+export const ShareReviewResult = ShareState.extend(Threads.shape);
+export type ShareReviewResult = z.infer<typeof ShareReviewResult>;
 
 /**
  * GET /api/share/:slug/events streams these: Claude's work in the share thread, and the share state

@@ -170,7 +170,7 @@ test('D asks Claude for a draft, which lands in the text box, then for a critiqu
   // Share turns get the share prompt, only write_social_post, and docs/voice.md as the one file to edit.
   const args: string[] = JSON.parse((await readFile(join(root, 'claude-args'), 'utf8')).split('\n')[0]);
   expect(args[args.indexOf('--append-system-prompt') + 1]).toContain('share page');
-  expect(args.slice(args.indexOf('--allowedTools') + 1, args.indexOf('--allowedTools') + 4)).toEqual(['mcp__editor__write_social_post', 'mcp__editor__note_voice_feedback', 'Edit(docs/voice.md)']);
+  expect(args.slice(args.indexOf('--allowedTools') + 1, args.indexOf('--allowedTools') + 5)).toEqual(['mcp__editor__write_social_post', 'mcp__editor__suggest_edit', 'mcp__editor__note_voice_feedback', 'Edit(docs/voice.md)']);
   expect(JSON.parse(args[args.indexOf('--mcp-config') + 1]).mcpServers.editor.url).toMatch(/\/mcp-share\/live$/);
 
   // With his edit in the box, D asks for a critique, and the rewrite replaces the text.
@@ -242,4 +242,39 @@ test('each network has its own tab, defaults and preview', async ({ page }) => {
   await page.keyboard.insertText('Hook.');
   await expect(page.getByText('43 / 280')).toBeVisible();
   await expect(page.getByLabel('X preview')).toContainText('lobocv.com/posts/live/?ut…');
+});
+
+test('a save that races a newer saved draft keeps my typing and asks which to keep', async ({ page }) => {
+  await page.goto(`${url}?share=live`);
+  const text = page.getByLabel('LinkedIn post text');
+  await text.click();
+  await page.keyboard.type('First draft.');
+  await expect.poll(async () => (await shareJson().catch(() => undefined))?.networks.linkedin?.text).toBe('First draft.');
+
+  // Another tab accepts an edit: the saved draft moves on while this page still has the old text.
+  const saved = await shareJson();
+  saved.networks.linkedin.text = 'Accepted edit.';
+  await writeFile(shareFile('share.json'), JSON.stringify(saved));
+
+  await page.keyboard.type(' More.');
+  await expect(page.getByRole('alert')).toContainText('changed while you were typing');
+  await expect(text).toHaveText('First draft. More.');
+  await expect(page.getByLabel('Saved draft')).toHaveText('Accepted edit.');
+  expect((await shareJson()).networks.linkedin.text).toBe('Accepted edit.');
+
+  // Keeping mine saves it over the newer draft.
+  await page.getByRole('button', { name: 'Keep my text' }).click();
+  await expect.poll(async () => (await shareJson()).networks.linkedin.text).toBe('First draft. More.');
+
+  // If the saved draft moves again, the choice updates; using it replaces the open text.
+  const newer = await shareJson();
+  newer.networks.linkedin.text = 'Another newer draft.';
+  await writeFile(shareFile('share.json'), JSON.stringify(newer));
+  await text.click();
+  await page.keyboard.type(' Still typing.');
+  await expect(page.getByRole('alert')).toContainText('changed while you were typing');
+  await expect(page.getByLabel('Saved draft')).toHaveText('Another newer draft.');
+  await page.getByRole('button', { name: 'Use saved text' }).click();
+  await expect(text).toHaveText('Another newer draft.');
+  expect((await shareJson()).networks.linkedin.text).toBe('Another newer draft.');
 });

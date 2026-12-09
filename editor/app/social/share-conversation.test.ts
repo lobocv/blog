@@ -106,3 +106,35 @@ describe('writeSocialPost', () => {
     expect((await openShare(deps)('live')).state.networks.linkedin.text).toBe('Hook.');
   });
 });
+
+describe('reviewing one network', () => {
+  it('reviews the selected network and passage', async () => {
+    const { conversation, agent, threads, deps, write } = setup(['wait']);
+    await saveSocialPost(deps)('live', 'linkedin', { text: 'Line one.\nThe incredible hook.' });
+    await saveSocialPost(deps)('live', 'x', { text: 'Other.' });
+    await expect(conversation.send('live', 'Fix.', { network: 'linkedin', anchor: { quote: 'missing words', line: 2 } })).rejects.toThrow('Selected text changed. Select it again.');
+
+    const sent = await conversation.send('live', 'Punchier?', { network: 'linkedin', anchor: { quote: 'incredible hook', line: 2 } });
+    await new Promise((r) => setTimeout(r, 0));
+    const [thread] = await threads.load('live');
+    expect(thread).toMatchObject({ network: 'linkedin', anchor: { quote: 'incredible hook', line: 2 } });
+    expect(agent.turns[0].prompt).toContain(`Your thread_id is "${thread.id}"`);
+    expect(agent.turns[0].prompt).toContain('Use suggest_edit for changes to existing text.');
+    expect(agent.turns[0].prompt).toContain('incredible hook');
+    await expect(write('live', { network: 'linkedin', text: 'Rewrite.', hashtags: [] })).rejects.toThrow('Use suggest_edit once the draft has text.');
+    await expect(write('live', { network: 'x', text: 'Rewrite.', hashtags: [] })).rejects.toThrow('Use suggest_edit once the draft has text.');
+    agent.release();
+    await sent.replied;
+  });
+
+  it('keeps the network page thread apart from the historic page thread, and lets a scoped turn fill an empty draft', async () => {
+    const { conversation, threads, write, agent } = setup(['General reply.', 'wait']);
+    await (await conversation.send('live', 'General.')).replied;
+    const sent = await conversation.send('live', 'Draft it.', { network: 'x' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect((await write('live', { network: 'x', text: 'First draft.', hashtags: [] })).state.networks.x.text).toBe('First draft.');
+    agent.release();
+    await sent.replied;
+    expect((await threads.load('live')).map((t) => [t.id, t.network])).toEqual([['page', undefined], ['page:x', 'x']]);
+  });
+});

@@ -77,11 +77,17 @@ export class MemoryThreadStore implements ThreadStore {
     return structuredClone(this.threads.get(slug) ?? []);
   }
 
-  async update<R extends Thread[] | undefined>(slug: string, change: (current: Thread[]) => R): Promise<R> {
-    // No await before `change`, so changes run one at a time like the real store's queue.
-    const next = change(structuredClone(this.threads.get(slug) ?? []));
-    if (next) this.threads.set(slug, structuredClone(next));
-    return next;
+  #queue = new Map<string, Promise<unknown>>();
+
+  /** Changes to one subject run one at a time, each seeing the last one's result, like the real store's queue. */
+  update<R extends Thread[] | undefined>(slug: string, change: (current: Thread[]) => R | Promise<R>): Promise<R> {
+    const run = (this.#queue.get(slug) ?? Promise.resolve()).then(async () => {
+      const next = await change(structuredClone(this.threads.get(slug) ?? []));
+      if (next) this.threads.set(slug, structuredClone(next));
+      return next;
+    });
+    this.#queue.set(slug, run.catch(() => undefined));
+    return run;
   }
 }
 

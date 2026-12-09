@@ -1,6 +1,7 @@
 // Calvin's edits to a network's post, and its versions.
 import { cleanHashtag } from '../../domain/social/hashtags.ts';
 import { resolvePost } from '../../domain/social/resolve.ts';
+import { PostChanged } from '../errors.ts';
 import { type Change, edit, markCopied, restore, type Version } from '../../domain/social/social-post.ts';
 import type { Clock, VoiceLog } from '../ports.ts';
 import { editPost, type Deps } from './share-post.ts';
@@ -11,9 +12,17 @@ export const clean = (tags: string[]) => [...new Map(tags.map(cleanHashtag).filt
 
 const tidy = (change: Change): Change => (change.hashtags ? { ...change, hashtags: clean(change.hashtags) } : change);
 
-/** Saves what Calvin typed or chose (autosave). Doesn't make a version. */
-export const saveSocialPost = (deps: Deps) => (slug: string, networkId: string, change: Change) =>
-  editPost(deps, slug, networkId, (post) => edit(post, tidy(change)));
+/**
+ * Saves what Calvin typed or chose (autosave). Doesn't make a version. With `baseText` (the text the
+ * browser's copy started from) and `text`, it saves only if the saved text is still that, so a stale
+ * autosave can't overwrite an accepted edit: it throws `PostChanged` with the saved text instead.
+ */
+export const saveSocialPost = (deps: Deps) => (slug: string, networkId: string, change: Change & { baseText?: string }) =>
+  editPost(deps, slug, networkId, (post) => {
+    const { baseText, ...rest } = change;
+    if (baseText !== undefined && rest.text !== undefined && post.text !== baseText && post.text !== rest.text) throw new PostChanged(post.text);
+    return edit(post, tidy(rest));
+  });
 
 export type Snapshot = { text: string; hashtags?: string[] };
 

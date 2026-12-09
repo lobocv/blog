@@ -30,6 +30,28 @@ async function noteVoice(note: NoteVoice, slug: string, a: Record<string, unknow
   return { text: 'Noted. It goes into future prompts on every surface.' };
 }
 
+const SUGGEST_EDIT_NAME = 'suggest_edit';
+const SUGGEST_EDIT_INPUT = {
+  type: 'object',
+  properties: {
+    thread_id: { type: 'string', description: 'The thread the suggestion answers, as named in the message.' },
+    find: { type: 'string', description: 'The exact text to replace.' },
+    replace: { type: 'string', description: 'The new text.' },
+    reason: { type: 'string', description: 'Why, in one short sentence.' },
+  },
+  required: ['thread_id', 'find', 'replace', 'reason'],
+} as const;
+
+type SuggestionArgs = { threadId: string; find: string; replace: string; reason: string };
+
+/** The four fields suggest_edit has on both endpoints, or undefined when one isn't a string. */
+function suggestionArgs(a: Record<string, unknown>): SuggestionArgs | undefined {
+  if (![a.thread_id, a.find, a.replace, a.reason].every((v) => typeof v === 'string')) return undefined;
+  return { threadId: a.thread_id as string, find: a.find as string, replace: a.replace as string, reason: a.reason as string };
+}
+
+const SUGGESTION_ARGS_ERROR = { text: 'thread_id, find, replace and reason are all required strings.', isError: true };
+
 type Handlers = {
   suggestEdit: (
     slug: string,
@@ -49,7 +71,7 @@ type Rpc = { jsonrpc: '2.0'; id?: string | number; method: string; params?: Reco
 
 const TOOLS = [
   {
-    name: 'suggest_edit',
+    name: SUGGEST_EDIT_NAME,
     description:
       "Propose an edit to the post. It appears in the thread for Calvin to accept, tweak or reject; you can't change the post yourself " +
       '(except for its first text: see write_first_draft). ' +
@@ -58,10 +80,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        thread_id: { type: 'string', description: 'The thread the suggestion answers, as named in the message.' },
-        find: { type: 'string', description: 'The exact text to replace.' },
-        replace: { type: 'string', description: 'The new text.' },
-        reason: { type: 'string', description: 'Why, in one short sentence.' },
+        ...SUGGEST_EDIT_INPUT.properties,
         mechanical: {
           type: 'boolean',
           description: 'True for a mechanical fix (typo, spacing, punctuation, capitalisation). The editor applies it straight away (Calvin can undo it), so use it only for fixes that change no meaning.',
@@ -161,17 +180,10 @@ export function createMcpHandler({ suggestEdit, reportReview, writeFirstDraft, c
       changed(slug, await work());
       return { text: done };
     };
-    if (name === 'suggest_edit') {
-      if (![a.thread_id, a.find, a.replace, a.reason].every((v) => typeof v === 'string')) {
-        return { text: 'thread_id, find, replace and reason are all required strings.', isError: true };
-      }
-      const s = {
-        threadId: a.thread_id as string,
-        find: a.find as string,
-        replace: a.replace as string,
-        reason: a.reason as string,
-        mechanical: a.mechanical === true,
-      };
+    if (name === SUGGEST_EDIT_NAME) {
+      const fields = suggestionArgs(a);
+      if (!fields) return SUGGESTION_ARGS_ERROR;
+      const s = { ...fields, mechanical: a.mechanical === true };
       return run(() => suggestEdit(slug, s), 'Suggested. Calvin will accept, tweak or reject it.');
     }
     if (name === 'write_first_draft') {
@@ -194,7 +206,7 @@ const SHARE_TOOLS = [
   {
     name: 'write_social_post',
     description:
-      "Save a social post for one network. It's saved as a version straight away and shows in the text box, unless Calvin " +
+      "Write the first draft of a network's post: it's refused once that network has text, so use suggest_edit then. It's saved as a version straight away and shows in the text box, unless Calvin " +
       "has typed since your turn started, in which case it waits in his Versions menu. Leave the link and hashtags out of `text`: " +
       'the editor adds them.',
     inputSchema: {
@@ -214,20 +226,37 @@ const SHARE_TOOLS = [
       required: ['network', 'text', 'hashtags'],
     },
   },
+  {
+    name: SUGGEST_EDIT_NAME,
+    description:
+      "Propose an exact edit to the active network's draft. It appears beside the text for Calvin to accept, tweak or reject; you can't change a draft that has text yourself. " +
+      '`find` must be the exact words from the draft as it is now, and occur once: add surrounding words if they repeat. ' +
+      'One suggestion per call. Put the reason in `reason`, not in your reply.',
+    inputSchema: SUGGEST_EDIT_INPUT,
+  },
   NOTE_VOICE,
 ] as const;
 
 type ShareHandlers = {
+  suggestEdit: (slug: string, s: SuggestionArgs) => Promise<Thread[]>;
+  /** Tells the open share page about the changed threads straight away, before Claude's turn ends. */
+  threadsChanged: (slug: string, threads: Thread[]) => void;
   writeSocialPost: (slug: string, w: Written) => Promise<{ state: ShareState; replaced: boolean }>;
   /** Tells the open share page straight away, before Claude's turn ends. */
   changed: (slug: string, state: ShareState) => void;
   noteVoice: NoteVoice;
 };
 
-/** The share page's tools, at /mcp-share/<slug>, so share turns can't reach suggest_edit. */
-export function createShareMcpHandler({ writeSocialPost, changed, noteVoice: note }: ShareHandlers) {
+/** The share page's tools, at /mcp-share/<slug>. Its suggest_edit proposes plain-text edits to a network's draft. */
+export function createShareMcpHandler({ suggestEdit, threadsChanged, writeSocialPost, changed, noteVoice: note }: ShareHandlers) {
   return serveTools(SHARE_TOOLS, async (slug, name, a) => {
     if (name === NOTE_VOICE.name) return noteVoice(note, slug, a);
+    if (name === SUGGEST_EDIT_NAME) {
+      const fields = suggestionArgs(a);
+      if (!fields) return SUGGESTION_ARGS_ERROR;
+      threadsChanged(slug, await suggestEdit(slug, fields));
+      return { text: 'Suggested. Calvin can review it beside the text.' };
+    }
     if (name !== 'write_social_post') return undefined;
     const strings = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string');
     if (typeof a.network !== 'string' || typeof a.text !== 'string' || !strings(a.hashtags)) {

@@ -84,6 +84,8 @@ export type ShareTurn = {
   messages: { author: 'calvin' | 'claude'; text: string }[];
   /** What Claude should know about Calvin's voice this turn (domain/voice/context.ts), if anything. */
   voice?: string;
+  /** Set when the turn is a review of one network's draft: the thread it answers, and the words Calvin selected. */
+  scope?: { thread: string; network: Network; quote?: string };
 };
 
 const quoted = (text: string) => (text.trim() ? `"""\n${text.trim()}\n"""` : '(empty)');
@@ -101,6 +103,16 @@ function now({ network, resolved, failures, rewrite }: NetworkNow, figures: Figu
   return lines.join('\n');
 }
 
+function scoped(s: NonNullable<ShareTurn['scope']>): string {
+  return [
+    `This turn is about the ${s.network.label} draft (network "${s.network.id}"). Your thread_id is "${s.thread}".`,
+    ...(s.quote ? [`Calvin selected these words in it:\n${quoted(s.quote)}`] : []),
+    'Use suggest_edit for changes to existing text. Each suggestion replaces one exact quote.',
+    'If it repeats, include enough surrounding words to identify it.',
+    'Write directly only to fill an empty draft.',
+  ].join('\n');
+}
+
 /** The message for one share page turn. */
 export function sharePrompt(t: ShareTurn): string {
   const parts: string[] = [];
@@ -114,6 +126,7 @@ export function sharePrompt(t: ShareTurn): string {
     if (t.figures.length) parts.push(`Figures an image can show (pass the key):\n${t.figures.map((f) => `- ${f.key}: ${f.label}`).join('\n')}`);
   }
   parts.push(`Where things stand:\n\n${t.networks.map((n) => now(n, t.figures)).join('\n\n')}`);
+  if (t.scope) parts.push(scoped(t.scope));
   if (t.voice?.trim()) parts.push(t.voice.trim());
   parts.push(t.messages.map((m) => `${m.author === 'claude' ? 'You' : 'Calvin'}: ${m.text}`).join('\n\n'));
   return parts.join('\n\n');
