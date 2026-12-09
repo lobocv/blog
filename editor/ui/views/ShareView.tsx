@@ -74,14 +74,31 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
         }),
       ),
     );
-    const autosaves = Object.fromEntries(
+    // Per network: the saved draft that landed while Calvin's typing was waiting to save.
+    const clash = signal<Record<string, string>>({});
+    const autosaves: Record<string, ReturnType<typeof createAutosave>> = Object.fromEntries(
       networks.map((n) => [
         n.id,
         createAutosave(
-          async (json) => {
-            state.value = await api.save(slug, n.id, JSON.parse(json) as Working);
+          async (json, base) => {
+            const mine = JSON.parse(json) as Working;
+            const res = await api.save(slug, n.id, { ...mine, baseText: (JSON.parse(base) as Working).text });
+            if ('state' in res) {
+              state.value = res.state;
+              return;
+            }
+            // The saved draft moved on (eg an accepted edit): nothing saved, Calvin chooses.
+            return { fileText: JSON.stringify({ ...mine, text: res.savedText }) };
           },
-          { initial: JSON.stringify(working.value[n.id]), delayMs: 500, retryMs: 3000 },
+          {
+            initial: JSON.stringify(working.value[n.id]),
+            onFileChanged: (fileText) => {
+              autosaves[n.id].hold(fileText);
+              clash.value = { ...clash.peek(), [n.id]: fileText };
+            },
+            delayMs: 500,
+            retryMs: 3000,
+          },
         ),
       ]),
     );
@@ -97,6 +114,7 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
       mediaOptions,
       working,
       autosaves,
+      clash,
       tab,
       folds,
       network,
@@ -221,6 +239,22 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
    * Claude wrote a version. Each tab whose text Calvin hasn't changed since its last save takes the
    * new text; a tab he's typing in keeps his text, and Claude's waits in Versions.
    */
+  // Calvin chose between his typing and the newer saved draft on a network.
+  const resolveClash = (id: string, take: 'saved' | 'mine') => {
+    const theirs = s.clash.peek()[id];
+    if (theirs === undefined) return;
+    const autosave = s.autosaves[id];
+    if (take === 'saved') {
+      const w = JSON.parse(theirs) as Working;
+      s.working.value = { ...s.working.peek(), [id]: w };
+      if (id === s.network.peek().id) text.current?.setText(w.text ?? '');
+    } else {
+      autosave.change(JSON.stringify(s.working.peek()[id]));
+    }
+    autosave.resume();
+    s.clash.value = Object.fromEntries(Object.entries(s.clash.peek()).filter(([k]) => k !== id));
+  };
+
   const adopt = (next: State) => {
     const before = s.state.peek();
     s.state.value = next;
@@ -832,7 +866,18 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
           </button>
         </div>
       </footer>
-      {s.toast.value && <div class="notice">{s.toast.value}</div>}
+      {s.clash.value[network.id] !== undefined && (
+        <div class="notice" role="alert">
+          <span>The saved {network.label} draft changed while you were typing.</span>
+          <button type="button" class="btn" onClick={() => resolveClash(network.id, 'saved')}>
+            Use saved text
+          </button>
+          <button type="button" class="btn" onClick={() => resolveClash(network.id, 'mine')}>
+            Keep my text
+          </button>
+        </div>
+      )}
+      {s.toast.value && !s.clash.value[network.id] && <div class="notice">{s.toast.value}</div>}
       {s.sheetOpen.value && <KeySheet lastKey={s.lastKey.value} onClose={() => (s.sheetOpen.value = false)} />}
     </>
   );

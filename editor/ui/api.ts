@@ -198,8 +198,15 @@ export function shareApi(kind: ShareKind) {
       if (!res.ok) throw await failure(res, "Couldn't check Buffer");
       return ScheduledCheck.parse(await res.json());
     },
-    save: async (key: string, network: string, change: SaveSocialPost) =>
-      shareState(await fetch(r.socialPost(key, network), { ...json('PUT', change), keepalive: true }), 'Save failed'),
+    /** Saves Calvin's edit. When the saved text has moved past `change.baseText`, saves nothing and returns the saved text. */
+    save: async (key: string, network: string, change: SaveSocialPost): Promise<{ state: ShareState['state'] } | { savedText: string }> => {
+      const res = await fetch(r.socialPost(key, network), { ...json('PUT', change), keepalive: true });
+      if (res.status === 409) {
+        const changed = SaveConflict.safeParse(await res.clone().json().catch(() => null));
+        if (changed.success) return { savedText: changed.data.text };
+      }
+      return { state: await shareState(res, 'Save failed') };
+    },
     copied: async (key: string, network: string, copied: Copied) =>
       shareState(await fetch(`${r.socialPost(key, network)}/copied`, json('POST', copied)), "Couldn't keep the copied version"),
     restore: async (key: string, network: string, restore: Restore) =>
