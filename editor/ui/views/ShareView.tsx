@@ -262,6 +262,18 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
       const saved = next.networks[n.id];
       const autosave = s.autosaves[n.id];
       const mine = s.working.peek()[n.id];
+      const conflict = s.clash.peek()[n.id];
+      if (saved && conflict !== undefined) {
+        const offered: Working = {
+          ...(JSON.parse(conflict) as Working),
+          text: saved.text,
+          hashtags: saved.hashtags,
+          media: saved.media as Working['media'],
+        };
+        const fileText = JSON.stringify(offered);
+        autosave.hold(fileText);
+        s.clash.value = { ...s.clash.peek(), [n.id]: fileText };
+      }
       if (!saved || (saved.text === mine.text && JSON.stringify(saved.hashtags) === JSON.stringify(mine.hashtags))) continue;
       const wrote = saved.versions.length > (before.networks[n.id]?.versions.length ?? 0);
       if (autosave.unsaved() || JSON.stringify(mine) !== autosave.saved()) {
@@ -571,6 +583,23 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
                   </span>
                 </div>
                 <ShareText key={`${network.id}:${saved?.status}`} text={work.text ?? ''} label={`${network.label} post text`} marks={marks} handle={text} readOnly={isScheduled} onChange={(t) => change({ text: t })} />
+                {s.clash.value[network.id] !== undefined && (
+                  <div class="share-conflict" role="alert">
+                    <span>The saved {network.label} draft changed while you were typing.</span>
+                    <strong>Saved draft</strong>
+                    <div class="saved-draft" role="region" aria-label="Saved draft" tabIndex={0}>
+                      {(JSON.parse(s.clash.value[network.id]) as Working).text ?? ''}
+                    </div>
+                    <div class="share-conflict-actions">
+                      <button type="button" class="btn" onClick={() => resolveClash(network.id, 'mine')}>
+                        Keep my text
+                      </button>
+                      <button type="button" class="btn" onClick={() => resolveClash(network.id, 'saved')}>
+                        Use saved text
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <div class="share-meta">
                   <span class={count > network.limit ? 'over' : ''}>
                     {formatNumber(count)} / {formatNumber(network.limit)}
@@ -866,17 +895,6 @@ export function ShareView({ share, kind, onBack, backLabel }: Props) {
           </button>
         </div>
       </footer>
-      {s.clash.value[network.id] !== undefined && (
-        <div class="notice" role="alert">
-          <span>The saved {network.label} draft changed while you were typing.</span>
-          <button type="button" class="btn" onClick={() => resolveClash(network.id, 'saved')}>
-            Use saved text
-          </button>
-          <button type="button" class="btn" onClick={() => resolveClash(network.id, 'mine')}>
-            Keep my text
-          </button>
-        </div>
-      )}
       {s.toast.value && !s.clash.value[network.id] && <div class="notice">{s.toast.value}</div>}
       {s.sheetOpen.value && <KeySheet lastKey={s.lastKey.value} onClose={() => (s.sheetOpen.value = false)} />}
     </>

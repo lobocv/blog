@@ -259,9 +259,22 @@ test('a save that races a newer saved draft keeps my typing and asks which to ke
   await page.keyboard.type(' More.');
   await expect(page.getByRole('alert')).toContainText('changed while you were typing');
   await expect(text).toHaveText('First draft. More.');
+  await expect(page.getByLabel('Saved draft')).toHaveText('Accepted edit.');
   expect((await shareJson()).networks.linkedin.text).toBe('Accepted edit.');
 
   // Keeping mine saves it over the newer draft.
   await page.getByRole('button', { name: 'Keep my text' }).click();
   await expect.poll(async () => (await shareJson()).networks.linkedin.text).toBe('First draft. More.');
+
+  // If the saved draft moves again, the choice updates; using it replaces the open text.
+  const newer = await shareJson();
+  newer.networks.linkedin.text = 'Another newer draft.';
+  await writeFile(shareFile('share.json'), JSON.stringify(newer));
+  await text.click();
+  await page.keyboard.type(' Still typing.');
+  await expect(page.getByRole('alert')).toContainText('changed while you were typing');
+  await expect(page.getByLabel('Saved draft')).toHaveText('Another newer draft.');
+  await page.getByRole('button', { name: 'Use saved text' }).click();
+  await expect(text).toHaveText('Another newer draft.');
+  expect((await shareJson()).networks.linkedin.text).toBe('Another newer draft.');
 });
