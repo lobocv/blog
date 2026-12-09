@@ -102,6 +102,11 @@ describe('share MCP tool', () => {
     const changed: string[] = [];
     const state = { schemaVersion: 1, networks: {} } as ShareState;
     const mcp = createShareMcpHandler({
+      suggestEdit: async (slug, s) => {
+        writes.push([slug, s]);
+        return [] as Thread[];
+      },
+      threadsChanged: (slug) => changed.push(slug),
       writeSocialPost: async (slug, w) => {
         writes.push([slug, w]);
         if (fail) throw new Error(fail);
@@ -116,11 +121,21 @@ describe('share MCP tool', () => {
   }
   const text = (r: { result: { content: { text: string }[] } }) => r.result.content[0].text;
 
-  it('lists only write_social_post and note_voice_feedback, so share turns never see suggest_edit', async () => {
+  it('lists write_social_post, suggest_edit and note_voice_feedback', async () => {
     const { rpc } = share();
     const list = await rpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
-    expect(list.result.tools.map((t: { name: string }) => t.name)).toEqual(['write_social_post', 'note_voice_feedback']);
-    expect(SHARE_TOOL_NAMES).toEqual(['mcp__editor__write_social_post', 'mcp__editor__note_voice_feedback']);
+    expect(list.result.tools.map((t: { name: string }) => t.name)).toEqual(['write_social_post', 'suggest_edit', 'note_voice_feedback']);
+    expect(SHARE_TOOL_NAMES).toEqual(['mcp__editor__write_social_post', 'mcp__editor__suggest_edit', 'mcp__editor__note_voice_feedback']);
+  });
+
+  it('passes a suggestion on, including an empty replacement, and tells the page', async () => {
+    const { rpc, writes, changed } = share();
+    const suggest = (a: object) => rpc({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'suggest_edit', arguments: a } });
+    const ok = await suggest({ thread_id: 't1', find: 'very ', replace: '', reason: 'Cut it.' });
+    expect(text(ok)).toBe('Suggested. Calvin can review it beside the text.');
+    expect(writes).toEqual([['a', { threadId: 't1', find: 'very ', replace: '', reason: 'Cut it.' }]]);
+    expect(changed).toEqual(['a']);
+    expect((await suggest({ thread_id: 't1', find: 'x' })).result.isError).toBe(true);
   });
 
   it("notes Calvin's voice remarks", async () => {

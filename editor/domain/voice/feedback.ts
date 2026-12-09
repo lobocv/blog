@@ -116,21 +116,43 @@ export function onCopy(entries: Feedback[], c: { surface?: SocialSurface; post: 
   return next.outcome === p.outcome && next.final === p.final ? undefined : next;
 }
 
-/** Claude suggested an edit to a blog post: `find` becomes `replace`. */
-export function suggestionProposal(p: { link: Link; asked: string; id: string; find: string; replace: string; at: string }): Proposal {
-  return { type: 'proposal', key: `post/${p.link.post}/${p.id}`, at: p.at, link: p.link, asked: p.asked, before: p.find, proposed: p.replace, outcome: 'open' };
+/** The key of a suggestion's proposal. A blog post's keeps its original shape; a share page's names its surface. */
+const suggestionKey = (surface: Surface, post: string, id: string) => (surface === 'post' ? `post/${post}/${id}` : `${surface}/${post}/suggestion/${id}`);
+
+/** Claude suggested an edit to a blog post or a network's draft: `find` becomes `replace`. */
+export function suggestionProposal(p: { link: Link; asked: string; id: string; find: string; replace: string; at: string; network?: string }): Proposal {
+  return {
+    type: 'proposal',
+    key: suggestionKey(p.link.surface, p.link.post, p.id),
+    at: p.at,
+    link: p.link,
+    asked: p.asked,
+    ...(p.network === undefined ? {} : { network: p.network }),
+    before: p.find,
+    proposed: p.replace,
+    outcome: 'open',
+  };
 }
 
-/** Calvin settled suggestion `id`: its outcome. Undefined when it wasn't logged as a proposal (eg a mechanical fix). */
+/**
+ * Calvin settled suggestion `id` on `surface` (a blog post's when unset): its outcome. Undefined when
+ * it wasn't logged as a proposal (eg a mechanical fix), or when the latest line already records this outcome.
+ */
 export function onSettle(
   entries: Feedback[],
-  s: { post: string; id: string; status: 'accepted' | 'rejected'; replace?: string; at: string },
+  s: { surface?: Surface; post: string; id: string; status: 'accepted' | 'rejected'; replace?: string; at: string },
 ): Proposal | undefined {
-  const p = proposals(entries).find((e) => e.key === `post/${s.post}/${s.id}`);
+  const key = suggestionKey(s.surface ?? 'post', s.post, s.id);
+  const p = proposals(entries).find((e) => e.key === key);
   if (!p) return undefined;
-  if (s.status === 'rejected') return { ...p, at: s.at, outcome: 'rejected' };
-  if (s.replace === undefined || s.replace === p.proposed) return { ...p, at: s.at, outcome: 'accepted' };
-  return { ...p, at: s.at, outcome: 'edited', final: s.replace };
+  const next: Proposal =
+    s.status === 'rejected'
+      ? { ...p, at: s.at, outcome: 'rejected' }
+      : s.replace === undefined || s.replace === p.proposed
+        ? { ...p, at: s.at, outcome: 'accepted' }
+        : { ...p, at: s.at, outcome: 'edited', final: s.replace };
+  // The same outcome again (eg a retry after a failed write) adds nothing.
+  return next.outcome === p.outcome && next.final === p.final ? undefined : next;
 }
 
 const normal = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();

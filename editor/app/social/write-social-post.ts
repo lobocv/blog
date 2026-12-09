@@ -2,17 +2,21 @@
 // write), and puts it on screen unless Calvin has typed since Claude's turn started.
 import { claudeWrote, type ImageChoice, type ShareState } from '../../domain/social/social-post.ts';
 import { Refused } from '../errors.ts';
-import type { Clock } from '../ports.ts';
+import type { Clock, ThreadStore } from '../ports.ts';
 import { clean } from './save-social-post.ts';
 import { editPost, type Deps } from './share-post.ts';
 import { type FeedbackDeps, logSocialProposal, type SurfaceDeps } from '../voice.ts';
 
 export type Written = { network: string; text: string; hashtags: string[]; figure?: string; alt?: string; claims?: string[] };
 
-type WriteDeps = Deps & FeedbackDeps & SurfaceDeps & { clock: Clock; /** Each network's text when Claude's turn started. */ turnStart: (slug: string) => Record<string, string> | undefined };
+type WriteDeps = Deps & FeedbackDeps & SurfaceDeps & { clock: Clock; threads: ThreadStore; /** Each network's text when Claude's turn started. */ turnStart: (slug: string) => Record<string, string> | undefined };
 
 export const writeSocialPost = (deps: WriteDeps) => async (slug: string, w: Written): Promise<{ state: ShareState; replaced: boolean }> => {
   if (!w.text.trim()) throw new Refused('The text is empty.');
+  // A turn about one network's draft may only fill that network's empty draft; changes to text go through suggest_edit.
+  const turn = deps.turnOf(slug);
+  const scoped = turn && (await deps.threads.load(slug)).find((t) => t.id === turn.thread)?.network;
+  if (scoped && (w.network !== scoped || deps.turnStart(slug)?.[w.network]?.trim())) throw new Refused('Use suggest_edit once the draft has text.');
   const { figures } = await deps.subjects.get(slug);
   const figure = w.figure === undefined ? undefined : figures.find((f) => f.key === w.figure)?.figure;
   if (w.figure !== undefined && !figure) {

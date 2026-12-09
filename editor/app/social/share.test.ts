@@ -7,7 +7,7 @@ import { copiedSocialPost, restoreSocialPost, saveSocialPost } from './save-soci
 import { renderShareImage, shareImage } from './render-share-image.ts';
 import { chooseLink } from './choose-link.ts';
 import { writeSocialPost } from './write-social-post.ts';
-import { FakeClock, FakeLiveChecker, FakeRenderer, MemoryPostLibrary, MemoryShareStore, MemoryShortLinks, MemoryVoiceLog } from '../testing/fakes.ts';
+import { FakeClock, FakeLiveChecker, FakeRenderer, MemoryPostLibrary, MemoryShareStore, MemoryShortLinks, MemoryThreadStore, MemoryVoiceLog } from '../testing/fakes.ts';
 
 const live = '---\ntitle: "Live post"\nsummary: "What it says."\ndraft: false\ndate: 2026-11-24\ncategories: ["AI", "Architecture"]\n---\nBody.';
 const draft = '---\ntitle: Draft\ndraft: true\n---\n';
@@ -19,6 +19,7 @@ function setup() {
     library,
     subjects: blogSubjects(library),
     share: new MemoryShareStore(),
+    threads: new MemoryThreadStore(),
     clock: new FakeClock(),
     checker: new FakeLiveChecker({ 'http://127.0.0.1:9/posts/live/': [{ ok: true, message: 'page loads (200)' }] }),
     links: new MemoryShortLinks(),
@@ -119,6 +120,15 @@ describe('saveSocialPost', () => {
     expect(await share.load('live')).toEqual(before);
     expect(links.links).toEqual({});
     expect(renderer.calls).toEqual([]);
+  });
+
+  it('a stale save leaves the accepted draft intact', async () => {
+    const { deps } = setup();
+    await saveSocialPost(deps)('live', 'linkedin', { text: 'Accepted wording.' });
+    await expect(saveSocialPost(deps)('live', 'linkedin', { text: 'Old typing.', baseText: 'Before the edit.' })).rejects.toMatchObject({ text: 'Accepted wording.' });
+    expect((await openShare(deps)('live')).state.networks.linkedin.text).toBe('Accepted wording.');
+    const saved = await saveSocialPost(deps)('live', 'linkedin', { text: 'Next typing.', baseText: 'Accepted wording.' });
+    expect(saved.networks.linkedin.text).toBe('Next typing.');
   });
 
   it('cleans hashtags and drops repeats', async () => {

@@ -2,14 +2,17 @@
 // writing threads, so share talk doesn't fill up the writing conversation. Wired once for blog
 // posts and once for standalone posts, each with its own subjects, store and threads.
 import { checkPost } from '../../domain/social/checks.ts';
-import { networks } from '../../domain/social/networks/registry.ts';
+import { type Anchor, lineOf, locate } from '../../domain/anchor.ts';
+import { networkById, networks } from '../../domain/social/networks/registry.ts';
+import { reviewPageId } from '../../domain/social/review.ts';
 import { mediaFor, resolvePost } from '../../domain/social/resolve.ts';
 import { sharePrompt } from '../../domain/social/share-prompt.ts';
 import { markNoted, type ShareState, unnotedRewrite, type Version } from '../../domain/social/social-post.ts';
 import { comment, PAGE, type Thread } from '../../domain/thread.ts';
 import { createConversation } from '../conversation.ts';
+import { NotFound, Refused } from '../errors.ts';
 import type { Agent, AgentTurn, Clock, ShareStore, ShareSubjects, ThreadStore } from '../ports.ts';
-import { fill, texts } from './share-post.ts';
+import { fill, refuseIfScheduled, texts } from './share-post.ts';
 import type { SurfaceDeps, VoicePrompt } from '../voice.ts';
 
 type Deps = SurfaceDeps & {
@@ -50,7 +53,9 @@ export function createShareConversation(deps: Deps) {
       });
     }
     starts.set(slug, Object.fromEntries(networks.map((n) => [n.id, state.networks[n.id].text])));
+    const scopeNetwork = thread.network ? networkById(thread.network) : undefined;
     return sharePrompt({
+      scope: scopeNetwork && { thread: thread.id, network: scopeNetwork, quote: thread.anchor?.quote },
       first: !session,
       title: post.title,
       source: post.source,
@@ -85,11 +90,31 @@ export function createShareConversation(deps: Deps) {
       return threads.load(slug);
     },
 
-    /** Calvin's message, passed on to Claude. Resolves once it's saved; `replied` once Claude's turn ends. */
-    async send(slug: string, text: string): Promise<{ threads: Thread[]; replied: Promise<void> }> {
+    /**
+     * Calvin's message, passed on to Claude. Resolves once it's saved; `replied` once Claude's turn ends.
+     * With `review`, it's about one network's draft (and the selected words, when given): it goes in
+     * that network's own thread, and Claude proposes edits to that draft.
+     */
+    async send(slug: string, text: string, review?: { network: string; anchor?: Anchor }): Promise<{ threads: Thread[]; replied: Promise<void> }> {
       await subjects.get(slug);
-      const next = await threads.update(slug, (current) => comment(current, { id: PAGE, text, at: clock.now().toISOString() }));
-      return { threads: next, replied: conversation.ask(slug, PAGE) };
+      const at = clock.now().toISOString();
+      if (!review) {
+        const next = await threads.update(slug, (current) => comment(current, { id: PAGE, text, at }));
+        return { threads: next, replied: conversation.ask(slug, PAGE) };
+      }
+      const network = networkById(review.network);
+      if (!network) throw new NotFound(`No network named "${review.network}".`);
+      const saved = fill(await share.load(slug)).networks[network.id];
+      refuseIfScheduled(saved, network);
+      if (review.anchor) {
+        const found = locate(saved.text, review.anchor);
+        if (!found || lineOf(saved.text, found.from) !== review.anchor.line) throw new Refused('Selected text changed. Select it again.');
+      }
+      const id = review.anchor ? clock.id() : reviewPageId(network.id);
+      const next = await threads.update(slug, (current) =>
+        comment(current, { id, anchor: review.anchor, text, at, network: network.id, pageId: reviewPageId(network.id) }),
+      );
+      return { threads: next, replied: conversation.ask(slug, id) };
     },
 
     /** Each network's text when Claude's latest turn on the post started. */

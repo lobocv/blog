@@ -15,6 +15,8 @@ export type Message = { author: Author; text: string; at: string; suggestion?: S
  */
 export type Thread = {
   id: string;
+  /** On a share page: the network tab the thread belongs to. Older threads omit it. */
+  network?: string;
   anchor?: Anchor;
   resolved: boolean;
   lost?: boolean;
@@ -28,15 +30,23 @@ export type Note = { id: string; anchor: Anchor; message: Message };
 
 export const PAGE = 'page';
 
-/** Starts a thread on `anchor`, or adds to the page thread when there is none. */
-export function comment(threads: Thread[], c: { id: string; anchor?: Anchor; text: string; at: string }): Thread[] {
+/**
+ * Starts a thread on `anchor`, or adds to the page thread when there is none. A share review passes
+ * its `network` (kept on the new thread) and, for a page message, its own `pageId`.
+ */
+export function comment(
+  threads: Thread[],
+  c: { id: string; anchor?: Anchor; text: string; at: string; network?: string; pageId?: string },
+): Thread[] {
   const message: Message = { author: 'calvin', text: c.text, at: c.at };
+  const network = c.network === undefined ? {} : { network: c.network };
   if (!c.anchor) {
-    const page = threads.find((t) => t.id === PAGE);
-    if (page) return reply(threads, PAGE, message)!;
-    return [...threads, { id: PAGE, resolved: false, messages: [message] }];
+    const pageId = c.pageId ?? PAGE;
+    const page = threads.find((t) => t.id === pageId);
+    if (page) return reply(threads, pageId, message)!;
+    return [...threads, { id: pageId, ...network, resolved: false, messages: [message] }];
   }
-  return [...threads, { id: c.id, anchor: c.anchor, resolved: false, messages: [message] }];
+  return [...threads, { id: c.id, ...network, anchor: c.anchor, resolved: false, messages: [message] }];
 }
 
 /** Adds a message, reopening a resolved thread. Undefined when there is no such thread. */

@@ -55,6 +55,22 @@ export function threadStoreContract(name: string, make: () => Promise<ThreadStor
       expect((await store.load('a')).map((t) => t.id)).toEqual(['t1', 't2']);
     });
 
+    it('queues changes behind an asynchronous update', async () => {
+      const store = await make();
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      const first = store.update('a', async (t) => {
+        await held;
+        return [...t, thread];
+      });
+      const second = store.update('a', (t) => [...t, { ...thread, id: 't2' }]);
+      await new Promise((r) => setTimeout(r, 5));
+      expect(await store.load('a')).toEqual([]);
+      release();
+      await Promise.all([first, second]);
+      expect((await store.load('a')).map((t) => t.id)).toEqual(['t1', 't2']);
+    });
+
     it('saves nothing when the change returns undefined or throws', async () => {
       const store = await make();
       await store.update('a', () => [thread]);

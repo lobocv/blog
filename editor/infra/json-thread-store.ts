@@ -37,10 +37,10 @@ export class JsonThreadStore implements ThreadStore {
   }
 
   // Read, change and write as one queued step, so nothing saved at the same moment is lost.
-  update<R extends Thread[] | undefined>(slug: string, change: (current: Thread[]) => R): Promise<R> {
+  update<R extends Thread[] | undefined>(slug: string, change: (current: Thread[]) => R | Promise<R>): Promise<R> {
     return this.#writes.run(slug, async () => {
       const file = await this.#read(slug);
-      const threads = change(file.threads);
+      const threads = await change(file.threads);
       if (threads) await this.#write(slug, { ...file, threads });
       return threads;
     });

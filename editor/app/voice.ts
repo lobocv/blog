@@ -46,15 +46,27 @@ export async function logCopy(deps: Pick<FeedbackDeps, 'voice' | 'clock'> & Surf
 }
 
 /** Claude suggested an edit during a turn. Mechanical fixes (typos, spacing) say nothing about voice, so aren't logged. */
-export async function logSuggestion(deps: FeedbackDeps, slug: string, s: { id: string; find: string; replace: string; mechanical?: boolean }) {
+export async function logSuggestion(
+  deps: FeedbackDeps,
+  slug: string,
+  s: { id: string; find: string; replace: string; mechanical?: boolean; network?: string },
+  surface: Surface = 'post',
+) {
   const turn = deps.turnOf(slug);
   if (!turn || s.mechanical) return;
-  await deps.voice.add([suggestionProposal({ ...s, link: linkTo('post', slug, turn), asked: turn.asked, at: deps.clock.now().toISOString() })]);
+  const { mechanical: _, ...proposal } = s;
+  void _;
+  await deps.voice.add([suggestionProposal({ ...proposal, link: linkTo(surface, slug, turn), asked: turn.asked, at: deps.clock.now().toISOString() })]);
 }
 
 /** Calvin settled a suggestion: its outcome. */
-export async function logSettle(deps: Pick<FeedbackDeps, 'voice' | 'clock'>, slug: string, s: { id: string; status: 'accepted' | 'rejected'; replace?: string }) {
-  const settled = onSettle(await deps.voice.list(), { ...s, post: slug, at: deps.clock.now().toISOString() });
+export async function logSettle(
+  deps: Pick<FeedbackDeps, 'voice' | 'clock'>,
+  slug: string,
+  s: { id: string; status: 'accepted' | 'rejected'; replace?: string },
+  surface: Surface = 'post',
+) {
+  const settled = onSettle(await deps.voice.list(), { ...s, surface, post: slug, at: deps.clock.now().toISOString() });
   if (settled) await deps.voice.add([settled]);
 }
 

@@ -32,6 +32,7 @@ import { BufferScheduler } from './infra/social/buffer-scheduler.ts';
 import { PlaywrightRenderer } from './infra/social/figure-renderer.ts';
 import { renderShareImage, shareImage } from './app/social/render-share-image.ts';
 import { createShareConversation } from './app/social/share-conversation.ts';
+import { decideShareSuggestion, replyToShareThread, resolveShareThread, suggestSocialEdit } from './app/social/share-review.ts';
 import { writeSocialPost } from './app/social/write-social-post.ts';
 import { chooseLink } from './app/social/choose-link.ts';
 import { FsShortLinks } from './infra/social/fs-short-links.ts';
@@ -126,8 +127,11 @@ function sharePage(o: { kind: SubjectKind; subjects: ShareSubjects; store: FsSha
     toolsUrl: (key) => `http://127.0.0.1:${apiPort}/${o.tools}/${key}`,
     turn: { system: o.system, allow: [...SHARE_TOOL_NAMES, 'Edit(docs/voice.md)'] },
   });
+  const turnDeps = { turnStart: conversation.turnStart, turnOf: conversation.turnOf };
   const mcp = createShareMcpHandler({
-    writeSocialPost: writeSocialPost({ ...page, turnStart: conversation.turnStart, turnOf: conversation.turnOf }),
+    suggestEdit: suggestSocialEdit({ ...page, ...turnDeps, threads: pageThreads }),
+    threadsChanged: conversation.changed,
+    writeSocialPost: writeSocialPost({ ...page, ...turnDeps, threads: pageThreads }),
     changed: conversation.publishState,
     noteVoice: noteVoiceRemark({ ...page, threads: pageThreads, turnOf: conversation.turnOf, surface: o.surface }),
   });
@@ -150,6 +154,9 @@ function sharePage(o: { kind: SubjectKind; subjects: ShareSubjects; store: FsSha
       origin: () => preview?.origin() ?? Promise.reject(new Error("The preview is off (--no-preview), so images can't be rendered.")),
     }),
     shareImage: shareImage(page),
+    replyToShareThread: replyToShareThread({ ...page, threads: pageThreads, ask: conversation.ask }),
+    resolveShareThread: resolveShareThread({ ...page, threads: pageThreads }),
+    decideShareSuggestion: decideShareSuggestion({ ...page, threads: pageThreads }),
     conversation,
   };
   const scheduled = listScheduled({ ...page, kind: o.kind, check: useCases.checkScheduled });

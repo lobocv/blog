@@ -53,12 +53,25 @@ export function suggest(
     status: 'open',
     ...(s.mechanical ? { mechanical: true } : {}),
   };
-  const message = { author: 'claude' as const, text: s.reason, at: s.at, suggestion };
-  if (!thread.anchor) {
-    const own: Thread = { id: `${s.id}-thread`, anchor: { quote: s.find, line: suggestion.line }, resolved: false, messages: [message] };
-    return { threads: [...threads, own] };
-  }
-  return { threads: reply(threads, s.threadId, message)! };
+  return { threads: appendSuggestion(threads, s.threadId, suggestion, s.reason, s.at) };
+}
+
+/**
+ * Adds `suggestion` to a thread as Claude's message. A thread with no anchor (the page thread), or none given, gets
+ * a new thread on the words the suggestion changes instead, which carries `network` when given.
+ */
+export function appendSuggestion(threads: Thread[], threadId: string | undefined, suggestion: Suggestion, reason: string, at: string, network?: string): Thread[] {
+  const message = { author: 'claude' as const, text: reason, at, suggestion };
+  const thread = threads.find((t) => t.id === threadId);
+  if (thread?.anchor) return reply(threads, thread.id, message)!;
+  const own: Thread = {
+    id: `${suggestion.id}-thread`,
+    ...(network === undefined ? {} : { network }),
+    anchor: { quote: suggestion.find, line: suggestion.line },
+    resolved: false,
+    messages: [message],
+  };
+  return [...threads, own];
 }
 
 /**

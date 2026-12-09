@@ -73,6 +73,20 @@ describe('suggestions', () => {
     expect(settle(status, replace)).toMatchObject({ key: 'post/a/s1', at: 't9', ...want });
   });
 
+  it('settles a suggestion on its own surface, and leaves the article proposal open', () => {
+    const share: Link = { ...link, thread: 't2' };
+    const both = [...log, suggestionProposal({ link: share, asked: 'Punchier?', id: 's1', find: 'hook', replace: 'sharp hook', at: 't1', network: 'linkedin' })];
+    const settled = onSettle(both, { surface: 'share', post: 'live', id: 's1', status: 'rejected', at: 't9' });
+    expect(settled).toMatchObject({ key: 'share/live/suggestion/s1', outcome: 'rejected', network: 'linkedin' });
+    expect(onSettle(both, { post: 'a', id: 's1', status: 'accepted', at: 't9' })).toMatchObject({ key: 'post/a/s1', outcome: 'accepted' });
+    expect(latest(both).filter((e) => e.type === 'proposal' && e.outcome === 'open')).toHaveLength(2);
+  });
+
+  it('adds nothing when the latest line already records the outcome', () => {
+    const settled = settle('rejected')!;
+    expect(onSettle([...log, settled], { post: 'a', id: 's1', status: 'rejected', at: 't10' })).toBeUndefined();
+  });
+
   it('is nothing for a suggestion that was never logged (eg a mechanical fix)', () => {
     expect(settle('rejected', undefined, 's2')).toBeUndefined();
   });

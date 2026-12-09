@@ -18,6 +18,7 @@ import { openShare, preflight } from '../app/social/open-share.ts';
 import { copiedSocialPost, restoreSocialPost, saveSocialPost } from '../app/social/save-social-post.ts';
 import { renderShareImage, shareImage } from '../app/social/render-share-image.ts';
 import { createShareConversation } from '../app/social/share-conversation.ts';
+import { decideShareSuggestion, replyToShareThread, resolveShareThread } from '../app/social/share-review.ts';
 import { settleSuggestion } from '../app/suggestions.ts';
 import { addComment, listThreads, replyToThread, resolveThread } from '../app/threads.ts';
 import { watchPost } from '../app/watch-post.ts';
@@ -44,7 +45,9 @@ function setup() {
     subscribe: (_: string, l: (e: ConversationEvent) => void) => (listeners.add(l), () => listeners.delete(l)),
   };
   // One share page's use cases, as main.ts wires them for blog posts and for standalone posts.
-  const sharePage = (d: typeof deps & { surface?: 'share' | 'social' }): ShareUseCases => ({
+  const sharePage = (d: typeof deps & { surface?: 'share' | 'social' }): ShareUseCases => {
+    const shareConversation = createShareConversation({ ...d, agent: new FakeAgent(['On it.']) });
+    return {
     openShare: openShare(d),
     preflight: preflight({ ...d, checker }),
     chooseLink: chooseLink({ ...d, randomBytes: (n) => new Uint8Array(n) }),
@@ -59,8 +62,12 @@ function setup() {
     checkScheduled: checkScheduled({ ...d, scheduler }),
     renderShareImage: renderShareImage({ ...d, renderer: new FakeRenderer(), origin: async () => 'http://127.0.0.1:4402' }),
     shareImage: shareImage(d),
-    conversation: createShareConversation({ ...d, agent: new FakeAgent(['On it.']) }),
-  });
+    replyToShareThread: replyToShareThread({ ...d, ask: shareConversation.ask }),
+    resolveShareThread: resolveShareThread(d),
+    decideShareSuggestion: decideShareSuggestion(d),
+    conversation: shareConversation,
+    };
+  };
   const uc: UseCases = {
     conversation,
     listPosts: listPosts(lib),
